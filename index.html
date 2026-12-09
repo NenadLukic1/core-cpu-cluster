@@ -583,7 +583,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <div class="cxg" id="cxg"></div>
    <div class="cxa" id="cxa"></div>
    <div class="cxlog" id="cxv" aria-live="polite"></div>
-   <p class="note">One 64-byte line at a DRAM address, followed through V2's rules: the L2 is inclusive of the L1 data cache (Configs.scala, lines 481-485). The L3 is exclusive with one core and non-inclusive with more (OpenLLC LLCParam.scala, line 90). It drops its copy when a core takes a line it alone will hold, keeps one when cores share a line, and fills from L2 evictions (OpenLLC MainPipe.scala, lines 143-145, 163-165 and 361-364). Clean evictions carry their data because the build uses CHI issue E.b (Makefile, line 62). "v1" means the line's data after its first store.</p>
+   <p class="note">One 64-byte line at a DRAM address, followed through V2's rules: the L2 is inclusive of the L1 data cache: before it evicts a line the L1 holds, it probes it out of the L1 (CoupledL2 tl2chi/MSHR.scala, lines 1301-1305). The L3 runs the same rules for any core count. It keeps a line an L2 holds only once a second core reads it, so with one core it acts as exclusive and with more as non-inclusive. It drops its copy when a core takes a line it alone will hold, keeps one when cores share a line, and fills from L2 evictions (OpenLLC MainPipe.scala, lines 143-145, 163-165 and 361-364). Clean evictions carry their data because the build uses CHI issue E.b (Makefile, line 62). "v1" means the line's data after its first store.</p>
   </section>
   <section class="rf" id="cc" hidden aria-labelledby="t-cc">
    <div class="stitle"><h3 id="t-cc">Two cores, one cache line</h3><p>How the chip keeps two cores' views of the same data correct (cache coherence): who may read, who may write, and which messages make other copies give way.</p></div>
@@ -593,7 +593,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
     <div><ol class="ccl" id="ccl"></ol></div>
     <div><div class="cxg cxg2" id="ccg"></div><div class="cxlog" id="ccv" aria-live="polite"></div></div>
    </div>
-   <p class="note">States are the CHI names the L3 grants: SC shared clean, UC unique clean, UD unique dirty, I no copy (OpenLLC MainPipe.scala, lines 378-381). Snoops come from the L3's directory: SnpNotSharedDirty to share, SnpUnique or SnpMakeInvalid to take a line away (lines 290-335). The L2 picks ReadNotSharedDirty, ReadUnique or MakeUnique (CoupledL2 tl2chi/MSHR.scala, lines 377-392).</p>
+   <p class="note">States are the CHI names the L3 grants: SC shared clean, UC unique clean, UD unique dirty, I no copy (OpenLLC MainPipe.scala, lines 378-381). Snoops come from the L3's directory: SnpNotSharedDirty to share, SnpUnique to take a line away for a store (lines 290-335). The L2 sends ReadNotSharedDirty for a load and ReadUnique for a store, even to a line it already holds shared. Only a store that overwrites a whole 64-byte line sends MakeUnique, answered with SnpMakeInvalid (CoupledL2 tl2chi/MSHR.scala, lines 377-392; XiangShan MainPipe.scala, line 850).</p>
   </section>
   <section class="rf" id="cbk" hidden aria-labelledby="t-cbk">
    <div class="stitle"><h3 id="t-cbk">Which L3 bank?</h3><p>How an address picks one of the L3's 4 banks, and why the way a program steps through memory decides whether all 4 banks work at once.</p></div>
@@ -668,7 +668,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <p class="verdict" id="cbwv"></p>
     </div>
    </div>
-   <p class="note">Little's law: bandwidth = requests in flight × 64 B ÷ latency. Each core's L1 data cache tracks 16 misses at once (Parameters.scala, line 334). Its L2 tracks 16 per bank, 64 in all, which prefetches can fill (CoupledL2 L2Param.scala, line 74). The memory bridge allows 64 requests outstanding to DRAM for the whole chip (Top.scala, line 128). The DRAM's own limit depends on the memory chosen, so it is a slider. The L3's own request buffers are left out.</p>
+   <p class="note">Little's law: bandwidth = requests in flight × 64 B ÷ latency. Each core's L1 data cache tracks 16 misses at once (Configs.scala, line 268). Its L2 has 16 per bank, but keeps one free for snoops, so requests from the core and prefetches can use 15 per bank, 60 in all (CoupledL2 L2Param.scala, line 74; tl2chi/MSHRCtl.scala, line 111). The memory bridge allows 64 requests outstanding to DRAM for the whole chip (Top.scala, line 128). The DRAM's own limit depends on the memory chosen, so it is a slider. The L3's own request buffers are left out.</p>
   </section>
   <section class="rf" id="cgr" hidden aria-labelledby="t-cgr">
    <div class="stitle"><h3 id="t-cgr">What grows when you add cores</h3><p>Some parts come with every core, some are shared and stay the same size, so each core's share of them shrinks.</p></div>
@@ -681,7 +681,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <p class="about">Each core's share</p>
    <div class="cbh" id="cgrb"></div>
    <p class="verdict" id="cgrv"></p>
-   <p class="note">The L3 is set to 16 MB, 4 banks whatever the core count (Configs.scala, lines 460-463). Its directory is sized from the total L2 capacity of all cores and keeps state for every core in each entry (Configs.scala, lines 341-343 and 376-379; OpenLLC Directory.scala, lines 312-318). The L3 switches from exclusive to non-inclusive at 2 cores (LLCParam.scala, line 90). Bank time assumes the busy cores spread their requests evenly over the 4 banks.</p>
+   <p class="note">The L3 is set to 16 MB, 4 banks whatever the core count (Configs.scala, lines 460-463). Its directory is sized from the total L2 capacity of all cores and keeps state for every core in each entry (Configs.scala, lines 341-343 and 376-379; OpenLLC Directory.scala, lines 312-318). With one core the L3 acts as exclusive: it keeps a line an L2 holds only once a second core reads it (OpenLLC MainPipe.scala, lines 143-145 and 361-364). Bank time assumes the busy cores spread their requests evenly over the 4 banks.</p>
   </section>
   <section class="rf" id="cpf" hidden aria-labelledby="t-cpf">
    <div class="stitle"><h3 id="t-cpf">Prefetching</h3><p>Prefetchers watch the addresses a core asks for and fetch lines before it needs them, so later loads hit instead of waiting on the L3 or DRAM.</p></div>
@@ -698,7 +698,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <p class="verdict" id="cpfv"></p>
     </div>
    </div>
-   <p class="note">V2 has three kinds of prefetcher. Stream and stride prefetchers next to the L1 bring lines into the L1 and L2 (L1PrefetchComponent.scala, MemBlock.scala lines 467-475). SMS learns which parts of a region a program touches and prefetches into the L2 (MemBlock.scala, lines 449-464). A Best-Offset prefetcher in the L2 learns one good distance to fetch ahead (Configs.scala, line 317; CoupledL2 BestOffsetPrefetch.scala). The L3 has none: with CHI the L3 prefetch path is off (Configs.scala, lines 346 and 370). Control registers switch them; this assumes they are on. A simplified model: each prefetcher locks on after 3 loads that fit its pattern, and every load is to a new line.</p>
+   <p class="note">V2 has three kinds of prefetcher. Stream and stride prefetchers next to the L1 bring lines into the L1 and L2 (L1PrefetchComponent.scala, MemBlock.scala lines 467-475). SMS learns which parts of a region a program touches and prefetches into the L2 (MemBlock.scala, lines 449-464). Two Best-Offset prefetchers in the L2, one working on virtual and one on physical addresses, each learn a good distance to fetch ahead (Configs.scala, line 317; CoupledL2 prefetch/Prefetcher.scala, lines 249-287). The L3 has none: with CHI the L3 prefetch path is off (Configs.scala, lines 346 and 370). Control registers switch them; this assumes they are on. A simplified model: each prefetcher locks on after 3 loads that fit its pattern, and every load is to a new line.</p>
   </section>
   <section class="rf" id="cat" hidden aria-labelledby="t-cat">
    <div class="stitle"><h3 id="t-cat">Where atomics run</h3><p>An atomic add, or a load-reserved / store-conditional pair, runs inside the core's own L1 data cache once that L1 holds the only copy of the line.</p></div>
@@ -730,7 +730,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <p class="about">Results seen so far</p>
    <div class="cmos" id="cmos"></div>
    <p class="verdict" id="cmov"></p>
-   <p class="note">The store-buffering test. RISC-V's memory model (RVWMO) allows r1 = r2 = 0, and V2 can produce it: a committed store waits in the 16-entry store buffer before it writes the L1 (Parameters.scala, line 224), while a later load to another address reads the cache straight away. A fence makes the load wait until the store buffer has drained. V2 does keep loads in order with each other: if another core takes a line while a younger load already used it, the 72-entry RAR queue replays that load (LoadQueueRAR.scala, lines 226-265).</p>
+   <p class="note">The store-buffering test. RISC-V's memory model (RVWMO) allows r1 = r2 = 0, and V2 can produce it: a committed store waits in the 16-entry store buffer before it writes the L1 (Parameters.scala, line 224), while a later load to another address reads the cache straight away. A fence makes the load wait until the store buffer has drained. V2 does keep loads in order with each other: if a younger load already read a line that has since left the L1, and an older load to that line then runs, the 72-entry RAR queue flushes the younger load and fetches it again (LoadQueueRAR.scala, lines 227-266).</p>
   </section>
   <section class="rf" id="clt" hidden aria-labelledby="t-clt">
    <div class="stitle"><h3 id="t-clt">Typical latencies</h3><p>How long a load waits for its data, depending on where the line is found.</p></div>
@@ -772,7 +772,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <div class="ujr" id="ujr"></div>
     </div>
    </div>
-   <p class="note">A best-case model: every unit takes a new micro-op each cycle, no instruction waits for another, and dispatch always finds a queue with a free unit behind it. Unit roles from Parameters.scala in the kunminghu-v2 branch, lines 400-430. Click a unit to find it in the drawing.</p>
+   <p class="note">A best-case model: every unit takes a new micro-op each cycle, no instruction waits for another, and dispatch always finds a queue with a free unit behind it. Unit roles from Parameters.scala in the kunminghu-v2 branch, lines 398-436 and 471-498. Click a unit to find it in the drawing.</p>
   </section>
   <section class="rf" id="dp" hidden aria-labelledby="t-dp">
    <div class="stitle"><h3 id="t-dp">Waiting on a result</h3><p>How running out of order keeps the core busy while instructions wait for the values they need.</p></div>
@@ -807,7 +807,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <div class="lim" id="bml"></div>
     </div>
    </div>
-   <p class="note">A simplified model: the oldest instruction is stuck, so nothing commits while the reorder buffer fills, and every instruction counts as one entry. V2 takes a snapshot of the rename map at a branch or jump when the last one is at least 32 entries back, and keeps at most 4 (Parameters.scala line 156; Rename.scala lines 606-610). On a wrong guess it restores the newest snapshot at or before the branch, or the committed map if there is none, and walks forward to the branch, 6 entries a cycle (CtrlBlock.scala lines 538-550; RenameTable.scala line 137; RabCommitWidth). The time to fetch from the right address again isn't shown: I couldn't confirm it.</p>
+   <p class="note">A simplified model: the oldest instruction is stuck, so nothing commits while the reorder buffer fills, and every instruction counts as one entry. V2 takes a snapshot of the rename map at the start of a rename group that holds a branch or jump, when the last one is at least 32 entries back, and keeps at most 4 (Parameters.scala line 156; Rename.scala lines 606-610). On a wrong guess it restores the newest snapshot at or before the branch, or the committed map if there is none, and walks forward to the branch, 6 entries a cycle (CtrlBlock.scala lines 538-550; RenameTable.scala line 137; RabCommitWidth). The time to fetch from the right address again isn't shown: I couldn't confirm it.</p>
   </section>
   <section class="rf" id="rn" hidden aria-labelledby="t-rn">
    <div class="stitle"><h3 id="t-rn">Register renaming</h3><p>How 32 register names are mapped onto 224 physical registers, so reusing a name doesn't force a wait.</p></div>
@@ -829,7 +829,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <div class="key"><span style="--c:var(--red)"><i></i>Holds a committed value</span><span style="--c:var(--amber)"><i></i>In flight, not yet committed</span><span><i style="background:none;border:1.5px solid var(--line)"></i>Free</span></div>
     </div>
    </div>
-   <p class="note">One rename or commit per step so you can follow it; V2 renames up to 6 and commits up to 8 per cycle. The example starts with x0 to x31 in p0 to p31. Free registers are handed out in order and returned to the end of the list. Move elimination and the freeing check are from the kunminghu-v2 branch: Rename.scala (lines 340 and 530) and RenameTable.scala (lines 162 to 165). Floating-point (192) and vector (128) registers are renamed the same way, from their own free lists.</p>
+   <p class="note">One rename or commit per step so you can follow it; V2 renames up to 6 per cycle. The reorder buffer retires up to 8, and the committed map and free list take up to 6 a cycle. The example starts with x0 to x31 in p0 to p31. Free registers are handed out in order and returned to the end of the list. Move elimination and the freeing check are from the kunminghu-v2 branch: Rename.scala (lines 340, 539 and 584) and RenameTable.scala (lines 162 to 166). Floating-point (192) and vector (128) registers are renamed the same way from their own free lists, but have no move elimination, so the old register is always freed at commit (Rename.scala, lines 662-665).</p>
   </section>
   <section class="rf" id="sf" hidden aria-labelledby="t-sf">
    <div class="stitle"><h3 id="t-sf">A load reading a store</h3><p>How a load gets its data from older stores that haven't reached the cache yet, and what happens when they aren't ready.</p></div>
@@ -849,7 +849,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <h4 class="sfh4">When the store isn't ready yet</h4>
    <div class="ins" id="sfc"></div>
    <ol class="sfl" id="sfl"></ol>
-   <p class="note">From the kunminghu-v2 branch. The load asks the store queue and store buffer in its second stage and merges byte by byte, store queue first (LoadUnit.scala, lines 992-999 and 1418-1427). Missing store data and a predicted-but-unknown address send the load to the 72-entry replay queue (LoadUnit.scala, lines 1279-1283; LoadQueueReplay.scala). A late-found overlap flushes from the load itself (LoadQueueRAW.scala, line 357) and trains the store-set predictor (StoreSet.scala; 1024-entry SSIT). Not shown: cycle counts, which I couldn't confirm.</p>
+   <p class="note">From the kunminghu-v2 branch. The load asks the store queue and store buffer in its second stage and merges byte by byte, store queue first (LoadUnit.scala, lines 992-999 and 1420-1429). Missing store data and a predicted-but-unknown address send the load to the 72-entry replay queue (LoadUnit.scala, lines 1281-1285; LoadQueueReplay.scala). A late-found overlap flushes from the load itself (LoadQueueRAW.scala, line 357) and trains the store-set predictor (StoreSet.scala; 1024-entry SSIT). Not shown: cycle counts, which I couldn't confirm.</p>
   </section>
   <section class="rf" id="rf" hidden aria-labelledby="t-rf">
    <div class="stitle"><h3 id="t-rf">Fill the reorder buffer</h3><p>What runs out first when one cache miss stops anything from committing.</p></div>
@@ -860,7 +860,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <div class="robcap"><span>Reorder buffer, 160 entries, oldest first</span><span id="rfn"></span></div>
      <div class="rob" id="robg" role="img" aria-label="Reorder buffer occupancy"></div>
      <div class="key"><span style="--c:var(--blue)"><i></i>The missing load</span><span style="--c:var(--amber)"><i></i>Load</span><span style="--c:var(--green)"><i></i>Store</span><span style="--c:var(--red)"><i></i>Other</span></div>
-     <p class="note" style="margin-top:16px">A simplified model: every other instruction finishes quickly and none depends on the missing load. Rename stops at the first full structure. 192 integer registers are free for renaming: 224 physical minus 32 holding committed values. XiangShan's slides say the real ROB can pack several micro-ops into one entry, and issue queues can fill too; the model ignores both. Click a bar to find it in the drawing.</p>
+     <p class="note" style="margin-top:16px">A simplified model: every other instruction finishes quickly and none depends on the missing load. Rename stops at the first full structure. At least 192 integer registers are free for renaming: 224 physical, minus up to 32 holding committed values. XiangShan's slides say the real ROB can pack several micro-ops into one entry, and issue queues can fill too; the model ignores both. Click a bar to find it in the drawing.</p>
     </div>
     <div class="rfc">
      <div><label for="rlat">Miss latency <output id="o-rlat"></output></label><input type="range" id="rlat" min="10" max="400" step="10"></div>
@@ -888,7 +888,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <div class="kfeb" id="kfeb" aria-label="One 32-byte fetch block, 16 two-byte slots"></div>
    <div class="key"><span><i style="--c:var(--red)"></i>4-byte instruction</span><span><i style="--c:var(--amber)"></i>2-byte compressed</span><span><i class="kfx"></i>Not used this fetch</span></div>
    <p class="verdict" id="kfev"></p>
-   <p class="note">A fetch block is 16 two-byte slots, 32 bytes (FetchWidth 8, PredictWidth 16: Parameters.scala, lines 80 and 664). Each slot has its own expander that turns a compressed instruction into its 4-byte form (IFU.scala, line 554). A block ends early at a predicted-taken branch. When a 4-byte instruction starts in the last slot, the fetch unit keeps that half and finishes it with the next block (IFU.scala, lines 900-941). The 48-entry instruction buffer evens out the difference between what fetch brings and the 6 a cycle decode takes (Parameters.scala, lines 147-149).</p>
+   <p class="note">A fetch block is 16 two-byte slots, 32 bytes (FetchWidth 8, PredictWidth 16: Parameters.scala, lines 80 and 664). Each slot has its own expander that turns a compressed instruction into its 4-byte form (IFU.scala, line 555). A block ends early at a predicted-taken branch. Fetch reads 2 bytes past the block, so a 4-byte instruction that starts in the last slot is sent whole with this block; the next block then skips its first 2 bytes (IFU.scala, lines 95, 930 and 986-988). The 48-entry instruction buffer evens out the difference between what fetch brings and the 6 a cycle decode takes (Parameters.scala, lines 147-149).</p>
   </section>
   <section class="rf" id="kbp" hidden aria-labelledby="t-kbp">
    <div class="stitle"><h3 id="t-kbp">Train the branch predictor</h3><p>Feed a predictor a branch pattern and watch it learn. TAGE looks up longer and longer branch histories, so it can learn patterns a simple counter can't.</p></div>
@@ -930,7 +930,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <p class="about">Micro-ops leaving decode, 6 a cycle</p>
    <div class="kvug" id="kvug"></div>
    <p class="verdict" id="kvuv"></p>
-   <p class="note">VLEN is 128 bits (Parameters.scala, line 60). Micro-op counts from UopInfoGen.scala, lines 199-243: <code>.vv</code> arithmetic gives LMUL micro-ops, <code>.vx</code> one more to move the scalar in, widening forms 2 × LMUL, <code>vcompress</code> 4, 13 or 43 at LMUL 2, 4 or 8. One complex decoder splits one vector instruction at a time and sends up to 6 micro-ops a cycle to rename (DecodeUnitComp.scala, line 92; DecodeStage.scala, lines 103-150).</p>
+   <p class="note">VLEN is 128 bits (Parameters.scala, line 60). Micro-op counts from UopInfoGen.scala, lines 142-146, 177-181 and 199-243: <code>.vv</code> arithmetic gives LMUL micro-ops, <code>.vx</code> one more to move the scalar in, widening forms 2 × LMUL, <code>vcompress</code> 4, 13 or 43 at LMUL 2, 4 or 8. One complex decoder splits one vector instruction at a time and sends up to 6 micro-ops a cycle to rename (DecodeUnitComp.scala, line 92; DecodeStage.scala, lines 103-150).</p>
   </section>
   <section class="rf" id="kmv" hidden aria-labelledby="t-kmv">
    <div class="stitle"><h3 id="t-kmv">Moves for free</h3><p>A register copy needs no execution unit: rename can point the destination at the physical register that already holds the value.</p></div>
@@ -947,7 +947,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
      <p class="verdict" id="kmvv"></p>
     </div>
    </div>
-   <p class="note">Decode marks <code>mv rd, rs</code> (an <code>addi</code> with immediate 0, rd not x0) as a move (DecodeUnit.scala, lines 845-847). Rename gives it no new physical register (Rename.scala, line 340) and it is never sent to an issue queue (CtrlBlock.scala, line 583). Integer registers use a free list with reference counts, so a shared physical register is freed only when its count reaches zero (Rename.scala, line 107; MEFreeList.scala). Register numbers here are illustrative.</p>
+   <p class="note">Decode marks <code>mv rd, rs</code> (an <code>addi</code> with immediate 0, rd not x0) as a move (DecodeUnit.scala, lines 845-847). Rename gives it no new physical register (Rename.scala, line 340) and it is never sent to an issue queue (CtrlBlock.scala, line 583). Nothing counts references. When an instruction commits, the register its destination used before is freed only if no register in the committed map still points at it (RenameTable.scala, lines 162-166; Rename.scala, lines 660-661). Register numbers here are illustrative.</p>
   </section>
   <section class="rf" id="kiq" hidden aria-labelledby="t-kiq">
    <div class="stitle"><h3 id="t-kiq">Issue queues: oldest ready first</h3><p>Instructions wait in an issue queue until their inputs are ready. Each cycle the queue sends the oldest ready one to its unit, so younger work flows around a stall.</p></div>
@@ -956,7 +956,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <div class="kiqw"><table class="kiqt" id="kiqt"></table></div>
    <div class="key"><span><i style="--c:var(--line)"></i>Waiting in the queue</span><span><i style="--c:var(--blue)"></i>Issued to the ALU</span><span><i style="--c:var(--amber)"></i>The load, in the load unit</span></div>
    <p class="verdict" id="kiqv"></p>
-   <p class="note">V2's integer side has 4 issue queues of 24 entries, each feeding one ALU and one branch unit (Parameters.scala, lines 181-182 and 396-414). Entries sit in tiers by age, 2 new, 6 simple and 16 older, and each tier's age detector picks its oldest ready entry, older tiers first (IssueQueue.scala, lines 465-512). This model uses one ALU port, dispatches 2 instructions a cycle, and gives the load 8 cycles.</p>
+   <p class="note">V2's integer side has 4 issue queues of 24 entries. Each feeds one ALU and a second unit: a branch unit for three of them, and CSR, fence and divide for the fourth (Parameters.scala, lines 181-182 and 396-414). Entries sit in tiers by age, 2 new, 6 simple and 16 older, and each tier's age detector picks its oldest ready entry, older tiers first (IssueQueue.scala, lines 520-581). This model uses one ALU port, dispatches 2 instructions a cycle, and gives the load 8 cycles.</p>
   </section>
   <section class="rf" id="klm" hidden aria-labelledby="t-klm">
    <div class="stitle"><h3 id="t-klm">When a load misses</h3><p>Instructions that need a load's result are woken early, betting it hits the L1. If it misses, they are cancelled and wait, and the load itself waits in the replay queue.</p></div>
@@ -978,7 +978,7 @@ add  a1, a0, 1     # needs a0</pre>
    <ol class="cfsl" id="ktls"></ol>
    <div id="ktlg"></div>
    <p class="verdict" id="ktlx"></p>
-   <p class="note">Each load, store and fetch path has a 48-entry L1 TLB (Parameters.scala, lines 266-320). The shared L2 TLB caches page-table entries by level: 16 entries for each of the top levels, 4 × 2 sets for the next, 64 × 4 for the last, 8 entries per 64-byte line, and 16 for large pages (MMUConst.scala, lines 48-92). The walker's reads go to the L2 cache (L2TLB.scala, lines 38-44; L2Top.scala, line 101). Sv39 and Sv48 are both on (Parameters.scala, line 93); inside a VM, the hypervisor's Sv39x4 or Sv48x4 tables add a second stage.</p>
+   <p class="note">Each load, store and fetch path has a 48-entry L1 TLB; each entry can map 8 neighbouring pages (Parameters.scala, lines 266-320; MMUConst.scala, line 126). The shared L2 TLB caches page-table entries by level: 16 entries for each of the top levels, 4 sets of 2 ways for the next, 64 × 4 for the last, 8 entries per 64-byte line, and 16 for large pages (MMUConst.scala, lines 48-92). The walker's reads go to the L2 cache (XSTile.scala, line 72). Sv39 and Sv48 are both on (Parameters.scala, line 93); inside a VM, the hypervisor's Sv39x4 or Sv48x4 tables add a second stage.</p>
   </section>
   <section class="rf" id="kex" hidden aria-labelledby="t-kex">
    <div class="stitle"><h3 id="t-kex">Precise exceptions</h3><p>Instructions finish out of order, but when one faults the core must look as if everything before it ran and nothing after it did. The reorder buffer makes that true.</p></div>
@@ -990,7 +990,7 @@ add  a1, a0, 1     # needs a0</pre>
     </div>
     <div><p class="verdict" id="kexv" style="margin-top:0"></p></div>
    </div>
-   <p class="note">The reorder buffer records the oldest exception (ExceptionGen) and acts on it only when that instruction reaches the head. Then it flushes the pipeline and redirects fetch to the trap handler (Rob.scala, lines 331 and 574-643). Interrupts are taken the same way, at the head (line 575).</p>
+   <p class="note">The reorder buffer records the oldest exception (ExceptionGen) and acts on it only when that instruction reaches the head. Then it flushes the pipeline and redirects fetch to the trap handler (Rob.scala, lines 331 and 575-644). Interrupts are taken the same way, at the head (line 576).</p>
   </section>
   <section class="rf" id="ktd" hidden aria-labelledby="t-ktd">
    <div class="stitle"><h3 id="t-ktd">Where the cycles go</h3><p>A top-down view: each cycle the core has 6 slots, and each slot is either used by an instruction that commits, wasted on a wrong guess, or empty because fetch or memory couldn't keep up.</p></div>
@@ -1100,8 +1100,8 @@ add  a1, a0, 1     # needs a0</pre>
 const S={lvl:'cluster',nodes:4,cpus:2,cores:16,smt:true};
 try{const v=JSON.parse(localStorage.getItem('ccc-explainer')||'{}');for(const k in S)if(k in v)S[k]=v[k];}catch(e){}
 if(!['cluster','cpu','core'].includes(S.lvl))S.lvl='cluster';
-const SRC='https://github.com/OpenXiangShan/XiangShan/blob/015cc225bb165353b4deab0673ba0fbfe4643587/src/main/scala/';
-const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala']};
+const SRC='https://github.com/OpenXiangShan/XiangShan/blob/be04022a013780b1c6d81b6dfff0cc9804aa7dd2/src/main/scala/';
+const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala'],FT:['xiangshan/frontend/FauFTB.scala','FauFTB.scala']};
 const BOX={};
 const TR={ins:null,i:0,timer:null,sel:null,meter:null,extOn:false,ext:new Set(['I','M','A','FD','C','B','Zk','V','H'])};
 const CLU={cInt:['ALU0','ALU1','ALU2','ALU3','BJU0','BJU1','BJU2','BJU3'],cFp:['FEX0','FEX1','FEX2','FEX3','FEX4'],cVec:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4']};
@@ -1117,7 +1117,7 @@ const EXT=[
  {k:'V',l:'V',n:'V, vectors',t:'The whole vector cluster, its 128 registers and the 2 vector load/store pipes. Setting the vector length (vsetvli) and moving scalars into vectors use BJU2 and FEX0.',ks:['cVec',...CLU.cVec,'vls','BJU2','FEX0','cInt','cFp'],u:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4','VLSU0','VLSU1'],src:[['P','60-61'],['P','447-458'],['P','488-492']]},
  {k:'H',l:'H',n:'H, hypervisor',t:'Runs virtual machines efficiently: two-stage address translation in the TLBs and extra control registers in the CSR unit (BJU3). Ordinary programs never use it.',ks:['tlb','cInt','BJU3'],u:[],src:[['P','67'],['MI','631']]}];
 const DET={
- bp:{name:'Branch predictor',what:'Guesses where the program goes next, one fetch block at a time, so fetch never waits for a branch to be resolved. It runs ahead of fetch: a decoupled front end.',f:[['uBTB','256 entries, a fast first guess'],['FTB','2,048 entries of branch targets'],['TAGE','4 tables of 4,096 entries, history of 8 to 119 bits'],['SC','4 tables of 512 rows that correct TAGE'],['ITTAGE','5 tables for indirect jumps'],['RAS','16 entries for function returns']],src:[['P','98-102'],['P','106-120']]},
+ bp:{name:'Branch predictor',what:'Guesses where the program goes next, one fetch block at a time, so fetch never waits for a branch to be resolved. It runs ahead of fetch: a decoupled front end.',f:[['uBTB','32 entries, a fast first guess'],['FTB','2,048 entries of branch targets'],['TAGE','4 tables of 4,096 entries, history of 8 to 119 bits'],['SC','4 tables of 512 rows that correct TAGE'],['ITTAGE','5 tables for indirect jumps'],['RAS','16 entries for function returns']],src:[['FT','27'],['P','98-102'],['P','106-120']]},
  ftq:{name:'Fetch target queue',what:'Holds each predicted fetch block until fetch reads it, and keeps it until its instructions commit, so a wrong guess can be repaired and the predictor trained.',f:[['Entries','64 fetch blocks']],src:[['P','157']]},
  ic:{name:'L1 instruction cache',what:'Holds recently used code. The ITLB translates each fetch address from virtual to physical first.',f:[['Size','64 KB: 256 sets, 4 ways, 64-byte lines'],['Protection','Parity on tags and data'],['ITLB','48 entries']],src:[['I','53-54'],['P','266-270'],['P','325-329']]},
  ibuf:{name:'Instruction buffer',what:'A queue between fetch and decode, so decode keeps working while fetch waits on a cache miss or a redirect.',f:[['Entries','48 instructions']],src:[['P','147']]},
@@ -1149,9 +1149,9 @@ const DET={
  st:{name:'Store pipelines',what:'Stores are split in two: store-address pipes compute and translate the address (and run atomics), store-data pipes read the value. They meet in the store queue.',f:[['Store-address','2 pipes'],['Store-data','2 pipes']],src:[['P','215'],['P','473-477'],['P','494-498']]},
  vls:{name:'Vector load/store',what:'Vector memory accesses, split into 128-bit pieces. VLSU0 also handles segment loads and stores.',f:[['Pipes','2'],['Issue queues','14 entries each']],src:[['P','488-492']]},
  lsq:{name:'Load and store queues',what:'Keep memory operations in program order. The load queue catches loads that ran too early; the store queue holds stores until they commit, then the store buffer drains them into the cache.',f:[['Load queue','72 entries'],['Ordering checks','RAR 72, RAW 32'],['Store queue','56 entries'],['Store buffer','16 entries']],src:[['P','167-174'],['P','224']]},
- dc:{name:'L1 data cache',what:'The first place loads look for data. A miss goes to the L2.',f:[['Size','64 KB, 4-way'],['Protection','ECC (SECDED) on tags and data'],['Misses in flight','16']],src:[['C','463'],['P','330-340']]},
+ dc:{name:'L1 data cache',what:'The first place loads look for data. A miss goes to the L2.',f:[['Size','64 KB, 4-way'],['Protection','ECC (SECDED) on tags and data'],['Misses in flight','16']],src:[['C','463'],['C','258-275']]},
  tlb:{name:'TLBs',what:'Translate virtual addresses to physical ones. A miss in a 48-entry L1 TLB goes to the shared L2 TLB, then to a page-table walk. Sv48 paging and the hypervisor\'s two-stage translation are supported.',f:[['L1 TLBs','48 entries each: instruction, load, store'],['Paging','Sv39 and Sv48, hypervisor (H) extension']],src:[['P','67'],['P','93'],['P','266-323']]},
- l2:{name:'L2 cache',what:'Private to this core and inclusive of its L1 caches. Misses go out over CHI to the shared L3.',f:[['Size','1 MB'],['Banks','4'],['Name in code','CoupledL2']],src:[['C','462'],['C','481-485']]}
+ l2:{name:'L2 cache',what:'Private to this core and inclusive of its L1 data cache. Misses go out over CHI to the shared L3.',f:[['Size','1 MB'],['Banks','4'],['Name in code','CoupledL2']],src:[['C','462'],['C','481-485']]}
 };
 const METER=[
  {k:'fetch',l:'Fetch',v:8,v2:16,t:'8–16',ks:['ic','bp','ftq'],n:'The fetch unit reads up to 32 bytes per cycle: 8 full-size instructions, or up to 16 if all are 2-byte compressed ones. Fetch runs wider than decode so the instruction buffer stays full.',src:[['P','80'],['P','664']]},
@@ -1269,7 +1269,7 @@ function core(W,H){
  o+=R(x,cY,w,cH,'rx="14" fill="var(--redT)" stroke="var(--red)" stroke-width="4"');
  const solid='rx="6" fill="var(--red)" stroke="var(--red)" stroke-width="1.5"',plain='rx="6" fill="var(--card)" stroke="var(--red)" stroke-width="1.5"';
  const rows=[
-  {w:1,k:'s',it:[[['Branch predictor: uBTB 256, FTB 2K, TAGE-SC, ITTAGE, RAS','Branch predictor: TAGE-SC, ITTAGE, RAS','Branch predictor','Predictor'],2.4,'bp'],[['Fetch target queue 64','FTQ 64'],1.1,'ftq'],[['L1 I-cache 64 KB, 4-way','L1I 64 KB'],1.5,'ic']]},
+  {w:1,k:'s',it:[[['Branch predictor: uBTB 32, FTB 2K, TAGE-SC, ITTAGE, RAS','Branch predictor: TAGE-SC, ITTAGE, RAS','Branch predictor','Predictor'],2.4,'bp'],[['Fetch target queue 64','FTQ 64'],1.1,'ftq'],[['L1 I-cache 64 KB, 4-way','L1I 64 KB'],1.5,'ic']]},
   {w:1,k:'s',it:[[['Instr. buffer 48','IBuf 48'],1,'ibuf'],[['Decode 6-wide','Decode 6'],1,'dec'],[['Rename 6-wide','Rename 6'],1,'ren'],[['ROB 160, commit 8','ROB 160'],1.2,'rob']]},
   {w:sm?5.4:2.6,k:'x'},
   {w:1,k:'s',it:[[['3 load pipes','3 load'],1,'ld'],[['2 store-address + 2 store-data','2+2 store'],1.6,'st'],[['2 vector load/store','2 vec LS'],1.1,'vls']]},
@@ -1574,7 +1574,7 @@ function bmRender(){
  document.getElementById('bmh').textContent=after?`Branch #${BM.which+1} guessed wrong: ${s.flushed} instructions thrown away`:`${s.sn.length} snapshot${s.sn.length===1?'':'s'} taken among ${s.br.length} branches`;
  document.getElementById('bmv').innerHTML=!after
   ?`The core has renamed ${BM.n} instructions down the guessed path. ${s.sn.length?`It saved the rename map at entr${s.sn.length>1?'ies':'y'} ${s.sn.join(', ')}: one per 32 entries at most, and never more than 4.`:'No snapshot yet.'} Branch #${BM.which+1}, at entry ${s.m}, is about to find out it guessed wrong.`
-  :`Everything after entry ${s.m} is on the wrong path and is thrown away: <b>${s.flushed} instructions</b>, ${s.flushed?`about ${cy(Math.ceil(s.flushed/6))} of rename work at 6 a cycle`:'none this time'}. ${s.from==null?`There's no snapshot at or before the branch, so the map starts from the committed one and walks all <b>${s.walk} entries</b> from the oldest instruction, about <b>${cy(wc)}</b>.`:s.walk===0?`The branch has its own snapshot, so the map is restored at once with <b>no walk</b>.`:`The map restores the snapshot at entry ${s.from} and walks the <b>${s.walk} entries</b> up to the branch, about <b>${cy(wc)}</b>.`}${s.from!=null&&s.walkNo>s.walk?` Without snapshots it would walk ${s.walkNo}, about ${cy(wn)}.`:''} Fetch then restarts at the correct address.`;
+  :`Everything after entry ${s.m} is on the wrong path and is thrown away: <b>${s.flushed} instructions</b>, ${s.flushed?`about ${cy(Math.ceil(s.flushed/6))} of rename work at 6 a cycle`:'none this time'}. ${s.from==null?`There's no snapshot at or before the branch, so the map starts from the committed one and walks all <b>${s.walk} entries</b> from the oldest instruction, about <b>${cy(wc)}</b>.`:s.walk===0?`A snapshot was taken at the start of the branch’s rename group, so only the few entries from there to the branch are walked, within <b>a cycle</b>.`:`The map restores the snapshot at entry ${s.from} and walks the <b>${s.walk} entries</b> up to the branch, about <b>${cy(wc)}</b>.`}${s.from!=null&&s.walkNo>s.walk?` Without snapshots it would walk ${s.walkNo}, about ${cy(wn)}.`:''} Fetch then restarts at the correct address.`;
  const rows=after?[['Thrown away',s.flushed,BM.n,'var(--ink)'],['Walked to rebuild the map',s.walk,BM.n,'var(--amber)'],['Snapshots still kept',s.sn.length-s.snDrop,4,'var(--blue)']]:[['Reorder buffer',BM.n,160,'var(--red)'],['Snapshots in use',s.sn.length,4,'var(--blue)']];
  bml.innerHTML=rows.map(r=>`<div class="lr" style="--c:${r[3]}"><span>${r[0]}</span><span class="lt"><i style="width:${r[1]/r[2]*100}%"></i></span><span>${r[1]} / ${r[2]}</span></div>`).join('');
 }
@@ -1742,21 +1742,21 @@ const LAT=[['L1 cache, in the core',1,'var(--red)'],['L2 cache, in the core',4,'
 const mx=Math.log10(30000)+.4;
 document.getElementById('lat').innerHTML=LAT.map(([l,v,c])=>`<div class="row"><span>${l}</span><div class="bar" style="--c:${c};width:${((Math.log10(v)+.4)/mx*100).toFixed(1)}%"></div><span>${v>=1000?fmt(v/1000)+' µs':v+' ns'}</span></div>`).join('');
 /* ===== CPU level: the Kunminghu V2 chip (XSTop with KunminghuV2Config, OpenLLC L3, CoupledL2) ===== */
-const XSB='https://github.com/OpenXiangShan/XiangShan/blob/015cc225bb165353b4deab0673ba0fbfe4643587/';
+const XSB='https://github.com/OpenXiangShan/XiangShan/blob/be04022a013780b1c6d81b6dfff0cc9804aa7dd2/';
 const LLCB='https://github.com/OpenXiangShan/OpenLLC/blob/9e6f78209b2f215fb9f6a8f0de250995ff3ab63d/src/main/scala/openLLC/';
-const L2B='https://github.com/OpenXiangShan/CoupledL2/blob/eeacf640a3832d3fca8bca23d2be67a036c8e2b5/src/main/scala/coupledL2/';
+const L2B='https://github.com/OpenXiangShan/CoupledL2/blob/88c39b9e3e4a6bc2c725013216c4da96fb89f3ec/src/main/scala/coupledL2/';
 Object.assign(FILES,{TOP:['top/Top.scala','Top.scala'],SOC:['system/SoC.scala','SoC.scala'],TIM:['device/TIMER.scala','TIMER.scala'],MK:['Makefile','Makefile',XSB],
  LP:['LLCParam.scala','OpenLLC LLCParam.scala',LLCB],LM:['MainPipe.scala','OpenLLC MainPipe.scala',LLCB],LX:['utils/CHIXbar.scala','OpenLLC CHIXbar.scala',LLCB],LT:['OpenLLC.scala','OpenLLC.scala',LLCB],
  L2M:['tl2chi/MSHR.scala','CoupledL2 MSHR.scala',L2B]});
 const CDET={
- l2:{name:'L2 cache',what:"Each core's private 1 MB L2 (CoupledL2), in 4 banks, 8-way. It always holds a copy of whatever is in its core's L1 data cache (inclusive). It talks to the rest of the chip in CHI: a load miss sends ReadNotSharedDirty, a store miss ReadUnique, and a store to a line it holds shared sends MakeUnique.",
-  f:[['Size','1 MB, 4 banks, 8-way'],['Inclusion','Keeps everything its L1 data cache has'],['Line states','SC, UC or UD, granted by the L3']],src:[['C','481-485'],['C','278-283'],['L2M','377-392'],['LM','378-381']]},
+ l2:{name:'L2 cache',what:"Each core's private 1 MB L2 (CoupledL2), in 4 banks, 8-way. It always holds a copy of whatever is in its core's L1 data cache (inclusive). It talks to the rest of the chip in CHI: a load miss sends ReadNotSharedDirty, and a store sends ReadUnique, even to a line it already holds shared. Only a store that overwrites the whole 64-byte line sends MakeUnique, which asks for permission without the data.",
+  f:[['Size','1 MB, 4 banks, 8-way'],['Inclusion','Keeps everything its L1 data cache has'],['Line states','SC, UC or UD, granted by the L3']],src:[['C','481-485'],['L2M','1301-1305'],['L2M','377-392'],['LM','378-381']]},
  xbar:{name:'CHI links and the L3 crossbar',what:"Each core's L2 has its own CHI link. Addresses below 0x8000_0000 go to that core's device bridge. Everything else goes into the L3, where a crossbar sends the request to one of its 4 banks using address bits 7 and 6.",
   f:[['Protocol','AMBA 5 CHI, issue E.b by default'],['Below 0x8000_0000','To the core’s device bridge'],['From 0x8000_0000','To the L3: bank = address bits [7:6]']],src:[['TOP','523-534'],['LX','45'],['MK','62']]},
  l3:{name:'Shared L3 (OpenLLC)',what:"16 MB shared by every core: 4 banks of 4 MB, 16-way. With one core it is exclusive: a line sits in the L2 or the L3, never both. With more cores it is non-inclusive: a line several cores read can stay in the L3 as well. It fills from lines the L2s evict, not from memory reads, and writes changed lines back to DRAM when it evicts them.",
-  f:[['Size','4 banks × 4096 sets × 16 ways × 64 B'],['Inclusion','Exclusive with 1 core, non-inclusive with more'],['Fills from','L2 evictions, and lines cores share']],src:[['C','460-463'],['C','370-382'],['LP','90'],['LM','361-364']]},
+  f:[['Size','4 banks × 4096 sets × 16 ways × 64 B'],['Inclusion','Exclusive with 1 core, non-inclusive with more'],['Fills from','L2 evictions, and lines cores share']],src:[['C','460-463'],['C','370-382'],['LM','143-145'],['LM','361-364']]},
  dir:{name:'Directory',what:"Records which cores' L2s hold each line. The L3 uses it to snoop only the cores that matter: to fetch a line another core holds, or to make other cores drop their copies before a store.",
-  f:[['To share a line','SnpNotSharedDirty'],['Before a store','SnpUnique or SnpMakeInvalid'],['When it runs out of room','SnpUnique to free an entry']],src:[['LM','290-335'],['C','376-379']]},
+  f:[['To share a line','SnpNotSharedDirty'],['Before a store','SnpUnique (SnpMakeInvalid for a full-line write)'],['When it runs out of room','SnpUnique to free an entry']],src:[['LM','290-335'],['C','376-379']]},
  ncb:{name:'Memory bridge (OpenNCB)',what:"Turns the L3's CHI requests to memory, ReadNoSnp and WriteNoSnpFull, into AXI4 reads and writes for the DRAM controller.",
   f:[['Requests in flight','Up to 64'],['Out to','The AXI4 memory port']],src:[['TOP','125-136'],['TOP','538-541']]},
  mem:{name:'Memory port',what:"The chip's AXI4 port to the DRAM controller, 256 bits wide, so a 64-byte line takes 2 transfers.",
@@ -1769,11 +1769,11 @@ const CDET={
   f:[['Interrupt lines','64'],['Example','UART registers at 0x4060_0000']],src:[['SOC','88'],['SOC','173']]},
  tmr:{name:'Timer',what:'A CLINT-style timer. It gives every core a timer interrupt, raised when the system counter reaches that core’s compare value, and a software interrupt another core can set.',
   f:[['Per core','A timer and a software interrupt'],['Address','0x3800_0000'],['System counter','0x3804_0000']],src:[['TIM','34-42'],['SOC','77-78'],['TOP','229']]},
- plic:{name:'PLIC',what:"The classic RISC-V platform interrupt controller. It takes the 64 device interrupt lines, picks the highest-priority enabled one for each core and raises that core's external-interrupt wire. The core then reads the PLIC's claim register to learn which device it was.",
-  f:[['Inputs','64 lines'],['Address','0x3C00_0000'],['To each core','A wire']],src:[['SOC','84'],['SOC','561-566'],['SOC','670'],['TOP','230']]},
+ plic:{name:'PLIC',what:"The classic RISC-V platform interrupt controller. It takes the 64 device interrupt lines, picks the highest-priority enabled one for each core and raises that core's machine or supervisor external-interrupt wire. The core then reads the PLIC's claim register to learn which device it was.",
+  f:[['Inputs','64 device lines, plus one bus-error line per core'],['Address','0x3C00_0000'],['To each core','Two wires: machine and supervisor']],src:[['SOC','84'],['SOC','561-566'],['SOC','670'],['TOP','230-233']]},
  aplic:{name:'APLIC (Advanced Interrupt Architecture)',what:"Sees the same 64 lines as the PLIC but delivers interrupts as messages: it writes an interrupt number to the chosen core's IMSIC. Software chooses whether to use the PLIC or the APLIC.",
   f:[['Inputs','The same 64 lines'],['Address','0x3110_0000'],['Delivers','Message writes to IMSICs']],src:[['SOC','85'],['SOC','563'],['SOC','671'],['TOP','205']]},
- imsic:{name:'IMSIC, one per core',what:"Each core's interrupt file for message-signalled interrupts. A write of an interrupt number to a core's IMSIC address, from the APLIC, a device or another core, makes that interrupt pending in that core. The core reads it from its own control registers, not over the bus.",
+ imsic:{name:'IMSIC, one per core',what:"Each core's interrupt file for message-signalled interrupts. A write of an interrupt number to a core's IMSIC address, from the APLIC or from another core, makes that interrupt pending in that core. The core reads it from its own control registers, not over the bus.",
   f:[['Machine level','From 0x3A80_0000, one block per core'],['Supervisor and guests','From 0x3B00_0000, 7 guest files']],src:[['SOC','114-122'],['SOC','247-259'],['TOP','205']]},
  dbg:{name:'Debug module',what:'Lets an external debugger, through JTAG, halt any core, read its registers and memory, and resume it.',
   f:[['Reaches','Every core']],src:[['SOC','593'],['TOP','231']]}
@@ -1850,7 +1850,7 @@ const CTS={
   [['b1','dir'],"Bank 1 doesn't have the line, and the directory shows no other core's L2 has it either."],
   [['ncb','mem'],'So the bank asks memory. The memory bridge turns the CHI request into an AXI4 read on the 256-bit memory port.','ReadNoSnp'],
   [['dram'],'DRAM returns the 64-byte line: 2 transfers on the 256-bit port.'],
-  [['b1','l2:0'],"The data goes straight to core 0's L2 as UC: unique and clean. No one else has it, so core 0 may later write it without asking. The L3 keeps no copy: it fills only from what the L2s evict.",'CompData UC',{c0:'UC'}],
+  [['b1','l2:0'],"The data passes through the bank to core 0's L2 as UC: unique and clean. No one else has it, so core 0 may later write it without asking. The L3 keeps no copy: it fills only from what the L2s evict.",'CompData UC',{c0:'UC'}],
   [['c0'],'The L2 fills the L1 data cache and the load completes.']]},
  l3hit:{g:'m',l:'Hit in the L3',code:'Core 0: ld x5, 0(x10), x10 = 0x8000_1040',sub:'Earlier, a core’s L2 evicted this line, so the L3 has a copy and no L2 does.',init:{c0:'I',c1:'I',l3:'c',mem:'ok'},s:[
   [['c0'],'The load misses in core 0’s L1 data cache.'],
@@ -1871,12 +1871,12 @@ const CTS={
   [['c0'],'The load completes. DRAM is still out of date, but the L3 will write the line back when it evicts it.']]},
  store:{g:'m',l:'Store to a shared line',code:'Core 0: sd x6, 0(x10), x10 = 0x8000_1040',sub:'Both cores read this line earlier, so both L2s hold it as SC and the L3 has a copy too.',init:{c0:'SC',c1:'SC',l3:'c',mem:'ok'},s:[
   [['c0'],'Core 0 stores to the line. Its L2 holds it shared (SC), which allows reading but not writing.'],
-  [['l2:0'],'The L2 already has the data, so it asks only for permission to write.','MakeUnique'],
+  [['l2:0'],'Its L2 holds the line shared, but an ordinary store still asks for a unique copy with the data. Only a store that overwrites the whole line would ask for permission alone.','ReadUnique'],
   [['xbar'],'The crossbar sends the request to bank 1.'],
   [['b1','dir'],'The directory shows core 1 also holds the line.'],
-  [['xbar','l2:1'],'The bank tells core 1 to drop its copy.','SnpMakeInvalid',{c1:'I'}],
+  [['xbar','l2:1'],'The bank tells core 1 to drop its copy.','SnpUnique',{c1:'I'}],
   [['b1'],'The L3 drops its copy too: after the store it would be out of date.','',{l3:''}],
-  [['b1','l2:0'],'Core 0 now holds the line as UC, unique and clean.','Comp UC',{c0:'UC'}],
+  [['b1','l2:0'],'Core 0 gets the line from the L3 as UC, unique and clean.','CompData UC',{c0:'UC'}],
   [['c0'],'The store writes it, so core 0’s copy becomes UD: unique and changed. DRAM is now out of date.','',{c0:'UD',mem:'old'}]]},
  dev:{g:'m',l:'Device register',code:'Core 0: lw x5, 0(x10), x10 = 0x4060_0000',sub:'An address below 0x8000_0000 is a device register, read without caching.',init:null,s:[
   [['c0'],'Core 0 loads from a device register. Device memory is uncached, so the L1 doesn’t keep it.'],
@@ -1989,8 +1989,8 @@ function lnDo(s0,a,c){
   const nv=++s.ver,st=s.l2[c].s;
   if(st==='UC'||st==='UD')t=`${C} already holds the only copy (${st}), so it writes without asking anyone. Its copy becomes UD: changed.`;
   else{
-   if(st==='SC'){M.push('MakeUnique');if(peer){M.push('SnpMakeInvalid → '+P);s.l2[o]={s:'I',v:0};s.l1[o]=null}
-    t=`${C} holds the line shared (SC), so it asks for permission only (MakeUnique).${peer?` The L3 tells ${P} to drop its copy.`:''}${s.l3.v!=null?' The L3 drops its own copy too.':''} ${C} becomes the only holder and writes: UD.`}
+   if(st==='SC'){M.push('ReadUnique');if(peer){M.push('SnpUnique → '+P);s.l2[o]={s:'I',v:0};s.l1[o]=null}
+    t=`${C} holds the line shared (SC), but a store still asks for a unique copy with the data (ReadUnique).${peer?` The L3 tells ${P} to drop its copy.`:''}${s.l3.v!=null?' The L3 drops its own copy too.':''} ${C} becomes the only holder and writes: UD.`}
    else{M.push('ReadUnique');const l3had=s.l3.v!=null;
     if(peer){M.push('SnpUnique → '+P);s.l2[o]={s:'I',v:0};s.l1[o]=null}else if(!l3had)M.push('ReadNoSnp → DRAM');
     t=`${C}'s L2 doesn't have the line, so it asks for the data and the right to write in one request (ReadUnique). `+(peer?`The L3 snoops ${P}, which hands the line over and drops its copy.${l3had?' The L3 drops its own copy too.':''}`:l3had?'The L3 has it, hands it over and drops its copy.':'No one on chip has it, so the L3 reads it from DRAM.')+` ${C} writes: UD.`}
@@ -2186,7 +2186,7 @@ $('cama').addEventListener('input',e=>{const v=cbParse(e.target.value);if(v==nul
 /* ===== Bandwidth ===== */
 const BW={k:2,l:70,p:50,f:0};
 function bwRender(){
- const {k,l,p,f}=BW,perCore=f?64:16,want=k*perCore,inflight=Math.min(want,64),lim=inflight*64/l,bw=Math.min(lim,p);
+ const {k,l,p,f}=BW,perCore=f?60:16,want=k*perCore,inflight=Math.min(want,64),lim=inflight*64/l,bw=Math.min(lim,p);
  $('o-cbwk').textContent=k;$('o-cbwl').textContent=l+' ns';$('o-cbwp').textContent=p+' GB/s';
  document.querySelectorAll('#cbwf [data-f]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===f)));
  const bind=bw===p&&p<lim?'dram':want>64?'bridge':'cores';
@@ -2194,7 +2194,7 @@ function bwRender(){
  const bar=(l2,v,c,t)=>`<div class="cbb"><span>${l2}</span><span class="lt"><i style="width:${Math.min(100,v/max*100)}%;background:${c}"></i></span><span>${t}</span></div>`;
  $('cbwb').innerHTML=bar('Cores ask',want*64/l,'var(--red)',g(want*64/l))+bar('Bridge allows',64*64/l,'var(--amber)',g(64*64/l))+bar('DRAM gives',p,'var(--green)',g(p))+bar('You get',bw,'var(--blue)',g(bw));
  $('cbwh').textContent=`About ${g(bw)}: ${bind==='dram'?'the DRAM is the limit':bind==='bridge'?'the memory bridge’s 64 slots are the limit':'the cores can’t keep enough requests in flight'}`;
- $('cbwv').innerHTML=bind==='cores'?`${k} core${k>1?'s':''} × ${perCore} misses in flight = ${want} requests, each holding its slot for ${l} ns. ${f?'':'Prefetching lets each core’s L2 keep up to 64 in flight. '}Add busy cores to go faster.`
+ $('cbwv').innerHTML=bind==='cores'?`${k} core${k>1?'s':''} × ${perCore} misses in flight = ${want} requests, each holding its slot for ${l} ns. ${f?'':'Prefetching lets each core’s L2 keep up to 60 in flight. '}Add busy cores to go faster.`
   :bind==='bridge'?`The cores want ${want} requests in flight but the bridge holds 64, so a busy core waits for a slot. More cores won’t add bandwidth; lower latency would.`
   :`Requests in flight could carry ${g(lim)}, but the memory itself delivers ${g(p)}. A faster memory, more channels, would help.`;
 }
@@ -2343,17 +2343,17 @@ const KFEP={
  rvi:{l:'All 4-byte',ins:[['add a0, a1, a2',4],['ld a3, 8(a0)',4],['addi a4, a3, 16',4],['sd a4, 0(a1)',4],['slli a5, a4, 3',4],['sub a6, a5, a2',4],['and a7, a6, a3',4],['bnez a7, loop',4]],v:'8 instructions: every slot pair holds one 4-byte instruction.'},
  rvc:{l:'All compressed',ins:[['c.addi a0, 1',2],['c.lw a1, 0(a0)',2],['c.add a2, a1',2],['c.sw a2, 4(a0)',2],['c.mv a3, a2',2],['c.slli a3, 2',2],['c.sub a3, a1',2],['c.addi a4, 8',2],['c.ld a5, 0(a4)',2],['c.and a5, a3',2],['c.or a2, a5',2],['c.addi a0, 4',2],['c.sd a2, 8(a4)',2],['c.li a1, 7',2],['c.add a3, a1',2],['c.bnez a3, loop',2]],v:'16 instructions in 32 bytes, nearly 3 cycles of decode work. The instruction buffer holds the extra while decode takes 6 a cycle.'},
  mix:{l:'Mixed',ins:[['c.addi a0, 8',2],['ld a1, 16(a0)',4],['c.mv a2, a1',2],['c.slli a2, 3',2],['add a3, a2, a4',4],['sd a3, 0(a5)',4],['c.addi a5, 8',2],['mul a6, a3, a1',4],['c.add a6, a2',2],['c.bnez a6, loop',2],['xor t0, t1, t2',4]],v:'Typical compiled code mixes both sizes: here 11 instructions in 32 bytes.'},
- cross:{l:'Straddles the edge',lead:1,ins:[['add a0, a1, a2',4],['ld a3, 8(a0)',4],['addi a4, a3, 16',4],['sd a4, 0(a1)',4],['slli a5, a4, 3',4],['sub a6, a5, a2',4],['and a7, a6, a3',4],['bnez a7, loop',4]],v:'The block starts with the second half of an instruction the last fetch began, and its own last instruction starts in slot 16. The fetch unit holds that first half and completes it with the next block.'},
+ cross:{l:'Straddles the edge',lead:1,ins:[['add a0, a1, a2',4],['ld a3, 8(a0)',4],['addi a4, a3, 16',4],['sd a4, 0(a1)',4],['slli a5, a4, 3',4],['sub a6, a5, a2',4],['and a7, a6, a3',4],['bnez a7, loop',4]],v:'The block starts with 2 bytes it skips: the previous fetch already sent the instruction they belong to. Its own last instruction starts in slot 16, and fetch reads 2 bytes past the block to send it whole now.'},
  br:{l:'Taken branch inside',ins:[['c.addi a0, 8',2],['ld a1, 16(a0)',4],['c.beqz a1, done',2,1],['add a3, a2, a4',4],['sd a3, 0(a5)',4],['c.addi a5, 8',2]],v:'The predictor says the branch in slot 4 is taken, so the rest of the block is not used: the next fetch starts at the branch target.'}};
 const KFE={p:'mix'};
 kq('kfep').innerHTML=Object.entries(KFEP).map(([k,v])=>`<button class="chip" data-p="${k}" aria-pressed="false">${v.l}</button>`).join('');
 function kfeRender(){
  const P=KFEP[KFE.p];kPress('#kfep [data-p]','p',KFE.p);
  let pos=0,h='',n=0,cut=false;
- if(P.lead){h+=`<div class="kfes prev" style="grid-column:span 1" title="Second half of the previous block's last instruction">½</div>`;pos=1;n++}
+ if(P.lead){h+=`<div class="kfes prev" style="grid-column:span 1" title="Skipped: the previous fetch already sent the instruction these 2 bytes belong to">skip</div>`;pos=1}
  for(const [a,b,t] of P.ins){
   if(cut)break;const s=b/2,mn=a.split(' ')[0];
-  if(pos+s>16){h+=`<div class="kfes w half" style="grid-column:span ${16-pos}" title="${a}: first half, finished by the next block"><b>${mn}</b><small>½</small></div>`;pos=16;break}
+  if(pos+s>16){h+=`<div class="kfes w half" style="grid-column:span ${16-pos}" title="${a}: starts in slot 16; fetch reads 2 bytes past the block to send it whole"><b>${mn}</b><small>+2 B</small></div>`;pos=16;n++;break}
   h+=`<div class="kfes ${b===4?'w':'c'}${t?' tk':''}" style="grid-column:span ${s}" title="${a}"><b>${mn}</b></div>`;pos+=s;n++;
   if(t)cut=true}
  if(pos<16)h+=`<div class="kfes x" style="grid-column:span ${16-pos}" title="Not used">not used</div>`;
@@ -2397,8 +2397,8 @@ function kbpRender(){
   return `<div class="cbb"><span>${nm}</span><span class="lt"><i style="width:${pc}%;background:${j?'var(--blue)':'var(--mute)'}"></i></span><span>${Math.round(pc)}%</span></div>`}).join('');
  kq('kbpn').textContent=`${KBP.i} branch${KBP.i===1?'':'es'} so far`;
  kq('kbph').textContent=L.length?`${Math.round(acc*100)}% right over the last ${last.length}`:KBPP[KBP.p][1];
- const top=[0,1,2,3,4].map(j=>last.filter(x=>x.who===j-1).length),best=top.indexOf(Math.max(...top)),learned=acc>.97&&last.length>=100;
- const why={l6:'An 8-branch history always reaches back to the last exit, so even the shortest table knows when the 6th time comes.',l24:'Most times round, a short history is enough to say \u201ctaken\u201d. Predicting the exit needs a history that reaches back to the last exit, 24 branches ago, so that one comes from the 32-branch table.',l100:'Most times round, a short history is enough to say \u201ctaken\u201d. Predicting the exit needs a history that reaches back 100 branches, so only the 119-branch table gets it right, and it takes a few thousand branches to learn.',alt:'One branch of history is enough, so the shortest table learns it at once.',cor:'The second branch is predictable from one branch of history, but the first is a coin flip: about 75% overall is the best anyone can do.',rnd:'No history helps with random data: about 50% is the best any predictor can do.'}[KBP.p];
+ const top=[0,1,2,3,4].map(j=>last.filter(x=>x.who===j-1).length),best=top.indexOf(Math.max(...top)),learned=acc>.97&&last.length>=200;
+ const why={l6:'An 8-branch history always reaches back to the last exit, so even the shortest table knows when the 6th time comes.',l24:'Most times round, a short history is enough to say \u201ctaken\u201d. Predicting the exit needs a history that reaches back to the last exit, 24 branches ago, so that one comes from the 32-branch table.',l100:'Most times round, a short history is enough to say \u201ctaken\u201d. Predicting the exit needs a history that reaches back 100 branches, so only the 119-branch table gets it right. It has to miss the exit a few times first, about 500 branches.',alt:'One branch of history is enough, so the shortest table learns it at once.',cor:'The second branch is predictable from one branch of history, but the first is a coin flip: about 75% overall is the best anyone can do.',rnd:'No history helps with random data: about 50% is the best any predictor can do.'}[KBP.p];
  kq('kbpv').innerHTML=!L.length?'Run some branches to start training.':(['cor','rnd'].includes(KBP.p)||learned?'':'Still learning. ')+why+(learned&&best>0?` Most predictions now come from the ${names[best]} table.`:'');
 }
 kOn('kbpp','p',v=>{KBP.p=v;kbpReset();kbpRender()});
@@ -2451,7 +2451,7 @@ function kvuRender(){
   :i==='vx'?`One micro-op per register in the group, plus one first (the lighter square) that copies a0 into a vector register.`
   :i==='w'?(l<1?'With a fractional group, the doubled result still fits one register: 1 micro-op.':`Each source register produces two result registers, so ${2*L} micro-ops.`)
   :l<1?'A fractional group uses part of one register: 1 micro-op, the same work as a full register.'
-  :n>6?`More than 6 micro-ops: decode spends ${cyc} cycles on this one instruction, and the 6 simple decoders can't use the slots it fills.`:`One micro-op per register in the group. Longer groups mean fewer instructions for the same work, but no fewer micro-ops.`;
+  :n>6?`More than 6 micro-ops: decode spends ${cyc} cycles on this one instruction, Slots left over in its last cycle go to the next simple instructions.`:`One micro-op per register in the group. Longer groups mean fewer instructions for the same work, but no fewer micro-ops.`;
 }
 kOn('kvui','i',v=>{KVU.i=v;kvuRender()});kOn('kvul','l',v=>{KVU.l=+v;kvuRender()});kOn('kvus','s',v=>{KVU.s=+v;kvuRender()});
 
@@ -2460,9 +2460,9 @@ const KMVC=['add a1, a2, a3','mv a0, a1','addi a0, a0, 1','add a1, a4, a5'];
 const KMVS={1:[
  {m:{a0:'p10',a1:'p11'},r:{},t:'Before: a0 is in p10, a1 in p11.'},
  {m:{a0:'p10',a1:'p40'},r:{p40:1},t:'The add gets a new physical register, p40, and an ALU.'},
- {m:{a0:'p40',a1:'p40'},r:{p40:2},t:'The move gets no register and no ALU: rename just points a0 at p40 too. Two names now share p40, so its count is 2.',q:1},
- {m:{a0:'p41',a1:'p40'},r:{p40:1,p41:1},t:'The addi reads p40 directly. It only waits for the add, not for a copy. a0 moves on to p41, so p40’s count drops to 1.'},
- {m:{a0:'p41',a1:'p42'},r:{p41:1,p42:1},t:'a1 is overwritten too. p40’s count reaches 0, so it goes back on the free list once these commit.'}],
+ {m:{a0:'p40',a1:'p40'},r:{p40:2},t:'The move gets no register and no ALU: rename just points a0 at p40 too. Two names now share p40.',q:1},
+ {m:{a0:'p41',a1:'p40'},r:{p40:1,p41:1},t:'The addi reads p40 directly. It only waits for the add, not for a copy. a0 moves on to p41. When the addi commits, the committed a1 still points at p40, so p40 is kept.'},
+ {m:{a0:'p41',a1:'p42'},r:{p41:1,p42:1},t:'a1 is overwritten too. When this add commits, no committed register points at p40 any more, so it goes back on the free list. V2 keeps no count: it checks the committed map.'}],
 0:[
  {m:{a0:'p10',a1:'p11'},r:{},t:'Before: a0 is in p10, a1 in p11.'},
  {m:{a0:'p10',a1:'p40'},r:{},t:'The add gets a new physical register, p40, and an ALU.'},
@@ -2473,7 +2473,7 @@ const KMV={o:1,i:0};
 function kmvRender(){
  kPress('#kmvo [data-o]','o',KMV.o);const S2=KMVS[KMV.o][KMV.i];
  kq('kmvl').innerHTML=KMVC.map((c,j)=>`<li class="${j+1===KMV.i?'cur':j+1<KMV.i?'dn':''}"><button type="button" data-i="${j+1}"><code>${c}</code>${j===1&&KMV.o&&KMV.i>=2?' <small>· no ALU</small>':''}</button></li>`).join('');
- kq('kmvm').innerHTML=Object.entries(S2.m).map(([a,p])=>`<dt>${a}</dt><dd>${p}${KMV.o&&S2.r[p]?` <small>(count ${S2.r[p]})</small>`:''}</dd>`).join('')+`<dt>ALU operations</dt><dd>${KMV.o?[0,1,1,2,3][KMV.i]:[0,1,2,3,4][KMV.i]}</dd><dt>Chain to the addi</dt><dd>${KMV.i>=3?(KMV.o?'2 cycles':'3 cycles'):'–'}</dd>`;
+ kq('kmvm').innerHTML=Object.entries(S2.m).map(([a,p])=>`<dt>${a}</dt><dd>${p}${KMV.o&&Object.values(S2.m).filter(q=>q===p).length>1?' <small>(shared)</small>':''}</dd>`).join('')+`<dt>ALU operations</dt><dd>${KMV.o?[0,1,1,2,3][KMV.i]:[0,1,2,3,4][KMV.i]}</dd><dt>Chain to the addi</dt><dd>${KMV.i>=3?(KMV.o?'2 cycles':'3 cycles'):'–'}</dd>`;
  kq('kmvh').textContent=KMV.i?`Step ${KMV.i} of 4: ${KMVC[KMV.i-1]}`:'Step through 4 instructions';
  kq('kmvv').textContent=S2.t;kq('kmvb').disabled=KMV.i===0;kq('kmvn').disabled=KMV.i===4;
 }
@@ -2513,7 +2513,7 @@ function klmRender(){
  kq('klmh').textContent=KLM.p==='l1'?'The bet pays off: the add uses a0 the moment it arrives':`The bet fails: the add is cancelled and waits ${KLM.p==='l2'?'about 10':'about 140'} cycles`;
  kq('klmv').textContent=KLM.p==='l1'?'Waking the add early means it is already on its way when the data comes back, so a load hit costs only the load-use latency.':'Cancelling costs little: the add only lost its issue slot. Meanwhile the load sits in the replay queue instead of blocking the load pipeline, so other loads keep going, and so does other work in the window.';
 }
-kq('klmc').innerHTML=['A memory-dependence prediction says an older store may write this address, so wait for it','TLB miss: the address needs translating first','An older store to the same address doesn’t have its data yet','The data cache asked it to try again','Data cache miss: waiting for the line','The cache’s way predictor guessed the wrong way','Bank conflict: another access used the same cache bank','The load-load ordering queue is full','The store-load checking queue is full','An older store to the same address turned out to come first','The misaligned-access buffer is full'].map(t=>`<li>${t}</li>`).join('');
+kq('klmc').innerHTML=['A memory-dependence prediction says an older store may write this address, so wait for it','TLB miss: the address needs translating first','An older store to the same address doesn’t have its data yet','The data cache asked it to try again','Data cache miss: waiting for the line','The cache’s way predictor guessed wrong (the predictor is off in V2’s default build)','Bank conflict: another access used the same cache bank','The load-load ordering queue is full','The store-load checking queue is full','An older store to the same address is passing through the store pipeline at the same time','The misaligned-access buffer is full'].map(t=>`<li>${t}</li>`).join('');
 kOn('klmp','p',v=>{KLM.p=v;klmRender()});
 
 /* ----- Virtual to physical ----- */
@@ -2536,7 +2536,7 @@ function ktlRender(){
  if(p==='vm'){let g='<div class="ktlg">';for(let r=0;r<=lv;r++){g+=`<div class="ktlr"><span>${r<lv?'Guest level '+(lv-r):'Data address'}</span>`;for(let c=0;c<=lv;c++)g+=c<lv?'<i class="h" title="Hypervisor table read"></i>':(r<lv?'<i class="g" title="Guest table read"></i>':'<i class="d" title="The translated address"></i>');g+='</div>'}
   kq('ktlg').innerHTML=g+`</div><div class="key"><span><i style="--c:var(--amber)"></i>Hypervisor table read</span><span><i style="--c:var(--red)"></i>Guest table read</span><span><i style="--c:var(--blue)"></i>The final physical address</span></div>`}else kq('ktlg').innerHTML='';
  kq('ktlh').textContent=`${reads} memory read${reads===1?'':'s'} to translate one address`;
- kq('ktlx').textContent=p==='vm'?`(${lv} + 1) × (${lv} + 1) − 1 = ${reads} reads, done one after another. The L2 TLB caches entries from both stages, which is what keeps virtual machines usable.`:p==='full'?`${reads} reads, each waiting for the one before, since every entry says where the next table is. Large pages (2 MB, 1 GB) end the walk early, and the L2 TLB keeps 16 of them.`:p==='pt'?'Caching the upper levels turns a full walk into one read: nearby pages share those upper tables.':'Most accesses end here: 48 entries of 4 KB pages cover 192 KB, and the L2 TLB covers far more.';
+ kq('ktlx').textContent=p==='vm'?`(${lv} + 1) × (${lv} + 1) − 1 = ${reads} reads, done one after another. The L2 TLB caches entries from both stages, which is what keeps virtual machines usable.`:p==='full'?`${reads} reads, each waiting for the one before, since every entry says where the next table is. Large pages (2 MB, 1 GB) end the walk early, and the L2 TLB keeps 16 of them.`:p==='pt'?'Caching the upper levels turns a full walk into one read: nearby pages share those upper tables.':'Most accesses end here: each of the 48 entries can map 8 neighbouring 4 KB pages, up to 1.5 MB, or a large page, and the L2 TLB covers far more.';
 }
 function k2c(n){return {'VPN[3]':'t','VPN[2]':'s','VPN[1]':'b','VPN[0]':'t'}[n]||'s'}
 kOn('ktlp','p',v=>{KTL.p=v;ktlRender()});kOn('ktlm','m',v=>{KTL.m=+v;ktlRender()});
