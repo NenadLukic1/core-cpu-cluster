@@ -2,6 +2,11 @@
 
 An interactive, single-page explainer of how a **core**, a **CPU** and a **cluster** nest inside one another. Ride the metro line to zoom between levels, build your own machine with sliders, and explore a detailed model of the open-source XiangShan Kunminghu V2 RISC-V core (instruction tracing, cache coherence, prefetching, branch prediction and more).
 
+## Guides
+
+- [Core, CPU and Cluster](https://nenadlukic1.github.io/core-cpu-cluster/): how a core, a CPU and a cluster nest inside one another, with a detailed model of the XiangShan Kunminghu V2 core.
+- [L2–CHI–L3 guide](https://nenadlukic1.github.io/core-cpu-cluster/l2-chi-l3-guide/): how the Kunminghu V2 L2 cache connects to the L3 over AMBA CHI, with transaction steppers, a TxnID decoder and a snoop explorer.
+
 ## Run locally
 
 It is one static file with no build step. Open `index.html` in a browser. (Fonts load from Google Fonts, so text falls back to a system font offline.)

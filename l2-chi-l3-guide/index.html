@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L2–CHI–L3 guide</title>
+<meta name="claude:search" content="An interactive guide to how the XiangShan Kunminghu V2 L2 cache connects to the L3 over AMBA CHI. Ride a metro line to zoom from the whole path into the L2 slices, the six CHI channels and the OpenLLC home node, step through real transactions message by message, decode TxnIDs and explore snoop responses. A clickable block diagram with a fact panel, in the style of a technical explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE everyday learning, clear technical explainer, same family as "Core, CPU and Cluster"
+   IDEA a metro line: Whole path → L2 → CHI link → L3 are stations you ride to zoom in
+   PICTURE one large live block drawing of the selected level; a message-sequence chart for transactions
+   COLOUR white / night ink; red core, amber L2, blue CHI link, green L3 and home node
+   TYPE Figtree 800 + Figtree
+   LAYOUT section sidebar left; station line on top, drawing left with a fact panel right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute);max-width:66ch}
+code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.metro{position:relative;display:flex;justify-content:space-between;margin:28px 0 18px;padding:0 4px}
+.metro::before{content:"";position:absolute;left:22px;right:22px;top:21px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--red),var(--amber),var(--blue),var(--green))}
+.st{position:relative;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:44px;font-weight:600}
+.st i{display:block;width:50px;height:50px;border-radius:50%;background:var(--bg);border:7px solid var(--c);transition:transform .2s}
+.st[aria-pressed=true] i{background:var(--c);transform:scale(1.12)}
+.st[aria-pressed=true]{font-weight:800}
+.st:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:8px}
+.st small{font-weight:400;color:var(--mute);font-size:13px}
+.zoom{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.fig{position:relative;min-height:460px;border:1px solid var(--line);border-radius:14px;background:var(--tint);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{min-height:560px}
+svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
+svg .b{font-weight:800}
+svg .c{text-anchor:middle}
+svg .m{fill:var(--mute);font-size:13px}
+svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
+svg [data-nd],svg [data-st]{cursor:pointer}
+svg [data-nd]:hover>rect:first-child,svg [data-nd]:focus-visible>rect:first-child{stroke-width:4}
+svg [data-nd]:focus,svg [data-st]:focus{outline:none}
+svg [data-st]:focus-visible circle{stroke:var(--ink);stroke-width:3}
+.panel{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card);display:flex;flex-direction:column}
+.panel .tag{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:20px;margin-bottom:6px}
+.panel .tag b{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none}
+dl{margin:8px 0 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;border-top:1px solid var(--line);padding-top:12px}
+dt{color:var(--mute)}
+dd{margin:0;font-weight:600}
+.hint{margin-top:auto;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.nav{display:flex;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
+button.btn,.chip{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.btn:hover{border-color:var(--ink)}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.btn:disabled{opacity:.4;cursor:default}
+.ins{display:flex;flex-wrap:wrap;gap:8px}
+.tl{font-weight:800}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.crow>.tl{min-width:8em}
+.tctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 14px}
+.tctl span{font-weight:600}
+.rf{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
+.stitle{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.stitle h2{font-size:clamp(22px,2.6vw,26px);margin:0 0 2px}
+.stitle p{margin:0;color:var(--mute);font-size:15px;max-width:80ch}
+.dyn{font-weight:700;font-size:18px;line-height:1.35;margin:0 0 10px;max-width:none}
+.note{font-size:13px;color:var(--mute);margin-top:12px;max-width:none}
+.note a,.src a,.lead a{color:var(--blue)}
+.about{font-weight:800;font-size:15px;margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.cmsg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.cmsg code{background:var(--blueT);padding:3px 8px;border-radius:6px;font-size:13px}
+.ccl{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:2px;counter-reset:c}
+.ccl li{counter-increment:c}
+.ccl button{width:100%;text-align:left;min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid transparent;background:none;color:var(--ink);font:15px Figtree,system-ui,sans-serif;cursor:pointer}
+.ccl button::before{content:counter(c) ". ";color:var(--mute);font-weight:700}
+.ccl button:hover{background:var(--tint)}
+.ccl button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ccl li.cur button{border-color:var(--blue);background:var(--blueT);font-weight:700}
+.ccl li.dn button{color:var(--mute)}
+.ttag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;background:var(--greenT);color:var(--ink);border:1.5px solid var(--green)}
+.ttag.x{background:var(--amberT);border-color:var(--amber)}
+.rfg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:12px}
+.cbkc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 0}
+.cbkc label{font-weight:700}
+.cbkc input{font:16px ui-monospace,monospace;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+.cbkc input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.cbae{color:var(--mute);font-size:14px;min-height:1.3em;margin:6px 0}
+.cbits{display:flex;gap:4px;margin:4px 0 10px}
+.cbg{flex:var(--w) 1 0;min-width:0;border-radius:8px;padding:6px 8px;color:#fff;display:flex;flex-direction:column;gap:2px}
+.cbg.t{background:var(--ink);color:var(--bg)}.cbg.s{background:var(--blue)}.cbg.o{background:var(--mute);color:var(--bg)}
+.cbn{font-weight:800;font-size:13px}
+.cbr{font-size:12px;opacity:.9}
+.cbg code{font-size:12px;opacity:.95;word-break:break-all}
+.bitr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin:6px 0 4px}
+.bitr span{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:6px;background:var(--c);color:#fff;font-variant-numeric:tabular-nums}
+.bitr span b{font:800 17px ui-monospace,monospace}
+.bitr span small{font-size:11px;opacity:.9}
+.bitr span.a{color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:14px;height:14px;border-radius:3px;background:var(--c)}
+.verdict{font-size:17px;margin:10px 0 0;max-width:none}
+.slr{display:grid;gap:4px;margin-top:10px;max-width:420px}
+.slr label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.slr output{font-weight:800}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px;accent-color:var(--blue)}
+.sfl{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;counter-reset:s}
+.sfl li{counter-increment:s;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:grid;gap:4px;align-content:start}
+.sfl li b::before{content:counter(s) ". ";color:var(--mute)}
+.sfl li.r{border-color:var(--amber);background:var(--amberT)}
+.sfl li.g{border-color:var(--blue);background:var(--blueT)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{border-bottom:2px solid var(--ink)}
+th.k{color:var(--mute);font-weight:600}
+td code{font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.src{font-size:14px;color:var(--mute);padding-left:1.2em;display:grid;gap:4px}
+.side{position:fixed;top:0;bottom:0;left:0;width:248px;background:var(--card);border-right:1px solid var(--line);z-index:40;display:flex;flex-direction:column}
+.sidehd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.sidet{font-weight:800;font-size:16px}
+.sidetog{flex:none;width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.sidetog:hover{border-color:var(--ink)}
+.sidetog:focus-visible,.sidefab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sidel{overflow-y:auto;overscroll-behavior:contain;padding:8px 8px 24px;flex:1}
+.sidel a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.25;border-left:3px solid transparent}
+.sidel a:hover{background:var(--tint)}
+.sidel a[aria-current=true]{background:var(--blueT);border-left-color:var(--blue);font-weight:700}
+.sidel a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.sidefab,.sidebk{display:none}
+@media(min-width:1100px){body{padding-left:248px}body.sidecol{padding-left:60px}.side.col{width:60px}.side.col .sidet,.side.col .sidel{display:none}.side.col .sidehd{justify-content:center;padding:12px 0;border:0}.side.col .sidetog svg{transform:rotate(180deg)}}
+@media(max-width:1099px){.side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}.side.open{transform:none;visibility:visible;box-shadow:0 0 40px rgba(0,0,0,.25)}.sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}body{padding-bottom:68px}.sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}}
+@media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:400px}}
+@media(max-width:600px){.metro .st small{display:none}.st i{width:40px;height:40px;border-width:6px}.metro::before{top:16px}.fig.tall{min-height:560px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cbg code{display:none}.bitr span b{font-size:14px}.bitr span small{display:none}}
+@media(prefers-reduced-motion:reduce){.st i,.side{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="side" id="side" aria-label="Page sections">
+ <div class="sidehd"><span class="sidet">Sections</span><button type="button" class="sidetog" id="sideT" aria-expanded="true" aria-controls="sideL" aria-label="Collapse the sections sidebar"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+ <div class="sidel" id="sideL"></div>
+</nav>
+<button type="button" class="sidefab" id="sideF" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sections</button>
+<div class="sidebk" id="sideB" hidden></div>
+
+<header class="band" id="top" style="padding-bottom:0">
+ <div class="wrap">
+  <h1 data-sec="Explore the path">From L2 to L3 over CHI</h1>
+  <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Ride the line to zoom in, and click any block for its details.</p>
+  <nav class="metro" aria-label="Zoom level" id="metro">
+   <button class="st" data-l="path" style="--c:var(--red)"><i></i>Whole path<small>core to DRAM</small></button>
+   <button class="st" data-l="l2" style="--c:var(--amber)"><i></i>L2<small>CoupledL2</small></button>
+   <button class="st" data-l="chi" style="--c:var(--blue)"><i></i>CHI link<small>six channels</small></button>
+   <button class="st" data-l="l3" style="--c:var(--green)"><i></i>L3<small>OpenLLC, home node</small></button>
+  </nav>
+ </div>
+</header>
+
+<main>
+<section class="band" style="padding-top:8px">
+ <div class="wrap">
+  <div class="zoom" id="explore">
+   <div class="fig"><svg id="zoom" role="img" aria-label="Block diagram of the selected level"></svg></div>
+   <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <section class="rf" id="trace" aria-labelledby="t-trace">
+   <div class="stitle"><h2 id="t-trace" data-sec="Follow a transaction">Follow a transaction</h2><p>Pick a transaction and step through every message it sends, with the fields that matter. Blue messages cross a CHI link; grey ones are TileLink inside the core.</p></div>
+   <div class="crow"><span class="tl">Transaction</span><div class="ins" id="tsc"></div></div>
+   <div class="tctl"><button class="btn" id="tb">Back</button><button class="btn" id="tpl">Play</button><button class="btn" id="tn">Next</button><span id="tpos" aria-live="polite"></span></div>
+   <div class="zoom">
+    <div class="fig tall"><svg id="seq" role="img" aria-label="Message sequence chart"></svg></div>
+    <aside class="panel" id="tpanel" aria-live="polite"></aside>
+   </div>
+  </section>
+
+  <section class="rf" id="txn" aria-labelledby="t-txn">
+   <div class="stitle"><h2 id="t-txn" data-sec="Slice and TxnID">Which slice, which TxnID</h2><p>Four slices share one CHI port. The address picks the slice, and the slice writes itself into the TxnID so every answer finds its way back without a lookup table.</p></div>
+   <p class="dyn" id="txh"></p>
+   <div class="cbkc"><label for="txa">Physical address</label><input id="txa" type="text" autocomplete="off" spellcheck="false" value="0x8000_12C0" aria-describedby="txe"><div class="ins" id="txp"></div></div>
+   <p class="cbae" id="txe" role="status"></p>
+   <div class="cbits" id="txs" aria-label="How the address is split"></div>
+   <div class="rfg">
+    <div>
+     <div class="crow"><span class="tl">Request from</span><div class="ins" id="txk"><button class="chip" data-k="0" aria-pressed="true">A slice MSHR</button><button class="chip" data-k="1" aria-pressed="false">The MMIOBridge</button></div></div>
+     <div class="crow"><span class="tl">CHI issue</span><div class="ins" id="txi"><button class="chip" data-i="E" aria-pressed="true">E.b, 12-bit TxnID</button><button class="chip" data-i="B" aria-pressed="false">B or C, 8-bit</button></div></div>
+     <div class="slr"><label for="txm"><span id="txml">MSHR in the slice</span> <output id="o-txm"></output></label><input type="range" id="txm" min="0" max="15" step="1" value="5"></div>
+    </div>
+    <div>
+     <p class="about" style="margin-top:0;border:0;padding:0">TxnID bits, most significant first</p>
+     <div class="bitr" id="txb" role="img" aria-label="TxnID bits"></div>
+     <div class="key"><span><i style="--c:var(--red)"></i>MMIO flag</span><span><i style="--c:var(--blue)"></i>Slice</span><span><i style="--c:var(--amber)"></i>MSHR or MMIO entry</span></div>
+     <p class="verdict" id="txv"></p>
+    </div>
+   </div>
+   <p class="note">TxnID layout from setSliceID, getSliceID and restoreTXNID in CoupledL2's TL2CHICoupledL2.scala, and design doc MSHR.md. Slices interleave on physical address bits 7 and 6; RXSNP steers by the same bits, read as bits 4 and 3 of the snoop address, which drops the low 3 bits. Addresses below 0x8000_0000 are device space in XSTop and go through the MMIOBridge.</p>
+  </section>
+
+  <section class="rf" id="snoop" aria-labelledby="t-snoop">
+   <div class="stitle"><h2 id="t-snoop" data-sec="Snoop responses">How the L2 answers a snoop</h2><p>Choose what the L2 holds and which snoop arrives. The answer depends on the line's CHI state, and on whether the L1 has to be asked first.</p></div>
+   <p class="dyn" id="snh"></p>
+   <div class="crow"><span class="tl">L2 holds the line</span><div class="ins" id="sns"></div></div>
+   <div class="crow"><span class="tl">Snoop</span><div class="ins" id="sno"></div></div>
+   <label class="chk" for="snl"><input type="checkbox" id="snl" checked> The DCache also holds a copy</label>
+   <ol class="sfl" id="snf"></ol>
+   <p class="verdict" id="snv"></p>
+   <p class="note">Responses from the non-nested snoop table in design doc MSHR.md; flow from CoupledL2.md. Invalidating snoops probe the L1 with toN, sharing snoops with toB. Of these opcodes, OpenLLC sends only SnpUnique, SnpNotSharedDirty and SnpCleanInvalid (plus SnpMakeInvalid and SnpCleanShared); the rest come only from a third-party home node.</p>
+  </section>
+ </div>
+</section>
+
+<section class="band" style="background:var(--tint)" id="reqs">
+ <div class="wrap">
+  <h2 data-sec="Requests the L2 sends">The L2 uses a small slice of CHI</h2>
+  <p>Two coherent reads, one upgrade, three CopyBack writes plus Evict, three cache-maintenance operations, and two non-coherent requests for MMIO. Each L2 miss or CMO owns one MSHR, which runs the whole CHI transaction.</p>
+  <div class="scroll">
+   <table class="stack">
+    <thead><tr><th>In the L2 (TileLink side)</th><th>CHI request</th><th>ExpCompAck</th><th>The L2 waits for</th></tr></thead>
+    <tbody>
+     <tr><td>Get, AcquireBlock toB, prefetch for read</td><td><code>ReadNotSharedDirty</code></td><td>1</td><td>CompData ×2, then sends CompAck</td></tr>
+     <tr><td>AcquireBlock toT, prefetch for write</td><td><code>ReadUnique</code></td><td>1</td><td>CompData ×2, then sends CompAck</td></tr>
+     <tr><td>AcquirePerm toT (L1 has data, needs write permission)</td><td><code>MakeUnique</code></td><td>1</td><td>Comp, then sends CompAck</td></tr>
+     <tr><td>Dirty victim</td><td><code>WriteBackFull</code></td><td>0</td><td>CompDBIDResp, then sends CopyBackWrData ×2</td></tr>
+     <tr><td>Clean victim (E.b only)</td><td><code>WriteEvictOrEvict</code></td><td>1</td><td>Comp, or CompDBIDResp and data; CompAck either way</td></tr>
+     <tr><td>CBO.clean</td><td><code>CleanShared</code>, after <code>WriteCleanFull</code> if dirty</td><td>0</td><td>Comp</td></tr>
+     <tr><td>CBO.flush</td><td><code>CleanInvalid</code>, after a writeback or Evict</td><td>0</td><td>Comp</td></tr>
+     <tr><td>CBO.inval</td><td><code>MakeInvalid</code>, after an Evict</td><td>0</td><td>Comp</td></tr>
+     <tr><td>Uncached load (MMIOBridge)</td><td><code>ReadNoSnp</code></td><td>0</td><td>ReadReceipt, CompData</td></tr>
+     <tr><td>Uncached store (MMIOBridge)</td><td><code>WriteNoSnpPtl</code></td><td>0</td><td>DBIDResp, sends NCBWrData, Comp</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note">From the TXREQ table in design doc MSHR.md and the opcode mux in MSHR.scala. The L2 never sends ReadShared or ReadClean: asking for ReadNotSharedDirty means it never receives a SharedDirty line, so it only ever holds I, SC, UC or UD (an inference from the code).</p>
+ </div>
+</section>
+
+<section class="band" id="issues">
+ <div class="wrap two">
+  <div>
+   <h2 data-sec="CHI issue options">Issue E.b by default, B and C on request</h2>
+   <p>XiangShan's build sets Issue E.b. The CHI issue changes the width of IDs and which messages exist, so the L2 adapts its TxnID layout and when it sends CompAck.</p>
+   <p class="note" style="margin-top:0">From the XiangShan Makefile (ISSUE ?= E.b), CoupledL2 chi/Message.scala and design doc MSHR.md. CoupledL2's own default is B; the E.b default comes from the XiangShan build.</p>
+  </div>
+  <div class="scroll">
+   <table class="stack">
+    <thead><tr><th></th><th>B</th><th>C</th><th>E.b (default)</th></tr></thead>
+    <tbody>
+     <tr><th class="k">NodeID</th><td>7 bits</td><td>9 bits</td><td>11 bits</td></tr>
+     <tr><th class="k">TxnID</th><td>8 bits</td><td>8 bits</td><td>12 bits</td></tr>
+     <tr><th class="k">Separate data and response</th><td>No</td><td>Yes</td><td>Yes</td></tr>
+     <tr><th class="k">CompAck sent</th><td>After all data</td><td>At first data</td><td>At first data</td></tr>
+     <tr><th class="k">WriteEvictOrEvict</th><td>No</td><td>No</td><td>Yes</td></tr>
+     <tr><th class="k">SnpQuery</th><td>No</td><td>No</td><td>Yes</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--tint)" id="sources">
+ <div class="wrap">
+  <h2 data-sec="Sources">Sources</h2>
+  <p>Facts come from the code pinned by the XiangShan kunminghu-v2 branch (CoupledL2 eeacf640, OpenLLC 9e6f782) and the V2 design doc, as collected in the L2–L3 CHI connection notes. Flit widths are summed from bundle fields, not taken from a build.</p>
+  <ul class="src">
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">XiangShan, kunminghu-v2 branch</a>: Configs.scala, Top.scala, XSNoCTop.scala, Makefile</li>
+   <li><a href="https://github.com/OpenXiangShan/CoupledL2">CoupledL2</a>: TL2CHICoupledL2.scala, MSHR.scala, chi/Message.scala, chi/LinkLayer.scala</li>
+   <li><a href="https://github.com/OpenXiangShan/OpenLLC">OpenLLC</a>: LLC structure, snoop filter, opcodes it sends</li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan-Design-Doc">XiangShan Design Doc</a>: CoupledL2.md, MSHR.md, channel pages, MMIOBridge.md</li>
+  </ul>
+ </div>
+</section>
+</main>
+
+<script>
+{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL={red:['var(--red)','var(--redT)'],amber:['var(--amber)','var(--amberT)'],blue:['var(--blue)','var(--blueT)'],green:['var(--green)','var(--greenT)'],plain:['var(--mute)','var(--card)']};
+const CHI_FACTS=[['Issue','E.b by default; B and C at build time'],['Role','L2 is an RN-F, OpenLLC an HN-F'],['Data','32 B per flit, 2 beats per 64 B line'],['Address','48-bit physical, 44 to 52 configurable'],['QoS','Fixed, 14 by default'],['Clock','Async bridge (depth 8) to noc_clock']];
+
+/* ---------- levels for the zoom drawing ---------- */
+const LV={
+ path:{name:'Whole path',c:'red',cols:5,rows:3,tr:1,
+  intro:'One core\'s route to memory. The L1 caches talk TileLink to the L2; the L2 is the only part of the core that speaks CHI. In XSTop a small router on the CHI port sends device addresses to an MMIO bridge and everything else to OpenLLC.',
+  nodes:[
+   {id:'core',t:'Core',k:'Core',s:'L1 caches, PTW',c:'red',x:0,y:0,w:1,h:3,f:[['L2 clients','ICache, DCache, page-table walker'],['Protocol','TileLink TL-C'],['Inclusion','L2 is strictly inclusive of the DCache, not of the ICache or PTW']],p:'Everything the core needs from memory leaves through its L1 caches and its page-table walker.'},
+   {id:'l2',t:'L2 · CoupledL2',k:'L2',s:'1 MB, 4 slices',c:'amber',x:1,y:0,w:1,h:3,go:'l2',f:[['Size','1 MB in four 256 KB slices'],['Slice','Picked by PA bits 7 and 6'],['MSHRs','16 per slice, 64 in all'],['Uncached','MMIOBridge, 8 entries'],['CHI role','RN-F with one NodeID']],p:'The L2 turns TileLink into CHI. Its four slices and the MMIOBridge share one CHI port.'},
+   {id:'chi',t:'CHI link',k:'CHI',s:'Issue E.b',c:'blue',x:2,y:0,w:1,h:3,go:'chi',f:CHI_FACTS,p:'One RN-F port per core, with six channels and credit-based flow control on each.'},
+   {id:'llc',t:'L3 · OpenLLC',k:'L3',s:'HN-F, 16 MB',c:'green',x:3,y:0,w:1,h:2,go:'l3',f:[['Role','Home node (HN-F) and last-level cache'],['Size','16 MB, 16-way, 4 banks'],['Inclusion','Exclusive of the L2 with 1 core, non-inclusive with more'],['Snoop filter','2× the L2 tag capacity, 2 extra ways'],['NodeID','2 × number of cores']],p:'In XiangShan\'s reference SoC, OpenLLC is both the L3 and the coherence point every L2 talks to.'},
+   {id:'mmio',t:'Device space',k:'MMIO',s:'below 0x8000_0000',c:'plain',x:3,y:2,w:1,h:1,f:[['Path','Per-core OpenNCB MMIO bridge'],['Requests','ReadNoSnp, WriteNoSnpPtl'],['Ordering','RequestOrder or EndpointOrder, with ReadReceipt']],p:'Addresses 0x0 to 0x7FFF_FFFF go to a per-core MMIO bridge instead of OpenLLC.'},
+   {id:'dram',t:'DRAM',k:'DRAM',s:'via OpenNCB, AXI4',c:'plain',x:4,y:0,w:1,h:2,f:[['Bridge','OpenNCB, CHI to AXI4'],['Outstanding','64 transactions'],['L3 sends','ReadNoSnp, WriteNoSnpFull, WriteNoSnpPtl']],p:'OpenLLC is the only requester toward memory. OpenNCB turns its no-snoop requests into AXI4.'}],
+  links:[['core','l2','tl',1],['l2','chi','chi',2],['chi','llc','chi',2],['chi','mmio','chi',2],['llc','dram','tl',2]]},
+ l2:{name:'L2',c:'amber',cols:5,rows:4,tr:1,
+  intro:'Four slices, each with its own CHI channel controllers, meet in a thin mux at the top of CoupledL2 and leave through one LinkMonitor. To the home node the whole L2 is one RN-F with one NodeID.',
+  nodes:[0,1,2,3].map(i=>({id:'s'+i,t:'Slice '+i,k:'Slice '+i,s:'PA[7:6] = '+i.toString(2).padStart(2,'0'),c:'amber',x:i,y:0,w:1,h:1,f:[['Size','256 KB'],['MSHRs','16; at most 15 serve L1 and PTW requests'],['Addresses','PA bits 7:6 = '+i.toString(2).padStart(2,'0')],['Queues','TXREQ has 16 entries, one per MSHR']],p:'Each slice is a non-blocking pipeline with its own directory and MSHRs. Its channel controllers reserve queue space before a task enters the pipeline, so a task never finds its output queue full.'})).concat([
+   {id:'mmb',t:'MMIOBridge',k:'MMIO',s:'8 entries',c:'plain',x:4,y:0,w:1,h:1,f:[['Requests','ReadNoSnp, WriteNoSnpPtl'],['TxnID','Bit 11 set'],['Attributes','Allocate=0, Cacheable=0; Device=1 unless the PMA says memory'],['Ordering','No new ReadNoSnp while one waits for ReadReceipt']],p:'Uncached loads and stores skip the slices and go out through the MMIOBridge, on the same CHI port.'},
+   {id:'mux',t:'Channel mux',k:'Mux',s:'5 sources, 1 port',c:'blue',x:0,y:1,w:5,h:1,f:[['TXREQ','Round-robin over 4 slices + MMIOBridge'],['TXRSP','Fixed priority over the slices'],['TXDAT','Fixed priority over slices + MMIOBridge'],['RXRSP, RXDAT','Steered by TxnID bit 11 and bits 10:9'],['RXSNP','Steered by PA bits 7:6']],p:'The mux writes the slice into each request\'s TxnID and reads it back to steer answers. A snoop whose slice is busy blocks RXSNP for all slices.'},
+   {id:'lm',t:'LinkMonitor',k:'Link',s:'L-credits, link state',c:'blue',x:0,y:2,w:3,h:1,f:[['TX','Sends a flit only while it holds an L-credit'],['RX','4-entry buffer per channel, so 4 credits out'],['Link','TXLINKACTIVEREQ rises after reset and stays high'],['Coherency','SYSCOREQ/SYSCOACK gate cacheable requests; MMIO is never gated']],p:'Turns valid/ready handshakes into CHI credit flow control and stamps the L2\'s NodeID as SrcID on every flit.'},
+   {id:'pcq',t:'P-credit queue',k:'P-credit',s:'1 entry per MSHR',c:'blue',x:3,y:2,w:2,h:1,f:[['Holds','PCrdGrant flits'],['Matching','PCrdType and SrcID, round-robin'],['Used with','A third-party home node; OpenLLC never retries']],p:'PCrdGrant carries no TxnID, so it cannot be steered to a slice. It waits here until an MSHR that got a matching RetryAck claims it.'},
+   {id:'port',t:'CHI port to the home node',k:'CHI port',s:'one RN-F, one NodeID',c:'blue',x:0,y:3,w:5,h:1,go:'chi',f:CHI_FACTS,p:'Everything above leaves through this one port.'}]),
+  links:[['s0','mux','chi',1],['s1','mux','chi',1],['s2','mux','chi',1],['s3','mux','chi',1],['mmb','mux','chi',1],['mux','lm','chi',2],['lm','pcq','chi',1],['lm','port','chi',2]]},
+ chi:{name:'CHI link',c:'blue',cols:3,rows:6,tr:0,
+  intro:'The six channels of an RN-F port, named from the L2\'s side. Requests, the L2\'s responses and its data go out; the home node\'s responses, data and snoops come in. Every channel has its own L-credits.',
+  nodes:[{id:'l2b',t:'L2 (RN-F)',k:'L2',s:'NodeID i',c:'amber',x:0,y:0,w:1,h:6,go:'l2',f:[['SrcID','From the io_nodeID input; core i is NodeID i in XSTop'],['TgtID','From a small address map in the L2; default sends all to node 0']],p:'The SoC integrator assigns node IDs; the L2 does not hard-code them.'},
+   {id:'hnb',t:'L3 (HN-F)',k:'L3',s:'NodeID 2N',c:'green',x:2,y:0,w:1,h:6,go:'l3',f:[['NodeID','2 × number of cores in XSTop'],['On silicon','XSNoCTop exports the port to a third-party NoC and HN-F']],p:'In the reference SoC this is OpenLLC.'}].concat([
+   ['TXREQ','162 bits','out','ReadNotSharedDirty, ReadUnique, MakeUnique, WriteBackFull, WriteCleanFull, WriteEvictOrEvict, Evict, CleanShared, CleanInvalid, MakeInvalid; ReadNoSnp and WriteNoSnpPtl for MMIO','Sum of the request fields with a 48-bit address and 11-bit MPAM.'],
+   ['TXRSP','73 bits','out','CompAck, SnpResp, SnpResp*_Fwded_*','Snoop responses reuse the snoop\'s TxnID; CompAck reuses the DBID.'],
+   ['TXDAT','422 bits','out','CopyBackWrData, SnpRespData, CompData sent straight to another core (DCT), NCBWrData for MMIO','386 bits of fields plus 32 parity and 4 poison bits.'],
+   ['RXRSP','73 bits','in','Comp, CompDBIDResp, DBIDResp, RetryAck, PCrdGrant, ReadReceipt, RespSepData','PCrdGrant is pulled out first and sent to the P-credit queue.'],
+   ['RXDAT','422 bits','in','CompData, DataSepResp','Steered to a slice by TxnID bits 10:9, which are then cleared.'],
+   ['RXSNP','115 bits','in','All snoops, including forwarding, stash and SnpQuery','45-bit snoop address; steered to a slice by PA bits 7:6.']
+  ].map((c,i)=>({id:c[0],t:c[0],k:c[0],s:c[1],c:'blue',x:1,y:i,w:1,h:1,dir:c[2],f:[['Direction',c[2]==='out'?'L2 to home node':'Home node to L2'],['Flit width',c[1]],['Carries',c[3]]],p:c[4]+' 32 bytes of data per DAT flit.'}))),
+  links:['TXREQ','TXRSP','TXDAT'].flatMap(c=>[['l2b',c,'chi',1],[c,'hnb','chi',1]]).concat(['RXRSP','RXDAT','RXSNP'].flatMap(c=>[['hnb',c,'chi',1],[c,'l2b','chi',1]]))},
+ l3:{name:'L3',c:'green',cols:4,rows:5,tr:0,
+  intro:'OpenLLC is a CHI-to-CHI last-level cache. It has one RN-facing port per core and one no-snoop port to memory, and it is the home node that decides who may hold each line.',
+  nodes:[
+   {id:'p0',t:'CHI from core 0',k:'Core 0',s:'NodeID 0',c:'blue',x:0,y:0,w:2,h:1,go:'chi',f:CHI_FACTS,p:'One RN-facing CHI port per core.'},
+   {id:'p1',t:'CHI from core 1',k:'Core 1',s:'NodeID 1',c:'blue',x:2,y:0,w:2,h:1,go:'chi',f:CHI_FACTS,p:'One RN-facing CHI port per core.'},
+   {id:'rlm',t:'RN link monitors + MMIO diverger',k:'Link monitors',s:'one per port',c:'green',x:0,y:1,w:4,h:1,f:[['Per port','One RNLinkMonitor'],['Uncached','Split off by the MMIO diverger']],p:'Each core\'s link ends here; uncached traffic is split off before the banks.'},
+   {id:'xb',t:'Crossbar',k:'Crossbar',s:'bank = PA[7:6]',c:'green',x:0,y:2,w:4,h:1,f:[['Bank select','Address bits 7 and 6'],['Connects','Every core\'s port to all 4 banks']],p:'Requests spread over the 4 banks by the same address bits the L2 uses to pick a slice.'}].concat([0,1,2,3].map(i=>({id:'b'+i,t:'Bank '+i,k:'Bank '+i,s:'4 MB',c:'green',x:i,y:3,w:1,h:1,f:[['Size','4 MB: 16 ways × 4096 sets × 64 B'],['Buffers','16 entries each for refill, response, snoop and memory'],['Line','64 B, 32 B per beat']],p:'One of four L3 banks, with its own pipeline and transaction buffers.'}))).concat([
+   {id:'sf',t:'Snoop filter',k:'Snoop filter',s:'2× L2 tags + 2 ways',c:'green',x:0,y:4,w:2,h:1,f:[['Tracks','Which L2s hold each line'],['Size','Twice the L2 tag capacity, 2 extra ways'],['Snoops sent','SnpUnique, SnpNotSharedDirty, SnpMakeInvalid, SnpCleanShared, SnpCleanInvalid'],['Never sends','RetryAck, forwarding snoops']],p:'Because OpenLLC never sends forwarding snoops or RetryAck, the L2\'s DCT and P-credit paths are only used with a third-party home node.'},
+   {id:'ncb',t:'OpenNCB → DRAM',k:'OpenNCB',s:'CHI to AXI4',c:'plain',x:2,y:4,w:2,h:1,f:[['Converts','CHI no-snoop requests to AXI4'],['Outstanding','64'],['Requests','ReadNoSnp, WriteNoSnpFull, WriteNoSnpPtl']],p:'The L3\'s only path to memory.'}]),
+  links:[['p0','rlm','chi',2],['p1','rlm','chi',2],['rlm','xb','tl',1],['xb','b0','tl',1],['xb','b1','tl',1],['xb','b2','tl',1],['xb','b3','tl',1]]}
+};
+let lv='path',sel=null;
+const zs=$('#zoom'),panel=$('#panel');
+function mk(id,c){return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`}
+function edge(r,tx,ty){const cx=r.X+r.W/2,cy=r.Y+r.H/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];const t=Math.min(dx?r.W/2/Math.abs(dx):1e9,dy?r.H/2/Math.abs(dy):1e9);return[cx+dx*t,cy+dy*t]}
+function conn(a,b){const ox0=Math.max(a.X,b.X),ox1=Math.min(a.X+a.W,b.X+b.W),oy0=Math.max(a.Y,b.Y),oy1=Math.min(a.Y+a.H,b.Y+b.H);
+ if(oy1-oy0>8){const y=(oy0+oy1)/2;return a.X<b.X?[a.X+a.W,y,b.X,y]:[a.X,y,b.X+b.W,y]}
+ if(ox1-ox0>8){const x=(ox0+ox1)/2;return a.Y<b.Y?[x,a.Y+a.H,x,b.Y]:[x,a.Y,x,b.Y+b.H]}
+ return[...edge(a,b.X+b.W/2,b.Y+b.H/2),...edge(b,a.X+a.W/2,a.Y+a.H/2)]}
+function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=16,gap=nar?10:16;
+ const cw=(W-2*pad-(cols-1)*gap)/cols,rh=(H-2*pad-(rows-1)*gap)/rows,R={};
+ for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pad+x*(cw+gap),Y:pad+y*(rh+gap),W:w*cw+(w-1)*gap,H:h*rh+(h-1)*gap}}
+ let o='<defs>'+mk('za','var(--blue)')+mk('zm','var(--mute)')+'</defs>';
+ for(const [a,b,k,d] of L.links){const p=conn(R[a],R[b]),c=k==='chi'?'var(--blue)':'var(--mute)',m=k==='chi'?'za':'zm';o+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${c}" stroke-width="${k==='chi'?3:2}" marker-end="url(#${m})"${d===2?` marker-start="url(#${m})"`:''}/>`}
+ for(const n of L.nodes){const r=R[n.id],[sc,fc]=COL[n.c],on=sel===n.id,big=r.W>=130,cy=r.Y+r.H/2,showS=r.H>=50;
+  o+=`<g data-nd="${n.id}" tabindex="0" role="button" aria-label="${esc(n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
+  o+=`<text class="b c" x="${r.X+r.W/2}" y="${showS?cy-3:cy+5}">${esc(big?n.t:n.k)}</text>`;
+  if(showS&&r.W>=84)o+=`<text class="c m" x="${r.X+r.W/2}" y="${cy+16}">${esc(n.s)}</text>`;
+  if(on)o+=`<rect x="${r.X-5}" y="${r.Y-5}" width="${r.W+10}" height="${r.H+10}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  o+='</g>'}
+ zs.innerHTML=o}
+function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Blue lines are CHI; grey lines are TileLink or internal paths. Double-headed arrows carry traffic both ways.</p>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+function setLevel(l,keep){lv=l;sel=keep||null;$$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));drawZoom();renderPanel()}
+$('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});
+function pick(id){sel=sel===id?null:id;drawZoom();renderPanel()}
+zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(g)pick(g.dataset.nd)});
+zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.nd);const f=zs.querySelector(`[data-nd="${g.dataset.nd}"]`);f&&f.focus()}});
+panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),c=e.target.closest('[data-clr]');if(g)setLevel(g.dataset.go);else if(c){sel=null;drawZoom();renderPanel()}});
+const roZ=new ResizeObserver(drawZoom);roZ.observe(zs);
+
+/* ---------- transactions ---------- */
+const LANES=[['L1 DCache','L1'],['L2 (RN-F)','L2'],['L3 (HN-F)','L3'],['DRAM','DRAM'],['Other core','Core 1']];
+const S=[
+ {n:'Store miss: ReadUnique',ref:1,d:'A store misses in the DCache and the L2; the line comes from DRAM.',s:[
+  [0,1,'AcquireBlock toT','TileLink A','The DCache store miss asks the L2 for the line with write permission. Address bits 7 and 6 pick the slice, which allocates an MSHR.',['param=NtoT','size=64 B']],
+  [1,2,'ReadUnique','TXREQ','The L2 misses too, so the MSHR sends ReadUnique. Its TxnID holds the slice and MSHR number, so the answer can be steered straight back.',['ExpCompAck=1','AllowRetry=1','Order=None','TxnID={0, slice, MSHR}','Size=64 B']],
+  [2,3,'ReadNoSnp','HN to SN','OpenLLC misses in the L3 and no other core holds the line, so it reads DRAM through OpenNCB, which turns CHI into AXI4.',['up to 64 outstanding']],
+  [3,2,'CompData ×2','SN to HN','DRAM returns the 64-byte line as two 32-byte beats.',[]],
+  [2,1,'CompData_UC, beat 0','RXDAT','The first beat arrives. The top level reads TxnID bits 10 and 9 to pick the slice, and clears them before delivery.',['Resp=UC','DBID','HomeNID']],
+  [1,2,'CompAck','TXRSP','On Issue C and E.b the L2 sends CompAck as soon as the first data beat arrives. From now on a snoop to this line waits until the MSHR finishes.',['TxnID=DBID','TgtID=HomeNID']],
+  [2,1,'CompData_UC, beat 1','RXDAT','The second beat completes the line.',['Resp=UC']],
+  [1,0,'GrantData toT','TileLink D','The L2 installs the line as TIP (CHI state UC) and gives the DCache write permission. The store can complete.',['L2 state TIP','CHI state UC']]]},
+ {n:'Dirty eviction: WriteBackFull',ref:1,d:'The L2 picks a dirty victim to make room and writes it back to the L3.',s:[
+  [1,0,'Probe toN','TileLink B','The victim is dirty. The L2 is strictly inclusive of the DCache, so it first takes the line back from the L1.',['param=toN']],
+  [0,1,'ProbeAckData','TileLink C','The DCache gives up its copy, with any newer data.',[]],
+  [1,2,'WriteBackFull','TXREQ','The MSHR asks the home node for a buffer to write the line into.',['ExpCompAck=0','Allocate=1','Size=64 B']],
+  [2,1,'CompDBIDResp','RXRSP','OpenLLC answers with a DBID that names its data buffer.',['DBID']],
+  [1,2,'CopyBackWrData ×2','TXDAT','Two 32-byte beats, tagged with the DBID. Had a snoop nested into this writeback, the data would go out with state I and no dirty data.',['TxnID=DBID','Resp=UD_PD']],
+  [2,2,'Kept in the L3','in the L3','OpenLLC keeps the line. DRAM is written only when the L3 evicts it later, with WriteNoSnpFull.',[]]]},
+ {n:'Another core takes the line',ref:1,d:'Core 1 wants to write a line this L2 holds dirty, with a copy in its DCache.',s:[
+  [4,2,'ReadUnique','CHI REQ','Core 1 asks the home node for a unique copy.',[]],
+  [2,1,'SnpUnique','RXSNP','The snoop filter says this L2 holds the line. The L2 steers the snoop to a slice by address bits 7 and 6.',['Addr=PA[47:3]']],
+  [1,0,'Probe toN','TileLink B','The DCache holds a copy, so the snoop takes an MSHR and probes the L1 first.',['param=toN']],
+  [0,1,'ProbeAckData','TileLink C','The DCache gives up its copy.',[]],
+  [1,2,'SnpRespData_I_PD','TXDAT','The dirty data goes back to the home node and the L2 line becomes I.',['Resp=I_PD','TxnID=snoop TxnID']],
+  [2,4,'CompData_UC','CHI DAT','OpenLLC sends the data to core 1 itself. It never uses direct cache transfer.',[]],
+  [4,2,'CompAck','CHI RSP','Core 1 completes the transaction.',[]]]},
+ {n:'Retry with a P-credit',ref:0,d:'A home node out of buffers makes the L2 retry. OpenLLC never does this; it needs a third-party HN-F.',s:[
+  [1,2,'ReadNotSharedDirty','TXREQ','A load miss sends the L2\'s shared read. The first send of every request allows retry.',['AllowRetry=1','ExpCompAck=1']],
+  [2,1,'RetryAck','RXRSP','The home node has no room. The MSHR stores the SrcID and PCrdType and waits for a credit.',['PCrdType','SrcID']],
+  [2,1,'PCrdGrant','RXRSP','A credit arrives with no TxnID. The top-level queue matches it to a waiting MSHR by PCrdType and SrcID, round-robin if several match.',['PCrdType','SrcID','no TxnID']],
+  [1,2,'ReadNotSharedDirty','TXREQ','The MSHR sends the same request again, using the credit.',['AllowRetry=0','PCrdType=granted','TgtID=RetryAck SrcID']],
+  [2,1,'CompData_UC ×2','RXDAT','The home node may answer with a unique copy although the L2 asked to share. The L2 then installs the line as TIP, so a later store hits.',['Resp=UC']],
+  [1,2,'CompAck','TXRSP','Sent with the first data beat.',[]]]},
+ {n:'Forwarding snoop (DCT)',ref:0,d:'The home node asks this L2 to send its copy straight to another core. OpenLLC never sends forwarding snoops.',s:[
+  [4,2,'ReadNotSharedDirty','CHI REQ','Core 1 asks for a shared copy of a line this L2 holds clean and unique (UC).',[]],
+  [2,1,'SnpSharedFwd','RXSNP','The snoop carries the requester\'s NodeID and TxnID so the L2 can answer it directly.',['FwdNID','FwdTxnID']],
+  [1,4,'CompData_SC','TXDAT','Direct cache transfer: the data goes straight to core 1, not through the home node.',['TgtID=FwdNID','TxnID=FwdTxnID','Resp=SC']],
+  [1,2,'SnpResp_SC_Fwded_SC','TXRSP','The L2 tells the home node it kept a shared copy and forwarded one.',[]],
+  [4,2,'CompAck','CHI RSP','Core 1 completes the transaction with the home node.',[]]]}];
+let ti=0,tk=0,timer=null;
+const sq=$('#seq'),tp=$('#tpanel');
+$('#tsc').innerHTML=S.map((s,i)=>`<button class="chip" data-t="${i}" aria-pressed="${i===0}">${esc(s.n)}</button>`).join('');
+function drawSeq(){const W=sq.clientWidth,H=sq.clientHeight;if(!W)return;const st=S[ti].s,nar=W<560,m=nar?30:70,lx=i=>m+i*(W-2*m)/4,top=48,rh=Math.min(56,(H-top-40)/st.length);
+ let o='<defs>'+mk('sa','var(--blue)')+mk('sm','var(--mute)')+'</defs>';
+ o+=`<rect x="${lx(1)}" y="${top-12}" width="${lx(2)-lx(1)}" height="${H-top+12}" fill="var(--blueT)"/><text class="b c" x="${(lx(1)+lx(2))/2}" y="${H-12}" style="fill:var(--blue)">CHI link</text>`;
+ LANES.forEach((l,i)=>{o+=`<line x1="${lx(i)}" x2="${lx(i)}" y1="${top-8}" y2="${H-30}" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"/><text class="b c" x="${lx(i)}" y="24">${esc(nar?l[1]:l[0])}</text>`});
+ st.forEach((a,j)=>{const y=top+rh*(j+.6),op=j===tk?1:j<tk?.55:.18,tl=a[3].startsWith('TileLink'),c=tl?'var(--mute)':'var(--blue)';
+  o+=`<g data-st="${j}" tabindex="0" role="button" aria-label="Step ${j+1}: ${esc(a[2])}" opacity="${op}">`;
+  if(a[0]===a[1]){const w=nar?60:150;o+=`<rect x="${lx(a[0])-w/2}" y="${y-14}" width="${w}" height="26" rx="8" fill="var(--greenT)" stroke="var(--green)" stroke-width="2"/><text class="c" x="${lx(a[0])}" y="${y+4}">${esc(nar?String(j+1):a[2])}</text>`}
+  else{const d=a[1]>a[0]?1:-1,x1=lx(a[0])+d*13,x2=lx(a[1])-d*3;o+=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="${j===tk?3.5:2.5}" marker-end="url(#${tl?'sm':'sa'})"/><circle cx="${lx(a[0])}" cy="${y}" r="11" fill="${j===tk?c:'var(--card)'}" stroke="${c}" stroke-width="2"/><text class="c b" x="${lx(a[0])}" y="${y+4.5}" style="font-size:12px${j===tk?';fill:#fff':''}">${j+1}</text>`;if(!nar)o+=`<text class="halo${j===tk?' b':''}" x="${x1+d*4}" y="${y-15}" text-anchor="${d>0?'start':'end'}" style="font-size:13px">${esc(a[2])}</text>`}
+  o+='</g>'});
+ sq.innerHTML=o}
+function renderTrace(){const sc=S[ti],a=sc.s[tk],tl=a[3].startsWith('TileLink');
+ $$('#tsc .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===ti));
+ $('#tpos').textContent=`Step ${tk+1} of ${sc.s.length}`;$('#tb').disabled=tk===0;$('#tn').disabled=tk===sc.s.length-1;
+ tp.innerHTML=`<p style="margin-bottom:8px"><span class="ttag${sc.ref?'':' x'}">${sc.ref?'Reference SoC, OpenLLC':'Third-party home node only'}</span></p><span class="tag" style="--c:${tl?'var(--mute)':'var(--blue)'}"><b></b>${esc(a[2])}</span><p style="color:var(--mute);margin-bottom:6px">${esc(LANES[a[0]][0])} → ${esc(LANES[a[1]][0])} · ${esc(a[3])}</p><p>${esc(a[4])}</p>${a[5].length?`<div class="cmsg">${a[5].map(f=>`<code>${esc(f)}</code>`).join('')}</div>`:''}<p class="about">${esc(sc.d)}</p><ol class="ccl">${sc.s.map((x,j)=>`<li class="${j===tk?'cur':j<tk?'dn':''}"><button type="button" data-j="${j}">${esc(x[2])}</button></li>`).join('')}</ol>`;
+ drawSeq()}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;$('#tpl').textContent='Play'}}
+function go(k){tk=Math.max(0,Math.min(S[ti].s.length-1,k));renderTrace()}
+$('#tsc').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){stopPlay();ti=+b.dataset.t;tk=0;renderTrace()}});
+$('#tb').onclick=()=>{stopPlay();go(tk-1)};$('#tn').onclick=()=>{stopPlay();go(tk+1)};
+$('#tpl').onclick=()=>{if(timer){stopPlay();return}if(tk>=S[ti].s.length-1)tk=-1;$('#tpl').textContent='Pause';go(tk+1);timer=setInterval(()=>{if(tk>=S[ti].s.length-1)stopPlay();else go(tk+1)},1600)};
+tp.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){stopPlay();go(+b.dataset.j)}});
+sq.addEventListener('click',e=>{const g=e.target.closest('[data-st]');if(g){stopPlay();go(+g.dataset.st)}});
+sq.addEventListener('keydown',e=>{const g=e.target.closest('[data-st]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();stopPlay();go(+g.dataset.st)}});
+const roS=new ResizeObserver(drawSeq);roS.observe(sq);
+
+/* ---------- TxnID ---------- */
+let tkd=0,tis='E';
+const PRE=['0x8000_0000','0x8000_0040','0x8000_0080','0x8000_00C0','0x1234_5678_9AC0','0x3800_0000'];
+$('#txp').innerHTML=PRE.map(p=>`<button class="chip" data-a="${p}" aria-pressed="false">${p}</button>`).join('');
+function hex(n,w){return '0x'+n.toString(16).toUpperCase().padStart(w,'0')}
+function renderTxn(){const raw=$('#txa').value.trim().replace(/_/g,''),ok=/^(0x)?[0-9a-f]{1,12}$/i.test(raw),a=ok?parseInt(raw.replace(/^0x/i,''),16):NaN;
+ $$('#txp .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a.replace(/_/g,'').toLowerCase()===raw.toLowerCase()));
+ const mm=$('#txm');mm.max=tkd?7:(tis==='E'?15:15);if(+mm.value>+mm.max)mm.value=mm.max;$('#txml').textContent=tkd?'MMIOBridge entry':'MSHR in the slice';$('#o-txm').textContent=mm.value;
+ if(!ok){$('#txe').textContent='Type a hexadecimal address of up to 48 bits, such as 0x8000_12C0.';$('#txs').innerHTML='';$('#txh').textContent='Enter an address to see its slice.';}
+ const slice=ok?Math.floor(a/64)%4:0,dev=ok&&a<0x80000000;
+ if(ok){$('#txe').textContent=dev?'Below 0x8000_0000: device space in XSTop, so a real access goes through the MMIOBridge, not a slice.':'';
+  const hi=Math.floor(a/256),off=a%64;
+  $('#txs').innerHTML=`<div class="cbg t" style="--w:3.2"><span class="cbn">Bits 47–8</span><span class="cbr">set and tag</span><code>${hex(hi,1)}</code></div><div class="cbg s" style="--w:1.4"><span class="cbn">Bits 7–6</span><span class="cbr">slice</span><code>${slice.toString(2).padStart(2,'0')} = ${slice}</code></div><div class="cbg o" style="--w:1.4"><span class="cbn">Bits 5–0</span><span class="cbr">byte in line</span><code>${off}</code></div>`;
+  $('#txh').textContent=tkd?`An uncached request skips the slices and is tagged as MMIO.`:`This address belongs to slice ${slice}, and so does every snoop to it.`}
+ const E=tis==='E',n=E?12:8,m=+mm.value,s=tkd?0:slice,val=E?(tkd?(1<<11)|m:(s<<9)|m):(tkd?(1<<7)|m:(s<<5)|m);
+ const grp=i=>{const b=n-1-i;if(b===n-1)return['var(--red)','MMIO',''];if(!tkd&&b>=n-3)return['var(--blue)','slice',''];return['var(--amber)',tkd?'entry':'MSHR','a']};
+ $('#txb').style.setProperty('--n',n);
+ $('#txb').innerHTML=Array.from({length:n},(_,i)=>{const b=n-1-i,[c,l,cl]=grp(i);return `<span class="${cl}" style="--c:${c}"><b>${(val>>b)&1}</b><small>${b}</small></span>`}).join('');
+ $('#txv').innerHTML=tkd?`MMIOBridge entry ${m} sends TxnID <code>${hex(val,E?3:2)}</code>. Bit ${n-1} tells the top level to deliver answers to the MMIOBridge.`:`${ok?'':'With no address, '}Slice ${s}, MSHR ${m} sends TxnID <code>${hex(val,E?3:2)}</code>. Answers come back with the same TxnID; the top level reads bits ${E?'10–9':'6–5'}, sends the flit to slice ${s} and clears them.${E?'':' On B and C only 5 bits are left for the MSHR, enough for its 16.'}`}
+$('#txa').addEventListener('input',renderTxn);
+$('#txp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){$('#txa').value=b.dataset.a;renderTxn()}});
+$('#txk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){tkd=+b.dataset.k;$$('#txk .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));renderTxn()}});
+$('#txi').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){tis=b.dataset.i;$$('#txi .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));renderTxn()}});
+$('#txm').addEventListener('input',renderTxn);
+
+/* ---------- snoops ---------- */
+const ST=[['UC','Unique clean (TIP or TRUNK)'],['UD','Unique dirty'],['SC','Shared clean (BRANCH)']];
+const SN=[
+ {o:'SnpShared',k:'sh',ol:0},{o:'SnpNotSharedDirty',k:'sh',ol:1},{o:'SnpUnique',k:'inv',ol:1},{o:'SnpCleanInvalid',k:'inv',ol:1},{o:'SnpSharedFwd',k:'fsh',ol:0},{o:'SnpUniqueFwd',k:'finv',ol:0}];
+const RESP={sh:{UC:'SnpResp_SC',UD:'SnpRespData_SC_PD',SC:'SnpResp_SC'},inv:{UC:'SnpResp_I',UD:'SnpRespData_I_PD',SC:'SnpResp_I'},fsh:{UC:'SnpResp_SC_Fwded_SC',UD:'SnpRespData_SC_PD_Fwded_SC',SC:'SnpResp_SC_Fwded_SC'},finv:{UC:'SnpResp_I_Fwded_UC',UD:'SnpResp_I_Fwded_UD_PD',SC:'SnpResp_I_Fwded_UC'}};
+let ss='UD',so=2;
+$('#sns').innerHTML=ST.map(s=>`<button class="chip" data-s="${s[0]}" aria-pressed="false" title="${esc(s[1])}">${s[0]}: ${esc(s[1].split(' (')[0].toLowerCase())}</button>`).join('');
+$('#sno').innerHTML=SN.map((s,i)=>`<button class="chip" data-o="${i}" aria-pressed="false">${s.o}</button>`).join('');
+function renderSnoop(){const sn=SN[so],r=RESP[sn.k][ss],inv=sn.k==='inv'||sn.k==='finv',fwd=sn.k[0]==='f',l1=$('#snl').checked,data=r.startsWith('SnpRespData'),ns=inv?'I':'SC';
+ $$('#sns .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===ss));$$('#sno .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.o===so));
+ $('#snh').innerHTML=`The L2 answers <code>${r}</code> and keeps the line as ${ns}${fwd?', after sending the data straight to the requester':''}.`;
+ const steps=[['RXSNP takes the snoop','Steered to one slice by address bits 7 and 6, then into the main pipeline.',''],['Directory lookup','The pipeline finds the line in state '+ss+(l1?' with a copy in the DCache.':' and no L1 copy.'),'']];
+ if(l1)steps.push(['Probe the L1 first','An MSHR is allocated and the DCache gets a TileLink Probe '+(inv?'toN':'toB')+'. The response waits for every ProbeAck.','r']);
+ else steps.push(['Answer from the pipeline','No L1 holds the line, so the L2 answers straight from its pipeline without an MSHR.','']);
+ if(fwd)steps.push(['Data to the requester','CompData_'+(sn.k==='fsh'?'SC':(ss==='UD'?'UD_PD':'UC'))+' goes on TXDAT straight to FwdNID, with FwdTxnID. This is direct cache transfer.','g']);
+ steps.push(['Response on '+(data?'TXDAT':'TXRSP'),r+(data?': the dirty data goes to the home node with it.':': no data travels to the home node.')+' TXRSP and TXDAT reserved space before the snoop entered the pipeline.','g']);
+ $('#snf').innerHTML=steps.map(s=>`<li class="${s[2]}"><b>${esc(s[0])}</b>${esc(s[1])}</li>`).join('');
+ $('#snv').innerHTML=(sn.ol?'OpenLLC sends this snoop.':'OpenLLC never sends this snoop; it comes from a third-party home node.')+(ss==='SC'&&sn.k==='inv'?' If the snoop sets RetToSrc, an SC line answers <code>SnpRespData_I</code> instead.':'')}
+$('#sns').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){ss=b.dataset.s;renderSnoop()}});
+$('#sno').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){so=+b.dataset.o;renderSnoop()}});
+$('#snl').addEventListener('change',renderSnoop);
+
+/* ---------- sidebar ---------- */
+const side=$('#side'),sl=$('#sideL'),secs=$$('[data-sec]');
+sl.innerHTML=secs.map(h=>{const t=h.id==='t-trace'||h.id==='t-txn'||h.id==='t-snoop'?h.closest('section').id:(h.closest('section,header').id||'top');return `<a href="#${t}" data-t="${t}">${esc(h.dataset.sec)}</a>`}).join('');
+const fab=$('#sideF'),bk=$('#sideB');
+function openSide(o){side.classList.toggle('open',o);bk.hidden=!o;fab.setAttribute('aria-expanded',o)}
+$('#sideT').onclick=()=>{if(innerWidth>=1100){const c=side.classList.toggle('col');document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')}else openSide(false)};
+fab.onclick=()=>openSide(true);bk.onclick=()=>openSide(false);
+sl.addEventListener('click',e=>{if(e.target.closest('a')&&innerWidth<1100)openSide(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')openSide(false)});
+const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){const id=en.target.id;$$('#sideL a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id))}},{rootMargin:'-30% 0px -60% 0px'});
+$$('#sideL a').forEach(a=>{const t=document.getElementById(a.dataset.t);t&&io.observe(t)});
+
+setLevel('path');renderTrace();renderTxn();renderSnoop();
+}
+</script>
+</body>
+</html>
