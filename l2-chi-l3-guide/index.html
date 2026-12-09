@@ -188,7 +188,7 @@ td code{font-size:13px}
   </section>
 
   <section class="rf" id="txn" aria-labelledby="t-txn">
-   <div class="stitle"><h2 id="t-txn" data-sec="Slice and TxnID">Which slice, which TxnID</h2><p>Four slices share one CHI port. The address picks the slice, and the slice writes itself into the TxnID so every answer finds its way back without a lookup table.</p></div>
+   <div class="stitle"><h2 id="t-txn" data-sec="Slice and TxnID">Which slice, which TxnID</h2><p>Four slices share one CHI port. The address picks the slice. When a request leaves, the top level writes the slice number into its TxnID, so every answer finds its way back without a lookup table.</p></div>
    <p class="dyn" id="txh"></p>
    <div class="cbkc"><label for="txa">Physical address</label><input id="txa" type="text" autocomplete="off" spellcheck="false" value="0x8000_12C0" aria-describedby="txe"><div class="ins" id="txp"></div></div>
    <p class="cbae" id="txe" role="status"></p>
@@ -206,7 +206,7 @@ td code{font-size:13px}
      <p class="verdict" id="txv"></p>
     </div>
    </div>
-   <p class="note">TxnID layout from setSliceID, getSliceID and restoreTXNID in CoupledL2's TL2CHICoupledL2.scala, and design doc MSHR.md. Slices interleave on physical address bits 7 and 6; RXSNP steers by the same bits, read as bits 4 and 3 of the snoop address, which drops the low 3 bits. Addresses below 0x8000_0000 are device space in XSTop and go through the MMIOBridge.</p>
+   <p class="note">TxnID layout from setSliceID, getSliceID and restoreTXNID in CoupledL2's TL2CHICoupledL2.scala, and design doc MSHR.md. Slices interleave on physical address bits 7 and 6; RXSNP steers by the same bits, read as bits 4 and 3 of the snoop address, which drops the low 3 bits. Uncached accesses go through the MMIOBridge. In XSTop, a router on the CHI port sends addresses below 0x8000_0000 to a per-core OpenNCB and everything else to OpenLLC.</p>
   </section>
 
   <section class="rf" id="snoop" aria-labelledby="t-snoop">
@@ -225,16 +225,16 @@ td code{font-size:13px}
 <section class="band" style="background:var(--tint)" id="reqs">
  <div class="wrap">
   <h2 data-sec="Requests the L2 sends">The L2 uses a small slice of CHI</h2>
-  <p>Two coherent reads, one upgrade, three CopyBack writes plus Evict, three cache-maintenance operations, and two non-coherent requests for MMIO. Each L2 miss or CMO owns one MSHR, which runs the whole CHI transaction.</p>
+  <p>Two coherent reads, one request for ownership without data, three CopyBack writes plus Evict, three cache-maintenance operations, and two non-coherent requests for MMIO. Each L2 miss or CMO owns one MSHR, which runs the whole CHI transaction.</p>
   <div class="scroll">
    <table class="stack">
     <thead><tr><th>In the L2 (TileLink side)</th><th>CHI request</th><th>ExpCompAck</th><th>The L2 waits for</th></tr></thead>
     <tbody>
      <tr><td>Get, AcquireBlock toB, prefetch for read</td><td><code>ReadNotSharedDirty</code></td><td>1</td><td>CompData ×2, then sends CompAck</td></tr>
-     <tr><td>AcquireBlock toT, prefetch for write</td><td><code>ReadUnique</code></td><td>1</td><td>CompData ×2, then sends CompAck</td></tr>
-     <tr><td>AcquirePerm toT (L1 has data, needs write permission)</td><td><code>MakeUnique</code></td><td>1</td><td>Comp, then sends CompAck</td></tr>
+     <tr><td>AcquireBlock toT (a store miss, or a store to a line the L2 holds shared), prefetch for write</td><td><code>ReadUnique</code></td><td>1</td><td>CompData ×2, then sends CompAck</td></tr>
+     <tr><td>AcquirePerm toT (a DCache store that overwrites the whole 64-byte line, so it needs no data)</td><td><code>MakeUnique</code></td><td>1</td><td>Comp, then sends CompAck</td></tr>
      <tr><td>Dirty victim</td><td><code>WriteBackFull</code></td><td>0</td><td>CompDBIDResp, then sends CopyBackWrData ×2</td></tr>
-     <tr><td>Clean victim (E.b only)</td><td><code>WriteEvictOrEvict</code></td><td>1</td><td>Comp, or CompDBIDResp and data; CompAck either way</td></tr>
+     <tr><td>Clean victim</td><td><code>WriteEvictOrEvict</code> on E.b, <code>Evict</code> on B and C</td><td>1</td><td>Comp, or CompDBIDResp and data; CompAck either way</td></tr>
      <tr><td>CBO.clean</td><td><code>CleanShared</code>, after <code>WriteCleanFull</code> if dirty</td><td>0</td><td>Comp</td></tr>
      <tr><td>CBO.flush</td><td><code>CleanInvalid</code>, after a writeback or Evict</td><td>0</td><td>Comp</td></tr>
      <tr><td>CBO.inval</td><td><code>MakeInvalid</code>, after an Evict</td><td>0</td><td>Comp</td></tr>
@@ -251,7 +251,7 @@ td code{font-size:13px}
  <div class="wrap two">
   <div>
    <h2 data-sec="CHI issue options">Issue E.b by default, B and C on request</h2>
-   <p>XiangShan's build sets Issue E.b. The CHI issue changes the width of IDs and which messages exist, so the L2 adapts its TxnID layout and when it sends CompAck.</p>
+   <p>XiangShan's Makefile sets Issue E.b (ISSUE ?= E.b). It applies when you build a CHI configuration such as KunminghuV2Config. The CHI issue changes the width of IDs and which messages exist, so the L2 adapts its TxnID layout and when it sends CompAck.</p>
    <p class="note" style="margin-top:0">From the XiangShan Makefile (ISSUE ?= E.b), CoupledL2 chi/Message.scala and design doc MSHR.md. CoupledL2's own default is B; the E.b default comes from the XiangShan build.</p>
   </div>
   <div class="scroll">
@@ -273,11 +273,11 @@ td code{font-size:13px}
 <section class="band" style="background:var(--tint)" id="sources">
  <div class="wrap">
   <h2 data-sec="Sources">Sources</h2>
-  <p>Facts come from the code pinned by the XiangShan kunminghu-v2 branch (CoupledL2 eeacf640, OpenLLC 9e6f782) and the V2 design doc, as collected in the L2–L3 CHI connection notes. Flit widths are summed from bundle fields, not taken from a build.</p>
+  <p>Facts come from the code pinned by the XiangShan kunminghu-v2 branch (XiangShan be04022a, CoupledL2 88c39b9e, OpenLLC 9e6f782) and the V2 design doc, as collected in the L2–L3 CHI connection notes. Flit widths are summed from bundle fields, not taken from a build.</p>
   <ul class="src">
-   <li><a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">XiangShan, kunminghu-v2 branch</a>: Configs.scala, Top.scala, XSNoCTop.scala, Makefile</li>
-   <li><a href="https://github.com/OpenXiangShan/CoupledL2">CoupledL2</a>: TL2CHICoupledL2.scala, MSHR.scala, chi/Message.scala, chi/LinkLayer.scala</li>
-   <li><a href="https://github.com/OpenXiangShan/OpenLLC">OpenLLC</a>: LLC structure, snoop filter, opcodes it sends</li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/tree/be04022a013780b1c6d81b6dfff0cc9804aa7dd2">XiangShan, kunminghu-v2 at be04022a</a>: Configs.scala, Top.scala, XSNoCTop.scala, Makefile</li>
+   <li><a href="https://github.com/OpenXiangShan/CoupledL2/tree/88c39b9e3e4a6bc2c725013216c4da96fb89f3ec">CoupledL2 at 88c39b9e</a>: TL2CHICoupledL2.scala, MSHR.scala, chi/Message.scala, chi/LinkLayer.scala</li>
+   <li><a href="https://github.com/OpenXiangShan/OpenLLC/tree/9e6f78209b2f215fb9f6a8f0de250995ff3ab63d">OpenLLC at 9e6f782</a>: LLC structure, snoop filter, opcodes it sends</li>
    <li><a href="https://github.com/OpenXiangShan/XiangShan-Design-Doc">XiangShan Design Doc</a>: CoupledL2.md, MSHR.md, channel pages, MMIOBridge.md</li>
   </ul>
  </div>
@@ -297,7 +297,7 @@ const LV={
   intro:'One core\'s route to memory. The L1 caches talk TileLink to the L2; the L2 is the only part of the core that speaks CHI. In XSTop a small router on the CHI port sends device addresses to an MMIO bridge and everything else to OpenLLC.',
   nodes:[
    {id:'core',t:'Core',k:'Core',s:'L1 caches, PTW',c:'red',x:0,y:0,w:1,h:3,f:[['L2 clients','ICache, DCache, page-table walker'],['Protocol','TileLink TL-C'],['Inclusion','L2 is strictly inclusive of the DCache, not of the ICache or PTW']],p:'Everything the core needs from memory leaves through its L1 caches and its page-table walker.'},
-   {id:'l2',t:'L2 · CoupledL2',k:'L2',s:'1 MB, 4 slices',c:'amber',x:1,y:0,w:1,h:3,go:'l2',f:[['Size','1 MB in four 256 KB slices'],['Slice','Picked by PA bits 7 and 6'],['MSHRs','16 per slice, 64 in all'],['Uncached','MMIOBridge, 8 entries'],['CHI role','RN-F with one NodeID']],p:'The L2 turns TileLink into CHI. Its four slices and the MMIOBridge share one CHI port.'},
+   {id:'l2',t:'L2 · CoupledL2',k:'L2',s:'1 MB, 4 slices',c:'amber',x:1,y:0,w:1,h:3,go:'l2',f:[['Size','1 MB in four 256 KB slices'],['Slice','Picked by PA bits 7 and 6'],['MSHRs','16 per slice, 64 in all'],['Uncached','MMIOBridge, 16 entries'],['CHI role','RN-F with one NodeID']],p:'The L2 turns TileLink into CHI. Its four slices and the MMIOBridge share one CHI port.'},
    {id:'chi',t:'CHI link',k:'CHI',s:'Issue E.b',c:'blue',x:2,y:0,w:1,h:3,go:'chi',f:CHI_FACTS,p:'One RN-F port per core, with six channels and credit-based flow control on each.'},
    {id:'llc',t:'L3 · OpenLLC',k:'L3',s:'HN-F, 16 MB',c:'green',x:3,y:0,w:1,h:2,go:'l3',f:[['Role','Home node (HN-F) and last-level cache'],['Size','16 MB, 16-way, 4 banks'],['Inclusion','Exclusive of the L2 with 1 core, non-inclusive with more'],['Snoop filter','2× the L2 tag capacity, 2 extra ways'],['NodeID','2 × number of cores']],p:'In XiangShan\'s reference SoC, OpenLLC is both the L3 and the coherence point every L2 talks to.'},
    {id:'mmio',t:'Device space',k:'MMIO',s:'below 0x8000_0000',c:'plain',x:3,y:2,w:1,h:1,f:[['Path','Per-core OpenNCB MMIO bridge'],['Requests','ReadNoSnp, WriteNoSnpPtl'],['Ordering','RequestOrder or EndpointOrder, with ReadReceipt']],p:'Addresses 0x0 to 0x7FFF_FFFF go to a per-core MMIO bridge instead of OpenLLC.'},
@@ -306,8 +306,8 @@ const LV={
  l2:{name:'L2',c:'amber',cols:5,rows:4,tr:1,
   intro:'Four slices, each with its own CHI channel controllers, meet in a thin mux at the top of CoupledL2 and leave through one LinkMonitor. To the home node the whole L2 is one RN-F with one NodeID.',
   nodes:[0,1,2,3].map(i=>({id:'s'+i,t:'Slice '+i,k:'Slice '+i,s:'PA[7:6] = '+i.toString(2).padStart(2,'0'),c:'amber',x:i,y:0,w:1,h:1,f:[['Size','256 KB'],['MSHRs','16; at most 15 serve L1 and PTW requests'],['Addresses','PA bits 7:6 = '+i.toString(2).padStart(2,'0')],['Queues','TXREQ has 16 entries, one per MSHR']],p:'Each slice is a non-blocking pipeline with its own directory and MSHRs. Its channel controllers reserve queue space before a task enters the pipeline, so a task never finds its output queue full.'})).concat([
-   {id:'mmb',t:'MMIOBridge',k:'MMIO',s:'8 entries',c:'plain',x:4,y:0,w:1,h:1,f:[['Requests','ReadNoSnp, WriteNoSnpPtl'],['TxnID','Bit 11 set'],['Attributes','Allocate=0, Cacheable=0; Device=1 unless the PMA says memory'],['Ordering','No new ReadNoSnp while one waits for ReadReceipt']],p:'Uncached loads and stores skip the slices and go out through the MMIOBridge, on the same CHI port.'},
-   {id:'mux',t:'Channel mux',k:'Mux',s:'5 sources, 1 port',c:'blue',x:0,y:1,w:5,h:1,f:[['TXREQ','Round-robin over 4 slices + MMIOBridge'],['TXRSP','Fixed priority over the slices'],['TXDAT','Fixed priority over slices + MMIOBridge'],['RXRSP, RXDAT','Steered by TxnID bit 11 and bits 10:9'],['RXSNP','Steered by PA bits 7:6']],p:'The mux writes the slice into each request\'s TxnID and reads it back to steer answers. A snoop whose slice is busy blocks RXSNP for all slices.'},
+   {id:'mmb',t:'MMIOBridge',k:'MMIO',s:'16 entries',c:'plain',x:4,y:0,w:1,h:1,f:[['Requests','ReadNoSnp, WriteNoSnpPtl'],['TxnID','Bit 11 set'],['Attributes','Allocate=0, Cacheable=0; Device=1 unless the PMA says memory'],['Ordering','No new ReadNoSnp while one waits for ReadReceipt']],p:'Uncached loads and stores skip the slices and go out through the MMIOBridge, on the same CHI port.'},
+   {id:'mux',t:'Channel mux',k:'Mux',s:'5 sources, 1 port',c:'blue',x:0,y:1,w:5,h:1,f:[['TXREQ','Round-robin over 4 slices + MMIOBridge'],['TXRSP','Round-robin over the slices'],['TXDAT','Round-robin over slices + MMIOBridge'],['RXRSP, RXDAT','Steered by TxnID bit 11 and bits 10:9'],['RXSNP','Steered by PA bits 7:6']],p:'The mux writes the slice into each request\'s TxnID and reads it back to steer answers. A snoop whose slice is busy blocks RXSNP for all slices.'},
    {id:'lm',t:'LinkMonitor',k:'Link',s:'L-credits, link state',c:'blue',x:0,y:2,w:3,h:1,f:[['TX','Sends a flit only while it holds an L-credit'],['RX','4-entry buffer per channel, so 4 credits out'],['Link','TXLINKACTIVEREQ rises after reset and stays high'],['Coherency','SYSCOREQ/SYSCOACK gate cacheable requests; MMIO is never gated']],p:'Turns valid/ready handshakes into CHI credit flow control and stamps the L2\'s NodeID as SrcID on every flit.'},
    {id:'pcq',t:'P-credit queue',k:'P-credit',s:'1 entry per MSHR',c:'blue',x:3,y:2,w:2,h:1,f:[['Holds','PCrdGrant flits'],['Matching','PCrdType and SrcID, round-robin'],['Used with','A third-party home node; OpenLLC never retries']],p:'PCrdGrant carries no TxnID, so it cannot be steered to a slice. It waits here until an MSHR that got a matching RetryAck claims it.'},
    {id:'port',t:'CHI port to the home node',k:'CHI port',s:'one RN-F, one NodeID',c:'blue',x:0,y:3,w:5,h:1,go:'chi',f:CHI_FACTS,p:'Everything above leaves through this one port.'}]),
@@ -318,8 +318,8 @@ const LV={
    {id:'hnb',t:'L3 (HN-F)',k:'L3',s:'NodeID 2N',c:'green',x:2,y:0,w:1,h:6,go:'l3',f:[['NodeID','2 × number of cores in XSTop'],['On silicon','XSNoCTop exports the port to a third-party NoC and HN-F']],p:'In the reference SoC this is OpenLLC.'}].concat([
    ['TXREQ','162 bits','out','ReadNotSharedDirty, ReadUnique, MakeUnique, WriteBackFull, WriteCleanFull, WriteEvictOrEvict, Evict, CleanShared, CleanInvalid, MakeInvalid; ReadNoSnp and WriteNoSnpPtl for MMIO','Sum of the request fields with a 48-bit address and 11-bit MPAM.'],
    ['TXRSP','73 bits','out','CompAck, SnpResp, SnpResp*_Fwded_*','Snoop responses reuse the snoop\'s TxnID; CompAck reuses the DBID.'],
-   ['TXDAT','422 bits','out','CopyBackWrData, SnpRespData, CompData sent straight to another core (DCT), NCBWrData for MMIO','386 bits of fields plus 32 parity and 4 poison bits.'],
-   ['RXRSP','73 bits','in','Comp, CompDBIDResp, DBIDResp, RetryAck, PCrdGrant, ReadReceipt, RespSepData','PCrdGrant is pulled out first and sent to the P-credit queue.'],
+   ['TXDAT','422 bits','out','CopyBackWrData, SnpRespData, SnpRespDataFwded, CompData sent straight to another core (DCT), NCBWrData for MMIO','386 bits of fields plus 32 parity and 4 poison bits.'],
+   ['RXRSP','73 bits','in','Comp, CompDBIDResp, DBIDResp, DBIDRespOrd (E.b, MMIO), RetryAck, PCrdGrant, ReadReceipt, RespSepData','PCrdGrant is pulled out first and sent to the P-credit queue.'],
    ['RXDAT','422 bits','in','CompData, DataSepResp','Steered to a slice by TxnID bits 10:9, which are then cleared.'],
    ['RXSNP','115 bits','in','All snoops, including forwarding, stash and SnpQuery','45-bit snoop address; steered to a slice by PA bits 7:6.']
   ].map((c,i)=>({id:c[0],t:c[0],k:c[0],s:c[1],c:'blue',x:1,y:i,w:1,h:1,dir:c[2],f:[['Direction',c[2]==='out'?'L2 to home node':'Home node to L2'],['Flit width',c[1]],['Carries',c[3]]],p:c[4]+' 32 bytes of data per DAT flit.'}))),
@@ -377,7 +377,15 @@ const S=[
   [2,1,'CompData_UC, beat 0','RXDAT','The first beat arrives. The top level reads TxnID bits 10 and 9 to pick the slice, and clears them before delivery.',['Resp=UC','DBID','HomeNID']],
   [1,2,'CompAck','TXRSP','On Issue C and E.b the L2 sends CompAck as soon as the first data beat arrives. From now on a snoop to this line waits until the MSHR finishes.',['TxnID=DBID','TgtID=HomeNID']],
   [2,1,'CompData_UC, beat 1','RXDAT','The second beat completes the line.',['Resp=UC']],
-  [1,0,'GrantData toT','TileLink D','The L2 installs the line as TIP (CHI state UC) and gives the DCache write permission. The store can complete.',['L2 state TIP','CHI state UC']]]},
+  [1,0,'GrantData toT','TileLink D','The L2 installs the line as TRUNK, meaning the DCache holds it with write permission (CHI state UC). The store can complete.',['L2 state TRUNK','CHI state UC']]]},
+ {n:'Full-line store: MakeUnique',ref:1,d:'A store that writes all 64 bytes misses in the DCache. It needs write permission but no data.',s:[
+  [0,1,'AcquirePerm NtoT','TileLink A','The store writes every byte of the line, so the DCache asks for permission only. A store that writes part of the line sends AcquireBlock instead.',['param=NtoT (BtoT if the L1 holds it shared)']],
+  [1,2,'MakeUnique','TXREQ','The L2 does not hold the line with write permission, so the MSHR sends MakeUnique. No data will come back.',['ExpCompAck=1','AllowRetry=1']],
+  [2,4,'SnpMakeInvalid','CHI SNP','Only if another core holds the line. Its copy is dropped and no data is returned.',['RetToSrc=0']],
+  [4,2,'SnpResp_I','CHI RSP','The other core confirms it gave the line up.',[]],
+  [2,1,'Comp_UC','RXRSP','The L3 drops its own copy too, and answers with Comp: no data.',['Resp=UC','DBID']],
+  [1,2,'CompAck','TXRSP','Sent once Comp arrives.',['TxnID=DBID']],
+  [1,0,'Grant toT','TileLink D','A Grant with no data. The L2 records TRUNK, and the DCache writes the whole line itself.',['L2 state TRUNK']]]},
  {n:'Dirty eviction: WriteBackFull',ref:1,d:'The L2 picks a dirty victim to make room and writes it back to the L3.',s:[
   [1,0,'Probe toN','TileLink B','The victim is dirty. The L2 is strictly inclusive of the DCache, so it first takes the line back from the L1.',['param=toN']],
   [0,1,'ProbeAckData','TileLink C','The DCache gives up its copy, with any newer data.',[]],
@@ -391,20 +399,20 @@ const S=[
   [1,0,'Probe toN','TileLink B','The DCache holds a copy, so the snoop takes an MSHR and probes the L1 first.',['param=toN']],
   [0,1,'ProbeAckData','TileLink C','The DCache gives up its copy.',[]],
   [1,2,'SnpRespData_I_PD','TXDAT','The dirty data goes back to the home node and the L2 line becomes I.',['Resp=I_PD','TxnID=snoop TxnID']],
-  [2,4,'CompData_UC','CHI DAT','OpenLLC sends the data to core 1 itself. It never uses direct cache transfer.',[]],
+  [2,4,'CompData_UD_PD','CHI DAT','OpenLLC passes the dirty data to core 1 itself, so core 1 gets the line as UD and must write it back later. It never uses direct cache transfer, and the L3 keeps no copy.',['Resp=UD_PD']],
   [4,2,'CompAck','CHI RSP','Core 1 completes the transaction.',[]]]},
  {n:'Retry with a P-credit',ref:0,d:'A home node out of buffers makes the L2 retry. OpenLLC never does this; it needs a third-party HN-F.',s:[
   [1,2,'ReadNotSharedDirty','TXREQ','A load miss sends the L2\'s shared read. The first send of every request allows retry.',['AllowRetry=1','ExpCompAck=1']],
   [2,1,'RetryAck','RXRSP','The home node has no room. The MSHR stores the SrcID and PCrdType and waits for a credit.',['PCrdType','SrcID']],
   [2,1,'PCrdGrant','RXRSP','A credit arrives with no TxnID. The top-level queue matches it to a waiting MSHR by PCrdType and SrcID, round-robin if several match.',['PCrdType','SrcID','no TxnID']],
   [1,2,'ReadNotSharedDirty','TXREQ','The MSHR sends the same request again, using the credit.',['AllowRetry=0','PCrdType=granted','TgtID=RetryAck SrcID']],
-  [2,1,'CompData_UC ×2','RXDAT','The home node may answer with a unique copy although the L2 asked to share. The L2 then installs the line as TIP, so a later store hits.',['Resp=UC']],
+  [2,1,'CompData_UC ×2','RXDAT','The home node may answer with a unique copy although the L2 asked to share. The L2 then grants toT to the DCache and records TRUNK, so a later store hits in the DCache.',['Resp=UC']],
   [1,2,'CompAck','TXRSP','Sent with the first data beat.',[]]]},
  {n:'Forwarding snoop (DCT)',ref:0,d:'The home node asks this L2 to send its copy straight to another core. OpenLLC never sends forwarding snoops.',s:[
   [4,2,'ReadNotSharedDirty','CHI REQ','Core 1 asks for a shared copy of a line this L2 holds clean and unique (UC).',[]],
   [2,1,'SnpSharedFwd','RXSNP','The snoop carries the requester\'s NodeID and TxnID so the L2 can answer it directly.',['FwdNID','FwdTxnID']],
-  [1,4,'CompData_SC','TXDAT','Direct cache transfer: the data goes straight to core 1, not through the home node.',['TgtID=FwdNID','TxnID=FwdTxnID','Resp=SC']],
-  [1,2,'SnpResp_SC_Fwded_SC','TXRSP','The L2 tells the home node it kept a shared copy and forwarded one.',[]],
+  [1,2,'SnpResp_SC_Fwded_SC','TXRSP','The L2 tells the home node it kept a shared copy and forwarded one. A forwarding snoop always takes an MSHR, which sends this first.',[]],
+  [1,4,'CompData_SC','TXDAT','Then the data goes straight to core 1, not through the home node: direct cache transfer. The two use different channels, so they can arrive in either order.',['TgtID=FwdNID','TxnID=FwdTxnID','Resp=SC']],
   [4,2,'CompAck','CHI RSP','Core 1 completes the transaction with the home node.',[]]]}];
 let ti=0,tk=0,timer=null;
 const sq=$('#seq'),tp=$('#tpanel');
@@ -441,7 +449,7 @@ $('#txp').innerHTML=PRE.map(p=>`<button class="chip" data-a="${p}" aria-pressed=
 function hex(n,w){return '0x'+n.toString(16).toUpperCase().padStart(w,'0')}
 function renderTxn(){const raw=$('#txa').value.trim().replace(/_/g,''),ok=/^(0x)?[0-9a-f]{1,12}$/i.test(raw),a=ok?parseInt(raw.replace(/^0x/i,''),16):NaN;
  $$('#txp .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a.replace(/_/g,'').toLowerCase()===raw.toLowerCase()));
- const mm=$('#txm');mm.max=tkd?7:(tis==='E'?15:15);if(+mm.value>+mm.max)mm.value=mm.max;$('#txml').textContent=tkd?'MMIOBridge entry':'MSHR in the slice';$('#o-txm').textContent=mm.value;
+ const mm=$('#txm');mm.max=15;if(+mm.value>+mm.max)mm.value=mm.max;$('#txml').textContent=tkd?'MMIOBridge entry':'MSHR in the slice';$('#o-txm').textContent=mm.value;
  if(!ok){$('#txe').textContent='Type a hexadecimal address of up to 48 bits, such as 0x8000_12C0.';$('#txs').innerHTML='';$('#txh').textContent='Enter an address to see its slice.';}
  const slice=ok?Math.floor(a/64)%4:0,dev=ok&&a<0x80000000;
  if(ok){$('#txe').textContent=dev?'Below 0x8000_0000: device space in XSTop, so a real access goes through the MMIOBridge, not a slice.':'';
@@ -469,14 +477,17 @@ $('#sns').innerHTML=ST.map(s=>`<button class="chip" data-s="${s[0]}" aria-presse
 $('#sno').innerHTML=SN.map((s,i)=>`<button class="chip" data-o="${i}" aria-pressed="false">${s.o}</button>`).join('');
 function renderSnoop(){const sn=SN[so],r=RESP[sn.k][ss],inv=sn.k==='inv'||sn.k==='finv',fwd=sn.k[0]==='f',l1=$('#snl').checked,data=r.startsWith('SnpRespData'),ns=inv?'I':'SC';
  $$('#sns .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===ss));$$('#sno .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.o===so));
- $('#snh').innerHTML=`The L2 answers <code>${r}</code> and keeps the line as ${ns}${fwd?', after sending the data straight to the requester':''}.`;
+ $('#snh').innerHTML=`The L2 answers <code>${r}</code> and keeps the line as ${ns}${fwd?', and sends the data straight to the requester':''}.`;
  const steps=[['RXSNP takes the snoop','Steered to one slice by address bits 7 and 6, then into the main pipeline.',''],['Directory lookup','The pipeline finds the line in state '+ss+(l1?' with a copy in the DCache.':' and no L1 copy.'),'']];
- if(l1)steps.push(['Probe the L1 first','An MSHR is allocated and the DCache gets a TileLink Probe '+(inv?'toN':'toB')+'. The response waits for every ProbeAck.','r']);
- else steps.push(['Answer from the pipeline','No L1 holds the line, so the L2 answers straight from its pipeline without an MSHR.','']);
- if(fwd)steps.push(['Data to the requester','CompData_'+(sn.k==='fsh'?'SC':(ss==='UD'?'UD_PD':'UC'))+' goes on TXDAT straight to FwdNID, with FwdTxnID. This is direct cache transfer.','g']);
+ const probe=l1&&(inv||ss!=='SC');
+ if(probe)steps.push(['Probe the L1 first','An MSHR is allocated and the DCache gets a TileLink Probe '+(inv?'toN':'toB')+'. The response waits for every ProbeAck.'+(inv?'':' A sharing snoop probes only when the DCache holds the line with write permission (TRUNK); a read-only DCache copy needs no probe.'),'r']);
+ else if(fwd)steps.push(['Take an MSHR','A forwarding snoop always takes an MSHR, which sends the response and the data to the requester.','r']);
+ else steps.push(['Answer from the pipeline',(l1?'The DCache\'s copy is read-only and can stay':'No L1 copy needs to change')+', so the L2 answers straight from its pipeline without an MSHR.','']);
+ const fstep=fwd?['Data to the requester','CompData_'+(sn.k==='fsh'?'SC':(ss==='UD'?'UD_PD':'UC'))+' goes on TXDAT straight to FwdNID, with FwdTxnID, after the response. This is direct cache transfer.','g']:null;
  steps.push(['Response on '+(data?'TXDAT':'TXRSP'),r+(data?': the dirty data goes to the home node with it.':': no data travels to the home node.')+' TXRSP and TXDAT reserved space before the snoop entered the pipeline.','g']);
+ if(fstep)steps.push(fstep);
  $('#snf').innerHTML=steps.map(s=>`<li class="${s[2]}"><b>${esc(s[0])}</b>${esc(s[1])}</li>`).join('');
- $('#snv').innerHTML=(sn.ol?'OpenLLC sends this snoop.':'OpenLLC never sends this snoop; it comes from a third-party home node.')+(ss==='SC'&&sn.k==='inv'?' If the snoop sets RetToSrc, an SC line answers <code>SnpRespData_I</code> instead.':'')}
+ $('#snv').innerHTML=(sn.ol?'OpenLLC sends this snoop.':'OpenLLC never sends this snoop; it comes from a third-party home node.')+(ss==='SC'&&(sn.o==='SnpUnique'||sn.k==='sh')?` If the snoop sets RetToSrc, an SC line answers <code>SnpRespData_${sn.k==='sh'?'SC':'I'}</code> instead. OpenLLC sets RetToSrc when its own copy misses, and on every SnpUnique it sends to evict a line from the L3.`:'')}
 $('#sns').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){ss=b.dataset.s;renderSnoop()}});
 $('#sno').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){so=+b.dataset.o;renderSnoop()}});
 $('#snl').addEventListener('change',renderSnoop);
