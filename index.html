@@ -307,7 +307,7 @@ svg .bn{font-size:13px;font-weight:800;pointer-events:none}
 .sidel a:hover{background:var(--tint)}
 .sidel a[aria-current=true]{background:var(--blueT);border-left-color:var(--blue);font-weight:700}
 .sidel a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
-.kick{margin:0 0 4px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.kick{margin:2px 0 10px;font-size:20px;font-weight:600;line-height:1.3;color:var(--mute)}
 .sides{padding:10px 10px 4px;border-bottom:1px solid var(--line)}
 .sides input{width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Figtree,system-ui,sans-serif}
 .sides input:focus-visible{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
@@ -556,8 +556,8 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
 <div class="sidebk" id="sideB" hidden></div>
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
-  <p class="kick">Kunminghu-v2 Interactive Guide</p>
-  <h1>Core, CPU and cluster, one inside the other</h1>
+  <h1>Kunminghu-v2 Interactive Guide</h1>
+  <p class="kick">Core, CPU and cluster, one inside the other</p>
   <p class="lead">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. Ride the line to zoom in, and change the machine below to see every level redraw.</p>
   <nav class="metro" aria-label="Zoom level" id="metro">
    <button class="st" data-l="cluster" style="--c:var(--blue)"><i></i>Cluster<small>many computers</small></button>
@@ -1115,11 +1115,11 @@ const S={lvl:'cluster',nodes:4,cpus:2,cores:16,smt:true};
 try{const v=JSON.parse(localStorage.getItem('ccc-explainer')||'{}');for(const k in S)if(k in v)S[k]=v[k];}catch(e){}
 if(!['cluster','cpu','core'].includes(S.lvl))S.lvl='cluster';
 const SRC='https://github.com/OpenXiangShan/XiangShan/blob/be04022a013780b1c6d81b6dfff0cc9804aa7dd2/src/main/scala/';
-const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala'],FT:['xiangshan/frontend/FauFTB.scala','FauFTB.scala']};
+const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],SC:['xiangshan/backend/issue/Scheduler.scala','Scheduler.scala'],BE:['xiangshan/backend/Backend.scala','Backend.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala'],FT:['xiangshan/frontend/FauFTB.scala','FauFTB.scala']};
 const BOX={};
 const TR={ins:null,i:0,timer:null,sel:null,meter:null,extOn:false,ext:new Set(['I','M','A','FD','C','B','Zk','V','H'])};
 const CLU={cInt:['ALU0','ALU1','ALU2','ALU3','BJU0','BJU1','BJU2','BJU3'],cFp:['FEX0','FEX1','FEX2','FEX3','FEX4'],cVec:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4']};
-const COMMON=['bp','ftq','ic','ibuf','dec','ren','rob','l2','chi'];
+const COMMON=['bp','ftq','ic','ibuf','dec','ren','rob','sInt','sFp','sVec','sMem','l2','chi'];
 const EXT=[
  {k:'I',l:'I base',n:'RV64I, the integer base',t:'Integer arithmetic, branches, loads and stores. Every program needs it, and it alone can use 15 of the 27 units and pipes.',ks:['cInt',...CLU.cInt,'ld','st','lsq','dc','tlb'],u:['ALU0','ALU1','ALU2','ALU3','BJU0','BJU1','BJU2','BJU3','LDU0','LDU1','LDU2','STA0','STA1','STD0','STD1'],src:[['P','398-414'],['P','471-498']]},
  {k:'M',l:'M',n:'M, multiply and divide',t:'Multiply runs in ALU0 and ALU1, the two ALUs with a multiplier; divide runs in BJU3. No new units: it uses parts of integer ones.',ks:['cInt','ALU0','ALU1','BJU3'],u:[],src:[['P','400'],['P','404'],['P','413']]},
@@ -1139,6 +1139,10 @@ const DET={
  dec:{name:'Decode',what:'Turns RISC-V instructions into micro-ops. Most become one; a vector instruction can split into many, depending on its register grouping (LMUL).',f:[['Width','6 instructions per cycle'],['Largest split','Up to 65 micro-ops']],src:[['P','149'],['P','154']]},
  ren:{name:'Rename',what:'Maps the 32 architectural registers of each kind onto a larger pool of physical registers. This removes false dependencies, so independent instructions can run out of order.',f:[['Width','6 per cycle'],['Integer registers','224 physical'],['FP registers','192 physical'],['Vector registers','128 physical, 128-bit'],['Snapshots','4, for fast recovery after a wrong branch guess'],['Rename history','256 entries']],src:[['P','150'],['P','155-156'],['P','179'],['P','183-196']]},
  rob:{name:'Reorder buffer (ROB)',what:'Tracks every instruction in flight in program order. They finish out of order but commit (retire) in order, so the program sees correct results and exact exceptions.',f:[['Entries','160'],['Commit','8 per cycle']],src:[['P','151-152'],['P','178']]},
+ sInt:{name:'Integer scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units.',f:[['Issue queues','4 of 24 entries, 2 enqueue ports each'],['Feeds','ALU0-3 and BJU0-3, two units per queue'],['Early wakeup from','ALU0-3 and the 3 load pipes'],['In the code','intScheduler, a Scheduler with type IntScheduler']],src:[['BE','180'],['P','396-422'],['P','509-514']]},
+ sFp:{name:'Floating-point scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units.',f:[['Issue queues','3 of 18 entries'],['Feeds','FEX0-4: 3 FMA units and 2 dividers'],['Early wakeup from','FEX0, FEX2, FEX4'],['In the code','fpScheduler (FpScheduler)']],src:[['BE','181'],['P','423-444'],['P','515-519']]},
+ sVec:{name:'Vector scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units.',f:[['Issue queues','2 of 16 entries and 1 of 10'],['Feeds','VFEX0-4'],['In the code','vfScheduler (VfScheduler)']],src:[['BE','182'],['P','445-466']]},
+ sMem:{name:'Memory scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units. Here the units are the load, store and vector load/store pipes.',f:[['Issue queues','9: 3 load, 2 store-address, 2 store-data (16 entries each), 2 vector load/store (14 each)'],['Feeds','LDU0-2, STA0-1, STD0-1, VLSU0-1'],['Early wakeup from','ALU0-3 and the 3 load pipes'],['In the code','memScheduler (MemScheduler)']],src:[['BE','183'],['P','467-505'],['SC','29-38']]},
  cInt:{name:'Integer cluster',what:'Eight integer units fed by four issue queues. Each queue serves one ALU and one branch-type unit.',f:[['Units','4 ALUs (2 with multiplier), 3 branch units, 1 for divide, CSR and fence'],['Issue queues','4 of 24 entries'],['Registers','224 physical, plus a 16-entry register cache']],src:[['P','398-422'],['P','208']]},
  cFp:{name:'Floating-point cluster',what:'Scalar floating point for the F and D extensions.',f:[['Units','3 fused multiply-add, 2 divide'],['Issue queues','3 of 18 entries'],['Registers','192 physical']],src:[['P','425-444']]},
  cVec:{name:'Vector cluster',what:'The RISC-V vector extension (RVV) with 128-bit vector registers. Each micro-op works on 128 bits: 2 doubles, 4 singles or 16 bytes.',f:[['VLEN / ELEN','128 / 64 bits'],['Units','2 FMA with integer ALU, 2 FP ALU, 1 divide'],['Issue queues','2 of 16 and 1 of 10 entries'],['Registers','128 physical, 128-bit']],src:[['P','60-61'],['P','447-466']]},
@@ -1283,10 +1287,11 @@ function core(W,H){
  const pw=sm?92:110,cap=sm?'Kunminghu V2 core':'XiangShan Kunminghu V2 core (RISC-V)';
  let o=T(x,tY+20,cap,'class="b halo"')+R(W-m-pw,tY,pw,tH,'rx="15" fill="var(--blue)"')+T(W-m-pw/2,tY+20,'1 thread','class="c b wt"')+Ln(W-m-pw/2,tY+tH,W-m-pw/2,cY,'stroke="var(--blue)" stroke-width="3"');
  o+=R(x,cY,w,cH,'rx="14" fill="var(--redT)" stroke="var(--red)" stroke-width="4"');
- const solid='rx="6" fill="var(--red)" stroke="var(--red)" stroke-width="1.5"',plain='rx="6" fill="var(--card)" stroke="var(--red)" stroke-width="1.5"';
+ const solid='rx="6" fill="var(--red)" stroke="var(--red)" stroke-width="1.5"',plain='rx="6" fill="var(--card)" stroke="var(--red)" stroke-width="1.5"',sched='rx="6" fill="var(--amberT)" stroke="var(--amber)" stroke-width="2.5"';
  const rows=[
   {w:1,k:'s',it:[[['Branch predictor: uBTB 32, FTB 2K, TAGE-SC, ITTAGE, RAS','Branch predictor: TAGE-SC, ITTAGE, RAS','Branch predictor','Predictor'],2.4,'bp'],[['Fetch target queue 64','FTQ 64'],1.1,'ftq'],[['L1 I-cache 64 KB, 4-way','L1I 64 KB'],1.5,'ic']]},
   {w:1,k:'s',it:[[['Instr. buffer 48','IBuf 48'],1,'ibuf'],[['Decode 6-wide','Decode 6'],1,'dec'],[['Rename 6-wide','Rename 6'],1,'ren'],[['ROB 160, commit 8','ROB 160'],1.2,'rob']]},
+  {w:.75,k:'q',it:[[['Integer scheduler · 4 issue queues','Int scheduler','Int sched','Int'],1,'sInt'],[['FP scheduler · 3 issue queues','FP scheduler','FP sched','FP'],1,'sFp'],[['Vector scheduler · 3 issue queues','Vec scheduler','Vec sched','Vec'],1,'sVec'],[['Memory scheduler · 9 issue queues','Mem scheduler','Mem sched','Mem'],1.2,'sMem']]},
   {w:sm?5.4:2.6,k:'x'},
   {w:1,k:'s',it:[[['3 load pipes','3 load'],1,'ld'],[['2 store-address + 2 store-data','2+2 store'],1.6,'st'],[['2 vector load/store','2 vec LS'],1.1,'vls']]},
   {w:1,k:'p',it:[[['Load queue 72, store queue 56','LQ 72, SQ 56'],1.3,'lsq'],[['L1 D-cache 64 KB, 4-way','L1D 64 KB'],1.3,'dc'],[['TLBs: 48-entry L1 + L2 TLB','L1 + L2 TLBs','TLBs'],1.2,'tlb']]},
@@ -1310,7 +1315,7 @@ function core(W,H){
    else{const tf=ex.reduce((a,c)=>a+c.f,0),aw=iw-2*g;let bx=ix;ex.forEach(c=>{const bw=aw*c.f/tf;o+=cl(c,bx,y,bw,h);bx+=bw+g})}
   }else{
    const tf=r.it.reduce((a,b)=>a+b[1],0),aw=iw-g*(r.it.length-1);let bx=ix;
-   r.it.forEach(([b,f,k])=>{const bw=aw*f/tf;o+=blk(k,bx,y,bw,h,r.k==='s'?solid:plain,T(bx+bw/2,y+h/2+5,pick(b,bw),`class="c ${r.k==='s'?'wt':''}"`));bx+=bw+g});
+   r.it.forEach(([b,f,k])=>{const bw=aw*f/tf;o+=blk(k,bx,y,bw,h,r.k==='s'?solid:r.k==='q'?sched:plain,T(bx+bw/2,y+h/2+5,pick(b,bw),`class="c ${r.k==='s'?'wt':r.k==='q'?'b':''}"`));bx+=bw+g});
   }
   y+=h+g});
  {const b=BOX.l2,qY=cY+cH+12,qH=30,qw=w-24,qx=W/2-qw/2;
@@ -1344,7 +1349,7 @@ Object.assign(INFO,{
   hint:'Click any block for its details, or follow a memory request or an interrupt from the bar above the drawing. Click a core to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
  core:{c:'var(--red)',h:'Core: XiangShan Kunminghu V2',p:'An open-source, out-of-order RISC-V core (RV64 with vector and hypervisor extensions). Like any core, it fetches, predicts, decodes and executes instructions by itself, with its own registers and private caches.',
   f:()=>[['Width','6-wide decode and rename, 8-wide commit'],['In flight','160-entry reorder buffer'],['Execution units','8 integer, 5 floating point, 5 vector'],['Memory pipes','3 load, 2 store-address, 2 store-data, 2 vector'],['Private caches','64 KB L1I, 64 KB L1D, 1 MB L2'],['Threads','1 (no SMT)']],
-  hint:'Click any block for its details, or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip: double-click it to open the CHI guide. The SMT switch below does not apply to this core.'}
+  hint:'Click any block for its details, or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip: double-click it to open the CHI guide. The amber row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
 });
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const srcHtml=d=>'Source: '+d.src.map(([f,l])=>{const [path,nm,base]=FILES[f],q=l.split('-');return `<a href="${base||SRC}${path}#L${q[0]}${q[1]?'-L'+q[1]:''}">${nm}, line${q[1]?'s':''} ${l}</a>`}).join('; ');
@@ -2661,7 +2666,7 @@ const SREL={
  dec:['trace','meter','kfu','kvu','kfe'],ren:['trace','meter','rn','kmv','kfu'],rob:['trace','meter','rf','kex','ktd','bm'],
  cInt:T_ALU,cFp:T_FP,cVec:T_VEC,ALU:T_ALU,BJU:[...T_ALU,'bm','kbp'],FEX:T_FP,VFEX:T_VEC,
  ld:['trace','sf','klm','cl','uj'],st:['trace','sf','uj','cmo'],vls:['trace','kvu','uj'],lsq:['sf','klm','rf','cmo'],
- dc:['cl','klm','sf','ktl','cat'],tlb:['ktl','klm'],l2:['cl','klm','cx','cc','cat','REL'],chi:['ctr','cx','cc','cbk','REL'],
+ dc:['cl','klm','sf','ktl','cat'],sInt:['trace','kiq','dp','uj','meter'],sFp:['trace','kiq','dp','uj'],sVec:['trace','kiq','kvu','uj'],sMem:['trace','kiq','klm','sf','uj'],tlb:['ktl','klm'],l2:['cl','klm','cx','cc','cat','REL'],chi:['ctr','cx','cc','cbk','REL'],
  'c:l2':['cx','cc','cfs','cpf','ctr','cbw','cat','REL'],'c:xbar':['ctr','cbk','cam','cly','REL'],'c:l3':[...C_L3,'REL'],'c:b':C_L3,
  'c:dir':['cc','cfs','cgr','cx'],'c:ncb':['cbw','ctr','clt'],'c:mem':['cbw','ctr','clt'],'c:dram':['cbw','clt','cam'],
  'c:mmio':['cam','ctr'],'c:dev':['cam','ctr'],'c:tmr':C_IRQ,'c:plic':C_IRQ,'c:aplic':C_IRQ,'c:imsic':C_IRQ,'c:dbg':['cam']};
