@@ -117,6 +117,8 @@ th.k{color:var(--mute);font-weight:600}
 .src{font-size:14px;color:var(--mute)}
 .src a,.hint a{color:var(--blue)}
 svg [data-k]{cursor:pointer}
+svg .desc{cursor:pointer}
+svg .dmk{font-size:19px;font-weight:800;text-anchor:middle;pointer-events:none}
 svg [data-k]:hover>rect,svg [data-k]:focus-visible>rect{stroke:var(--blue);stroke-width:3}
 svg [data-k]:focus{outline:none}
 svg .hl{fill:none;stroke:var(--blue);stroke-width:4;pointer-events:none}
@@ -335,7 +337,7 @@ svg .bn{font-size:13px;font-weight:800;pointer-events:none}
 }
 @media(max-width:1099px){
  .side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}
- .side.open{transform:none;visibility:visible;box-shadow:0 0 40px rgba(0,0,0,.25)}
+ .side.open{transform:none;visibility:visible;transition:transform .22s,visibility 0s;box-shadow:0 0 40px rgba(0,0,0,.25)}
  .sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}
  body{padding-bottom:68px}
  .sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}
@@ -498,6 +500,21 @@ svg [data-c]:focus{outline:none}
 .kiqt thead th{font-weight:700;color:var(--mute);text-align:center;font-size:12px}
 .kiqt tbody th{font-weight:400;white-space:nowrap}
 #kiqt td{width:22px;min-width:22px;padding:0;height:24px}
+#kswt{width:auto}#kswt td{width:30px;min-width:30px;padding:0;height:26px}
+#kswt td.is{background:var(--blue)}#kswt td.wq{background:var(--amber)}#kswt td.wk{background:var(--green)}#kswt td.wt{background:var(--tint)}
+#kswt .cur{outline:2px solid var(--ink);outline-offset:-2px}
+.kscg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:12px 0 0}
+.kscs{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kscs h4{margin:0 0 8px;font-size:15px}
+.kscq{display:flex;flex-wrap:wrap;gap:6px}
+.kscq>div{border:1.5px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px;color:var(--mute);min-width:64px}
+.kscq>div b{color:var(--ink);display:block}
+.kscq>div.on{border:2.5px solid var(--blue);background:var(--blueT);color:var(--ink)}
+.kscq>div.cp{border:2.5px dashed var(--blue);color:var(--ink)}
+.key i.ksccp{border:2px dashed var(--blue);background:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rf .note a{color:var(--blue)}
+.kscd{font-size:14px;margin:8px 0 0;padding-left:20px}
 #kiqt td.ld{background:var(--amber)}#kiqt td.is{background:var(--blue)}#kiqt td.wt{background:var(--tint)}
 #klmt td{min-width:12em}#klmt td.bad{background:var(--redT)}
 .kdet{margin-top:10px}.kdet summary{cursor:pointer;font-weight:700}.kdet ul{margin:6px 0 0;padding-left:1.4em;display:grid;gap:3px;font-size:14px}
@@ -970,7 +987,30 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <div class="kiqw"><table class="kiqt" id="kiqt"></table></div>
    <div class="key"><span><i style="--c:var(--line)"></i>Waiting in the queue</span><span><i style="--c:var(--blue)"></i>Issued to the ALU</span><span><i style="--c:var(--amber)"></i>The load, in the load unit</span></div>
    <p class="verdict" id="kiqv"></p>
-   <p class="note">V2's integer side has 4 issue queues of 24 entries. Each feeds one ALU and a second unit: a branch unit for three of them, and CSR, fence and divide for the fourth (Parameters.scala, lines 181-182 and 396-414). Entries sit in tiers by age, 2 new, 6 simple and 16 older, and each tier's age detector picks its oldest ready entry, older tiers first (IssueQueue.scala, lines 520-581). This model uses one ALU port, dispatches 2 instructions a cycle, and gives the load 8 cycles.</p>
+   <p class="note">V2's integer side has 4 issue queues of 24 entries. Each feeds one ALU and a second unit: a branch unit for three of them, and CSR, fence and divide for the fourth (Parameters.scala, lines 181-182 and 396-414). Entries sit in three groups, 2 enqueue, 6 simple and 16 complex; each group's age detector picks the entry that entered it first among those ready, and complex beats simple beats enqueue (IssueQueue.scala, lines 520-581). This model uses one ALU port, dispatches 2 instructions a cycle, and gives the load 8 cycles.</p>
+  </section>
+  <section class="rf" id="ksw" hidden aria-labelledby="t-ksw">
+   <div class="stitle"><h3 id="t-ksw">Wakeup: back-to-back issue</h3><p>An instruction that needs another one’s result waits in its issue queue. When the producer is picked, it sends a wakeup: a message to the queues that its result register is about to be ready. How soon the wakeup arrives depends on the producer’s unit.</p></div>
+   <p class="dyn" id="kswh" aria-live="polite"></p>
+   <div class="ins" id="kswp"><button class="chip" data-p="alu" aria-pressed="true">Producer: add (ALU)</button><button class="chip" data-p="mul" aria-pressed="false">Producer: mul (multiplier)</button></div>
+   <div class="ins" id="kswe" style="margin-top:8px"><button class="chip" data-e="comp" aria-pressed="true">Dependent in a complex entry</button><button class="chip" data-e="simp" aria-pressed="false">Dependent in a simple entry</button></div>
+   <pre class="cfsc" id="kswc"></pre>
+   <div class="kiqw"><table class="kiqt" id="kswt"></table></div>
+   <div class="key"><span><i style="--c:var(--blue)"></i>Picked for issue</span><span><i style="--c:var(--amber)"></i>Wakeup in the wakeup queue</span><span><i style="--c:var(--green)"></i>Wakeup reaches the queues</span><span><i style="--c:var(--line)"></i>Waiting</span></div>
+   <div class="tctl" style="margin-top:8px"><button class="btn" id="kswb">Back</button><button class="btn" id="kswn">Next</button><span id="kswx"></span></div>
+   <p class="verdict" id="kswv"></p>
+   <p class="note">Each issue queue has three kinds of entry: enqueue entries take new arrivals, then instructions move to simple entries and on to complex ones (Entries.scala, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/Entries.scala#L207-L214">lines 207-214</a>). A complex or enqueue entry can report itself ready in the same cycle a wakeup arrives for its last missing input; a simple entry only reads its stored ready bits (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/EntryBundles.scala#L257-L260">EntryBundles.scala, lines 257-260</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/EntryBundles.scala#L404-L405">EntryBundles.scala, lines 404-405</a>). A complex entry picked that way takes the value from the forward path, the producer’s output in the cycle it comes out (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/EntryBundles.scala#L413-L429">EntryBundles.scala, lines 413-429</a>). The wakeup waits in a wakeup queue for the unit’s fixed latency, then passes one last register (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/IssueQueue.scala#L749-L763">IssueQueue.scala, lines 749-763</a>; <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/MultiWakeupQueue.scala#L38-L75">MultiWakeupQueue.scala, lines 38-75</a>). The ALU sets no latency, so it gets 0, and the multiplier has 2 (FuConfig.scala, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/fu/FuConfig.scala#L66">line 66</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/fu/FuConfig.scala#L313-L323">lines 313-323</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/fu/FuConfig.scala#L325-L334">lines 325-334</a>). These early wakeups come from the 4 ALUs and the 3 load pipes, which wake the integer and scalar memory queues, and from FEX0, FEX2 and FEX4, which wake the FP units; no vector unit sends them (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/Parameters.scala#L509-L521">Parameters.scala, lines 509-521</a>). A load wakes its dependents at load stage 0, betting on an L1 hit (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala#L887-L893">LoadUnit.scala, lines 887-893</a>): see When a load misses. If an ALU producer fails its first operand-read stage (og0), its wakeup is ignored, and a dependent that already issued is held back (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/EntryBundles.scala#L251-L255">EntryBundles.scala, lines 251-255</a>; <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/datapath/DataPath.scala#L566-L570">DataPath.scala, lines 566-570</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/datapath/DataPath.scala#L616-L632">lines 616-632</a>). Cycles count from the producer’s pick; the stages after issue are left out.</p>
+  </section>
+  <section class="rf" id="ksc" hidden aria-labelledby="t-ksc">
+   <div class="stitle"><h3 id="t-ksc">Four schedulers, one dispatch</h3><p>Dispatch sends up to 6 micro-ops a cycle into 17 of the 19 issue queues, spread over four schedulers; the 2 store-data queues get copies from the memory scheduler. An instruction can only wait in a queue whose units can run it. Pick a kind of instruction to see where it can go.</p></div>
+   <p class="dyn" id="ksch" aria-live="polite"></p>
+   <div class="ins" id="ksck"></div>
+   <div class="kscg" id="kscg"></div>
+   <div class="key"><span><i style="--c:var(--blue)"></i>Can take it</span><span><i class="ksccp"></i>Gets a copy from the scheduler</span></div>
+   <p class="verdict" id="kscv"></p>
+   <ul class="kscd" id="kscd"></ul>
+   <div class="nav" id="kscl" style="margin-top:10px"></div>
+   <p class="note">Queues, sizes and units: <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/Parameters.scala#L396-L506">Parameters.scala, lines 396-506</a>; enqueue, simple and complex entries: <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/IssueBlockParams.scala#L145-L147">IssueBlockParams.scala, lines 145-147</a>. Dispatch handles 6 micro-ops a cycle (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/Parameters.scala#L149-L150">Parameters.scala, lines 149-150</a>). When several queues can run an instruction, it ranks their units by how many entries were waiting for each last cycle and hands out the instructions of one cycle in that order, wrapping around (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L360-L390">NewDispatch.scala, lines 360-390</a>). A queue takes at most 2 new micro-ops a cycle; one more and it waits, along with everything behind it (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L486-L494">NewDispatch.scala, lines 486-494</a>). Dispatch never sends to the store-data queues. A store goes in only when both its store-address queue and the matching store-data queue have room, and the scheduler copies it across (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/Scheduler.scala#L372-L380">Scheduler.scala, lines 372-380</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/Scheduler.scala#L492-L509">Scheduler.scala, lines 492-509</a>). The memory scheduler has no execution units of its own in the backend: its micro-ops go out to the memory block (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/Backend.scala#L185-L188">Backend.scala, lines 185-188</a>).</p>
   </section>
   <section class="rf" id="klm" hidden aria-labelledby="t-klm">
    <div class="stitle"><h3 id="t-klm">When a load misses</h3><p>Instructions that need a load's result are woken early, betting it hits the L1. If it misses, they are cancelled and wait, and the load itself waits in the replay queue.</p></div>
@@ -1130,7 +1170,11 @@ const EXT=[
  {k:'Zk',l:'Crypto',n:'Scalar crypto (Zk)',t:'Crypto instructions such as the SHA-256 hash steps also run in the BKU inside ALU0 and ALU1. These extensions have no misa letter.',ks:['cInt','ALU0','ALU1'],u:[],src:[['BK','151-170']]},
  {k:'V',l:'V',n:'V, vectors',t:'The whole vector cluster, its 128 registers and the 2 vector load/store pipes. Setting the vector length (vsetvli) and moving scalars into vectors use BJU2 and FEX0.',ks:['cVec',...CLU.cVec,'vls','BJU2','FEX0','cInt','cFp'],u:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4','VLSU0','VLSU1'],src:[['P','60-61'],['P','447-458'],['P','488-492']]},
  {k:'H',l:'H',n:'H, hypervisor',t:'Runs virtual machines efficiently: two-stage address translation in the TLBs and extra control registers in the CSR unit (BJU3). Ordinary programs never use it.',ks:['tlb','cInt','BJU3'],u:[],src:[['P','67'],['MI','631']]}];
-const CHIG='l2-chi-l3-guide/index.html';
+const CHIG='l2-chi-l3-guide/index.html',SCHG='scheduler-guide/index.html';
+/* blocks that open another guide on a single click (or Enter/Space), instead of showing their details */
+const DESC={chi:[CHIG,'the CHI guide'],sInt:[SCHG+'?s=int','the Schedulers guide'],sFp:[SCHG+'?s=fp','the Schedulers guide'],sVec:[SCHG+'?s=vec','the Schedulers guide'],sMem:[SCHG+'?s=mem','the Schedulers guide'],'c:xbar':[CHIG,'the CHI guide']};
+/* the small › at a block’s right edge says a click opens another guide */
+const descMark=(bx,by,bw,bh,cl)=>`<text x="${bx+bw-(bh>=28?12:8)}" y="${by+bh/2+6}" class="dmk ${cl}" aria-hidden="true">›</text>`;
 const DET={
  bp:{name:'Branch predictor',what:'Guesses where the program goes next, one fetch block at a time, so fetch never waits for a branch to be resolved. It runs ahead of fetch: a decoupled front end.',f:[['uBTB','32 entries, a fast first guess'],['FTB','2,048 entries of branch targets'],['TAGE','4 tables of 4,096 entries, history of 8 to 119 bits'],['SC','4 tables of 512 rows that correct TAGE'],['ITTAGE','5 tables for indirect jumps'],['RAS','16 entries for function returns']],src:[['FT','27'],['P','98-102'],['P','106-120']]},
  ftq:{name:'Fetch target queue',what:'Holds each predicted fetch block until fetch reads it, and keeps it until its instructions commit, so a wrong guess can be repaired and the predictor trained.',f:[['Entries','64 fetch blocks']],src:[['P','157']]},
@@ -1139,10 +1183,10 @@ const DET={
  dec:{name:'Decode',what:'Turns RISC-V instructions into micro-ops. Most become one; a vector instruction can split into many, depending on its register grouping (LMUL).',f:[['Width','6 instructions per cycle'],['Largest split','Up to 65 micro-ops']],src:[['P','149'],['P','154']]},
  ren:{name:'Rename',what:'Maps the 32 architectural registers of each kind onto a larger pool of physical registers. This removes false dependencies, so independent instructions can run out of order.',f:[['Width','6 per cycle'],['Integer registers','224 physical'],['FP registers','192 physical'],['Vector registers','128 physical, 128-bit'],['Snapshots','4, for fast recovery after a wrong branch guess'],['Rename history','256 entries']],src:[['P','150'],['P','155-156'],['P','179'],['P','183-196']]},
  rob:{name:'Reorder buffer (ROB)',what:'Tracks every instruction in flight in program order. They finish out of order but commit (retire) in order, so the program sees correct results and exact exceptions.',f:[['Entries','160'],['Commit','8 per cycle']],src:[['P','151-152'],['P','178']]},
- sInt:{name:'Integer scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units.',f:[['Issue queues','4 of 24 entries, 2 enqueue ports each'],['Feeds','ALU0-3 and BJU0-3, two units per queue'],['Early wakeup from','ALU0-3 and the 3 load pipes'],['In the code','intScheduler, a Scheduler with type IntScheduler']],src:[['BE','180'],['P','396-422'],['P','509-514']]},
- sFp:{name:'Floating-point scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units.',f:[['Issue queues','3 of 18 entries'],['Feeds','FEX0-4: 3 FMA units and 2 dividers'],['Early wakeup from','FEX0, FEX2, FEX4'],['In the code','fpScheduler (FpScheduler)']],src:[['BE','181'],['P','423-444'],['P','515-519']]},
- sVec:{name:'Vector scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units.',f:[['Issue queues','2 of 16 entries and 1 of 10'],['Feeds','VFEX0-4'],['In the code','vfScheduler (VfScheduler)']],src:[['BE','182'],['P','445-466']]},
- sMem:{name:'Memory scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: finishing units broadcast their result tags (wakeup), and each cycle every queue picks a ready micro-op, oldest first, for its units. Here the units are the load, store and vector load/store pipes.',f:[['Issue queues','9: 3 load, 2 store-address, 2 store-data (16 entries each), 2 vector load/store (14 each)'],['Feeds','LDU0-2, STA0-1, STD0-1, VLSU0-1'],['Early wakeup from','ALU0-3 and the 3 load pipes'],['In the code','memScheduler (MemScheduler)']],src:[['BE','183'],['P','467-505'],['SC','29-38']]},
+ sInt:{name:'Integer scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first.',f:[['Issue queues','4 of 24 entries, 2 enqueue ports each'],['Feeds','ALU0-3 and BJU0-3, two units per queue'],['Early wakeup from','ALU0-3 and the 3 load pipes'],['In the code','intScheduler, a Scheduler with type IntScheduler']],src:[['BE','180'],['P','396-422'],['P','509-514']]},
+ sFp:{name:'Floating-point scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first.',f:[['Issue queues','3 of 18 entries'],['Feeds','FEX0-4: 3 FMA units and 2 dividers'],['Early wakeup from','FEX0, FEX2, FEX4'],['In the code','fpScheduler (FpScheduler)']],src:[['BE','181'],['P','423-444'],['P','515-519']]},
+ sVec:{name:'Vector scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first.',f:[['Issue queues','2 of 16 entries and 1 of 10'],['Feeds','VFEX0-4'],['In the code','vfScheduler (VfScheduler)']],src:[['BE','182'],['P','445-466']]},
+ sMem:{name:'Memory scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first. Here the units are the load, store and vector load/store pipes.',f:[['Issue queues','9: 3 load, 2 store-address, 2 store-data (16 entries each), 2 vector load/store (14 each)'],['Feeds','LDU0-2, STA0-1, STD0-1, VLSU0-1'],['Early wakeup from','ALU0-3 and the 3 load pipes, into the load, store-address and store-data queues; the vector load/store queues get none'],['In the code','memScheduler (MemScheduler)']],src:[['BE','183'],['P','467-505'],['SC','29-38']]},
  cInt:{name:'Integer cluster',what:'Eight integer units fed by four issue queues. Each queue serves one ALU and one branch-type unit.',f:[['Units','4 ALUs (2 with multiplier), 3 branch units, 1 for divide, CSR and fence'],['Issue queues','4 of 24 entries'],['Registers','224 physical, plus a 16-entry register cache']],src:[['P','398-422'],['P','208']]},
  cFp:{name:'Floating-point cluster',what:'Scalar floating point for the F and D extensions.',f:[['Units','3 fused multiply-add, 2 divide'],['Issue queues','3 of 18 entries'],['Registers','192 physical']],src:[['P','425-444']]},
  cVec:{name:'Vector cluster',what:'The RISC-V vector extension (RVV) with 128-bit vector registers. Each micro-op works on 128 bits: 2 doubles, 4 singles or 16 bytes.',f:[['VLEN / ELEN','128 / 64 bits'],['Units','2 FMA with integer ALU, 2 FP ALU, 1 divide'],['Issue queues','2 of 16 and 1 of 10 entries'],['Registers','128 physical, 128-bit']],src:[['P','60-61'],['P','447-466']]},
@@ -1170,7 +1214,7 @@ const DET={
  lsq:{name:'Load and store queues',what:'Keep memory operations in program order. The load queue catches loads that ran too early; the store queue holds stores until they commit, then the store buffer drains them into the cache.',f:[['Load queue','72 entries'],['Ordering checks','RAR 72, RAW 32'],['Store queue','56 entries'],['Store buffer','16 entries']],src:[['P','167-174'],['P','224']]},
  dc:{name:'L1 data cache',what:'The first place loads look for data. A miss goes to the L2.',f:[['Size','64 KB, 4-way'],['Protection','ECC (SECDED) on tags and data'],['Misses in flight','16']],src:[['C','463'],['C','258-275']]},
  tlb:{name:'TLBs',what:'Translate virtual addresses to physical ones. A miss in a 48-entry L1 TLB goes to the shared L2 TLB, then to a page-table walk. Sv48 paging and the hypervisor\'s two-stage translation are supported.',f:[['L1 TLBs','48 entries each: instruction, load, store'],['Paging','Sv39 and Sv48, hypervisor (H) extension']],src:[['P','67'],['P','93'],['P','266-323']]},
- chi:{name:'CHI port to the rest of the chip',what:'The core\'s only way out of its tile. The L2 turns the TileLink requests of the L1 caches into AMBA CHI: reads, write-backs, snoops from the L3 and uncached device accesses all cross this one port. Double-click the block, or use the button below, to open the interactive CHI guide.',f:[['Protocol','AMBA 5 CHI, issue E.b by default'],['The L2 acts as','A fully coherent request node (RN-F)'],['Channels','TXREQ, TXRSP, TXDAT out; RXRSP, RXDAT, RXSNP in'],['Data','32 bytes a flit, 2 flits per 64-byte line'],['Other side','The shared L3 (OpenLLC), the home node; addresses below 0x8000_0000 go to a device bridge']],src:[['MK','62'],['L2T','148'],['TOP','523-534']]},
+ chi:{name:'CHI port to the rest of the chip',what:'The core\'s only way out of its tile. The L2 turns the TileLink requests of the L1 caches into AMBA CHI: reads, write-backs, snoops from the L3 and uncached device accesses all cross this one port. A single click opens the interactive CHI guide.',f:[['Protocol','AMBA 5 CHI, issue E.b by default'],['The L2 acts as','A fully coherent request node (RN-F)'],['Channels','TXREQ, TXRSP, TXDAT out; RXRSP, RXDAT, RXSNP in'],['Data','32 bytes a flit, 2 flits per 64-byte line'],['Other side','The shared L3 (OpenLLC), the home node; addresses below 0x8000_0000 go to a device bridge']],src:[['MK','62'],['L2T','148'],['TOP','523-534']]},
  l2:{name:'L2 cache',what:'Private to this core and inclusive of its L1 data cache. Misses go out over CHI to the shared L3.',f:[['Size','1 MB'],['Banks','4'],['Name in code','CoupledL2']],src:[['C','462'],['C','481-485']]}
 };
 const METER=[
@@ -1283,7 +1327,7 @@ function core(W,H){
  const fit=(t,bw)=>t.length*7.8+14<=bw;
  const pick=(b,bw)=>b.find(t=>fit(t,bw))??b[b.length-1];
  for(const k in BOX)delete BOX[k];
- const blk=(k,bx,by,bw,bh,rect,txt)=>{BOX[k]={x:bx,y:by,w:bw,h:bh};return `<g data-k="${k}" tabindex="0" role="button" aria-label="${DET[k].name}">`+R(bx,by,bw,bh,rect)+txt+'</g>'};
+ const blk=(k,bx,by,bw,bh,rect,txt)=>{BOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC[k];return `<g data-k="${k}" tabindex="0" role="button" aria-label="${DET[k].name}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d?descMark(bx,by,bw,bh,k==='chi'?'wt':''):'')+'</g>'};
  const pw=sm?92:110,cap=sm?'Kunminghu V2 core':'XiangShan Kunminghu V2 core (RISC-V)';
  let o=T(x,tY+20,cap,'class="b halo"')+R(W-m-pw,tY,pw,tH,'rx="15" fill="var(--blue)"')+T(W-m-pw/2,tY+20,'1 thread','class="c b wt"')+Ln(W-m-pw/2,tY+tH,W-m-pw/2,cY,'stroke="var(--blue)" stroke-width="3"');
  o+=R(x,cY,w,cH,'rx="14" fill="var(--redT)" stroke="var(--red)" stroke-width="4"');
@@ -1315,12 +1359,14 @@ function core(W,H){
    else{const tf=ex.reduce((a,c)=>a+c.f,0),aw=iw-2*g;let bx=ix;ex.forEach(c=>{const bw=aw*c.f/tf;o+=cl(c,bx,y,bw,h);bx+=bw+g})}
   }else{
    const tf=r.it.reduce((a,b)=>a+b[1],0),aw=iw-g*(r.it.length-1);let bx=ix;
-   r.it.forEach(([b,f,k])=>{const bw=aw*f/tf;o+=blk(k,bx,y,bw,h,r.k==='s'?solid:r.k==='q'?sched:plain,T(bx+bw/2,y+h/2+5,pick(b,bw),`class="c ${r.k==='s'?'wt':r.k==='q'?'b':''}"`));bx+=bw+g});
+   /* scheduler row: one label tier for all four blocks, the longest that fits the narrowest */
+   const ti=r.k==='q'?Math.max(...r.it.map(([b,f,k])=>{const i=b.findIndex(t=>fit(t,aw*f/tf-(DESC[k]?14:0)));return i<0?b.length-1:i})):-1;
+   r.it.forEach(([b,f,k])=>{const bw=aw*f/tf,dk=DESC[k]?14:0;o+=blk(k,bx,y,bw,h,r.k==='s'?solid:r.k==='q'?sched:plain,T(bx+(bw-dk)/2,y+h/2+5,ti>=0?b[Math.min(ti,b.length-1)]:pick(b,bw-dk),`class="c ${r.k==='s'?'wt':r.k==='q'?'b':''}"`));bx+=bw+g});
   }
   y+=h+g});
  {const b=BOX.l2,qY=cY+cH+12,qH=30,qw=w-24,qx=W/2-qw/2;
   o+=Ln(W/2,b.y+b.h,W/2,qY,'stroke="var(--blue)" stroke-width="3"');
-  o+=blk('chi',qx,qY,qw,qH,'rx="15" fill="var(--blue)"',T(W/2,qY+20,pick(['CHI port → shared L3 cache, 16 MB · double-click for the CHI guide','CHI port → shared L3 · double-click for the CHI guide','CHI port → shared L3 cache, 16 MB','CHI port → L3','CHI'],qw),'class="c b wt"'))}
+  o+=blk('chi',qx,qY,qw,qH,'rx="15" fill="var(--blue)"',T(W/2,qY+20,pick(['CHI port → shared L3 cache, 16 MB','CHI port → shared L3','CHI port → L3','CHI'],qw),'class="c b wt"'))}
  if(TR.extOn){const lit=new Set(COMMON);for(const e of EXT)if(TR.ext.has(e.k))for(const k of e.ks)lit.add(k);
   const inDim=k=>Object.entries(CLU).some(([c,ks])=>ks.includes(k)&&!lit.has(c));
   for(const k in BOX){if(lit.has(k)||inDim(k))continue;const b=BOX[k];o+=R(b.x-1,b.y-1,b.w+2,b.h+2,'rx="6" class="dim"')}}
@@ -1334,7 +1380,10 @@ function core(W,H){
  return o;
 }
 const DRAW={cluster,cpu,core};
-const draw=()=>{svg.parentNode.classList.toggle('clu',S.lvl==='cluster'&&S.nodes>4);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;svg.innerHTML=DRAW[S.lvl](W,H)};
+const draw=()=>{svg.parentNode.classList.toggle('clu',S.lvl==='cluster'&&S.nodes>4);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const fe=document.activeElement,fg=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c]'),fsel=fg&&(fg.dataset.k!=null?`[data-k="${fg.dataset.k}"]`:`[data-c="${fg.dataset.c}"]`);
+ svg.innerHTML=DRAW[S.lvl](W,H);
+ if(fsel){const f=svg.querySelector(fsel);f&&f.focus({preventScroll:true})}};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const INFO={
  cluster:{c:'var(--blue)',h:'Cluster',p:'Many separate computers (nodes) joined by a network. Each green box is one node: a server with its own CPU chips, RAM and network card (NIC). Software such as Slurm, Kubernetes or Spark spreads work across the nodes so they act as one system.',
@@ -1344,12 +1393,12 @@ const NODEINFO={c:'var(--green)',h:'Node (server)',p:'One computer: a motherboar
   f:()=>S.cpus>1?[['CPU sockets',S.cpus],['Cores in this node',fmt(S.cpus*S.cores)],['Memory','Shared by all its CPUs, each closer to its own RAM (NUMA)'],['CPUs talk via','A socket link, about 140 ns'],['Operating system','One, running across all its CPUs']]
    :[['CPU sockets','1'],['Cores in this node',fmt(S.cores)],['Memory','All of it attached to the one CPU'],['Operating system','One']]};
 Object.assign(INFO,{
- cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: double-click the dark CHI bar for the CHI guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
+ cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: click the dark CHI bar to open the CHI guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
   f:()=>[['Core tiles',S.cores+' (a build setting)'],['Hardware threads',S.cores+' (one per core, no SMT)'],['Private to each tile','Core, 64 KB L1I, 64 KB L1D, 1 MB L2'],['Shared by all cores','16 MB L3 (OpenLLC), 4 banks, 16-way'],['Cores talk via','The shared L3 and its directory'],['L3 holds','Exclusive with 1 core, non-inclusive with more'],['Off the chip','DRAM, through a 256-bit AXI4 memory port']],
   hint:'Click any block for its details, or follow a memory request or an interrupt from the bar above the drawing. Click a core to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
  core:{c:'var(--red)',h:'Core: XiangShan Kunminghu V2',p:'An open-source, out-of-order RISC-V core (RV64 with vector and hypervisor extensions). Like any core, it fetches, predicts, decodes and executes instructions by itself, with its own registers and private caches.',
   f:()=>[['Width','6-wide decode and rename, 8-wide commit'],['In flight','160-entry reorder buffer'],['Execution units','8 integer, 5 floating point, 5 vector'],['Memory pipes','3 load, 2 store-address, 2 store-data, 2 vector'],['Private caches','64 KB L1I, 64 KB L1D, 1 MB L2'],['Threads','1 (no SMT)']],
-  hint:'Click any block for its details, or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip: double-click it to open the CHI guide. The amber row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
+  hint:'Click any block for its details, or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip: a single click on it opens the CHI guide. The amber row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready: a single click on one opens the Schedulers guide at that scheduler. The SMT switch below does not apply to this core.'}
 });
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const srcHtml=d=>'Source: '+d.src.map(([f,l])=>{const [path,nm,base]=FILES[f],q=l.split('-');return `<a href="${base||SRC}${path}#L${q[0]}${q[1]?'-L'+q[1]:''}">${nm}, line${q[1]?'s':''} ${l}</a>`}).join('; ');
@@ -1370,7 +1419,7 @@ function renderPanel(){
   panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>${r.l}: ${r.t} per cycle</span><p style="margin-top:10px">${r.n}</p><p class="src">${srcHtml(r)}</p><p class="about">About this block: ${d.name}</p>${detHtml(d)}<div class="hint">Highlighted in blue on the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
   panel.querySelector('#tback').onclick=()=>{TR.meter=null;refresh()};return}
  if(S.lvl==='core'&&TR.sel){const d=DET[TR.sel];
-  panel.innerHTML=`<span class="tag" style="--c:var(--red)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or follow an instruction above the drawing.<div class="nav">${TR.sel==='chi'?'<a class="btn" href="'+CHIG+'">Open the CHI guide</a>':''}<button class="btn" id="tback">Back to the core</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--red)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or follow an instruction above the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
   panel.querySelector('#tback').onclick=()=>{TR.sel=null;refresh()};return}
  const I=INFO[S.lvl];
  panel.innerHTML=`<span class="tag" style="--c:${I.c}"><b></b>${I.h}</span><p style="margin-top:10px">${I.p}</p><dl>${I.f().map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><div class="hint">${I.hint}<div class="nav"><button class="btn" id="out" ${i===0?'disabled':''}>Zoom out</button><button class="btn" id="in" ${i===LV.length-1?'disabled':''}>Zoom in</button></div></div>`;
@@ -1813,7 +1862,7 @@ function cpu(W,H){
  const m=16,x=m,w=W-2*m,n=S.cores,ix=x+12,iw=w-24,g=8,sm=W<640;
  const fit=(t,bw)=>t.length*7.8+14<=bw,pick=(b,bw)=>b.find(t=>fit(t,bw))??b[b.length-1];
  for(const k in CBOX)delete CBOX[k];
- const blk=(k,bx,by,bw,bh,rect,txt,lab)=>{CBOX[k]={x:bx,y:by,w:bw,h:bh};return `<g data-c="${k}" tabindex="0" role="button" aria-label="${lab}">`+R(bx,by,bw,bh,rect)+txt+'</g>'};
+ const blk=(k,bx,by,bw,bh,rect,txt,lab)=>{CBOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC['c:'+k];return `<g data-c="${k}" tabindex="0" role="button" aria-label="${lab}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d?descMark(bx,by,bw,bh,'inv'):'')+'</g>'};
  const offH=42,offY=H-m-offH,chipB=offY-26;
  let o=R(x,m,w,chipB-m,'rx="14" fill="var(--amberT)" stroke="var(--amber)" stroke-width="4"')+T(x+16,m+28,pick(['Kunminghu V2 chip: '+n+' core tiles, 1 thread each','Kunminghu V2 chip: '+n+' core tiles','KMH V2 chip, '+n+' cores'],w-20),'class="b"');
  const rH=36,rBY=chipB-12-rH,rAY=rBY-g-rH,l3H=94,l3Y=rAY-g-l3H,xbH=26,xbY=l3Y-g-xbH,gt=m+42,gh=xbY-10-gt;
@@ -1977,21 +2026,17 @@ document.getElementById('ctp').addEventListener('click',()=>{
  CT.timer=setInterval(()=>{if(CT.i>=CTS[CT.sc].s.length-1){ctStop();refresh();return}CT.i++;refresh()},1700);refresh()});
 document.addEventListener('keydown',e=>{if(S.lvl!=='cpu'||!CT.sc||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();ctStop();ctStep(1)}else if(e.key==='ArrowLeft'){e.preventDefault();ctStop();ctStep(-1)}});
 function cpSelect(k,kb){ctStop();CT.sc=null;CP.sel=k;refresh();if(kb){const el=svg.querySelector(`[data-c="${k}"]`);if(el)el.focus()}}
-/* a double click on a CHI block opens the CHI guide. A first click selects the block only after a short wait,
-   because selecting can redraw the drawing or scroll the page under the pointer before the second click lands */
-const CHIC={t:null};
-svg.addEventListener('click',e=>{
- const t=e.target.closest('[data-k="chi"],[data-c="xbar"]');
- if(CHIC.t){clearTimeout(CHIC.t);CHIC.t=null;if(t){e.stopImmediatePropagation();location.href=CHIG;return}}
- if(!t)return;
- e.stopImmediatePropagation();const k=t.dataset.k,c=t.dataset.c;
- CHIC.t=setTimeout(()=>{CHIC.t=null;if(k)selectBlock(k);else cpSelect(c)},300)},true);
+/* a single click (or Enter/Space) on the CHI port, the CHI crossbar or a scheduler descends into its own guide.
+   These capture listeners run before the ones that select a block */
+const descOf=e=>{const t=e.target.closest('[data-k],[data-c]');return t&&DESC[t.dataset.k||'c:'+t.dataset.c]};
+svg.addEventListener('click',e=>{const d=descOf(e);if(d){e.preventDefault();e.stopImmediatePropagation();location.href=d[0]}},true);
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const d=descOf(e);if(d){e.preventDefault();e.stopImmediatePropagation();location.href=d[0]}},true);
 svg.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){e.stopImmediatePropagation();cpSelect(c.dataset.c)}},true);
 svg.addEventListener('keydown',e=>{const c=e.target.closest('[data-c]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();cpSelect(c.dataset.c,true)}},true);
 function cpuPanel(){
  if(CT.sc){panel.innerHTML=ctPanel();panel.querySelector('#ctstop').onclick=ctEnd;return true}
  if(CP.sel){const d=cdet(CP.sel);
-  panel.innerHTML=`<span class="tag" style="--c:var(--amber)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or a core to zoom into it. You can also follow a request above the drawing.<div class="nav">${CP.sel==='xbar'?'<a class="btn" href="'+CHIG+'">Open the CHI guide</a>':''}<button class="btn" id="cpback">Back to the chip</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--amber)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or a core to zoom into it. You can also follow a request above the drawing.<div class="nav"><button class="btn" id="cpback">Back to the chip</button></div></div>`;
   panel.querySelector('#cpback').onclick=()=>{CP.sel=null;refresh()};return true}
  return false;
 }
@@ -2533,6 +2578,71 @@ function kiqRender(){
  kq('kiqv').innerHTML=KIQ.o==='ooo'?`Issue order: ${order.join(', ')}. While instructions 2, 3 and 10 wait for the load, the independent work behind them (4 to 9) goes first. Each cycle the queue still prefers the oldest ready entry, so nothing waits forever.`:`Instruction 2 needs the load, so everything behind it waits too, even the 6 instructions that don't need it. This is how an in-order core behaves.`;
 }
 kOn('kiqo','o',v=>{KIQ.o=v;kiqRender()});
+/* Wakeup: back-to-back issue. The producer is picked in cycle 1; its wakeup leaves the wakeup queue after the unit's latency plus one register */
+const KSW={p:'alu',e:'comp',i:0};
+const KSWP={alu:{n:'add',u:'the ALU',l:0,code:'add  a0, s0, s1   # producer (ALU)'},mul:{n:'mul',u:'the multiplier',l:2,code:'mul  a0, s0, s1   # producer (ALU0/1)'}};
+function kswSteps(){
+ const P=KSWP[KSW.p],L=P.l,wk=L+2,dep=KSW.e==='comp'?wk:wk+1,st=[];
+ st.push(`Cycle 1: the issue queue picks the ${P.n}. ${L?`Its wakeup goes into the wakeup queue, in the pipe for latency ${L}.`:`Its latency is 0, so its wakeup only passes the wakeup queue’s last register.`} The dependent add is still waiting for a0.`);
+ for(let c=2;c<wk;c++)st.push(`Cycle ${c}: the wakeup is still in the wakeup queue, while ${P.u} works on the result. The dependent waits.`);
+ st.push(KSW.e==='comp'?`Cycle ${wk}: the wakeup reaches the queues and matches a0. The dependent sits in a complex entry, so it can be picked in this same cycle. It will take a0 from the forward path as the result comes out.`:`Cycle ${wk}: the wakeup reaches the queues and matches a0. The dependent sits in a simple entry, which only reads its stored ready bits, so this cycle it just sets its ready bit.`);
+ if(KSW.e==='simp')st.push(`Cycle ${dep}: the stored bit now says ready, and the queue picks the dependent, one cycle later than a complex entry could.`);
+ return {st,wk,dep,L};
+}
+function kswRender(){
+ kPress('#kswp [data-p]','p',KSW.p);kPress('#kswe [data-e]','e',KSW.e);
+ const {st,wk,dep,L}=kswSteps(),n=st.length,C=5;KSW.i=Math.min(KSW.i,n-1);const cur=KSW.i+1;
+ kq('kswc').textContent=KSWP[KSW.p].code+'\nadd  a1, a0, 1    # needs a0';
+ let h='<thead><tr><th scope="col">Cycle</th>';for(let c=1;c<=C;c++)h+=`<th scope="col"${c===cur?' class="cur"':''}>${c}</th>`;h+='</tr></thead><tbody>';
+ const cell=(c,cl,t)=>`<td class="${c<=cur?cl:''}${c===cur?' cur':''}"${c<=cur&&cl?` title="${t}"`:''}></td>`;
+ const row=(name,f)=>{h+=`<tr><th scope="row">${name}</th>`;for(let c=1;c<=C;c++){const [cl,t]=f(c);h+=cell(c,cl,t)}h+='</tr>'};
+ row(KSWP[KSW.p].n+' (producer)',c=>c===1?['is','Picked']:['','']);
+ row('Its wakeup',c=>c<wk?['wq','In the wakeup queue']:c===wk?['wk','Reaches the queues']:['','']);
+ row('add (dependent)',c=>c===dep?['is','Picked']:c<dep?['wt','Waiting']:['','']);
+ kq('kswt').innerHTML=h+'</tbody>';
+ kq('kswb').disabled=KSW.i===0;kq('kswn').disabled=KSW.i===n-1;kq('kswx').textContent=`Step ${cur} of ${n}`;
+ const gap=dep-1;
+ kq('kswh').textContent=st[KSW.i];
+ kq('kswv').textContent=KSW.i<n-1?'Press Next to step one cycle.':gap===1?'Back to back: the dependent issues the cycle right after the add. A 0-latency ALU wakeup with a complex entry is what makes that possible.':`The dependent issues ${gap} cycles after the ${KSWP[KSW.p].n}: ${L?`${L} cycles of latency in the wakeup queue, plus one register`:'one register in the wakeup queue'}${KSW.e==='simp'?', plus one more because a simple entry only acts on its stored ready bits':''}.`;
+}
+kOn('kswp','p',v=>{KSW.p=v;KSW.i=0;kswRender()});
+kOn('kswe','e',v=>{KSW.e=v;KSW.i=0;kswRender()});
+kq('kswb').addEventListener('click',()=>{KSW.i=Math.max(0,KSW.i-1);kswRender()});
+kq('kswn').addEventListener('click',()=>{KSW.i++;kswRender()});
+/* Four schedulers, one dispatch: which queues can take each kind of instruction */
+const KSCS={int:{n:'Integer',q:[['IQ0',24,6,16,['ALU0','BJU0']],['IQ1',24,6,16,['ALU1','BJU1']],['IQ2',24,6,16,['ALU2','BJU2']],['IQ3',24,6,16,['ALU3','BJU3']]]},
+ fp:{n:'Floating-point',q:[['IQ0',18,2,14,['FEX0','FEX1']],['IQ1',18,2,14,['FEX2','FEX3']],['IQ2',18,2,14,['FEX4']]]},
+ vec:{n:'Vector',q:[['IQ0',16,2,12,['VFEX0','VFEX1']],['IQ1',16,2,12,['VFEX2','VFEX3']],['IQ2',10,2,6,['VFEX4']]]},
+ mem:{n:'Memory',q:[['STA0',16,2,12,['STA0']],['STA1',16,2,12,['STA1']],['LDU0',16,2,12,['LDU0']],['LDU1',16,2,12,['LDU1']],['LDU2',16,2,12,['LDU2']],['VLSU0',14,0,12,['VLSU0']],['VLSU1',14,0,12,['VLSU1']],['STD0',16,2,12,['STD0']],['STD1',16,2,12,['STD1']]]}};
+const KSCK=[
+ {k:'add',l:'add',s:'int',u:['ALU0','ALU1','ALU2','ALU3'],t:'Every integer queue has one ALU.'},
+ {k:'mul',l:'mul',s:'int',u:['ALU0','ALU1'],t:'Only ALU0 and ALU1 have a multiplier and the bit-manipulation unit; ALU2 and ALU3 are plain ALUs.'},
+ {k:'br',l:'beq, jal',s:'int',u:['BJU0','BJU1','BJU2'],t:'BJU0, BJU1 and BJU2 run branches and jumps. BJU3 does not, despite its name.'},
+ {k:'div',l:'div, csrrw, fence',s:'int',u:['BJU3'],t:'BJU3 holds the CSR, fence and divide units, so all of these wait in integer IQ3.'},
+ {k:'vset',l:'vsetvli',s:'int',u:['BJU2'],t:'BJU2 also sets the vector configuration, and moves values from integer to FP or vector registers. It can write the int, FP, vector, v0 and vl register files.'},
+ {k:'fadd',l:'fadd, fmadd',s:'fp',u:['FEX0','FEX2','FEX4'],t:'FEX0, FEX2 and FEX4 each do FP add, compare and fused multiply-add.'},
+ {k:'fdiv',l:'fdiv, fsqrt',s:'fp',u:['FEX1','FEX3'],t:'FEX1 and FEX3 are the FP divide and square-root units.'},
+ {k:'fcvt',l:'fcvt',s:'fp',u:['FEX0'],t:'Only FEX0 converts between formats. It also moves FP values to vector registers and can write the int and vector register files.'},
+ {k:'vadd',l:'vadd.vv, vfmacc.vv',s:'vec',u:['VFEX0','VFEX2'],t:'VFEX0 and VFEX2 both do vector integer ALU work and vector FP multiply-add.'},
+ {k:'vfadd',l:'vfadd.vv',s:'vec',u:['VFEX1','VFEX3'],t:'VFEX1 and VFEX3 are the vector FP ALUs.'},
+ {k:'vdiv',l:'vdiv.vv',s:'vec',u:['VFEX4'],t:'VFEX4, in the smaller 10-entry queue, is the only vector divider, for both FP and integer.'},
+ {k:'ld',l:'ld',s:'mem',u:['LDU0','LDU1','LDU2'],t:'Each load queue feeds one load pipe.'},
+ {k:'sd',l:'sd',s:'mem',u:['STA0','STA1'],cp:['STD0','STD1'],t:'A store is split in two. Dispatch sends it to a store-address queue, and the scheduler copies it into the matching store-data queue, where the data register becomes its only source.'},
+ {k:'vle',l:'vle32.v',s:'mem',u:['VLSU0','VLSU1'],t:'Both vector load/store queues take ordinary vector loads and stores. These queues have no simple entries.'},
+ {k:'vlseg',l:'vlseg2e32.v',s:'mem',u:['VLSU0'],t:'Only VLSU0 handles segment loads and stores.'}];
+const KSCU={int:'int',fp:'fp',vec:'vec',mem:'mem'},KSCX={k:'add'};
+kq('ksck').innerHTML=KSCK.map(x=>`<button class="chip" data-q="${x.k}" aria-pressed="false"><code>${x.l}</code></button>`).join('');
+function kscRender(){
+ kPress('#ksck [data-q]','q',KSCX.k);
+ const x=KSCK.find(y=>y.k===KSCX.k),S2=KSCS[x.s],has=(q,l)=>q[4].some(u=>l&&l.includes(u));
+ kq('kscg').innerHTML=Object.entries(KSCS).map(([sk,sc])=>`<div class="kscs"><h4>${sc.n} scheduler</h4><div class="kscq">${sc.q.map(q=>{const on=sk===x.s&&has(q,x.u),cp=sk===x.s&&has(q,x.cp);return `<div class="${on?'on':cp?'cp':''}"><b>${sk==='mem'?q[0]:q[0]+' · '+q[4].join(' ')}</b>${q[1]} entries${on?'<span class="vh"> (can take it)</span>':cp?'<span class="vh"> (gets a copy)</span>':''}</div>`}).join('')}</div></div>`).join('');
+ const qs=S2.q.filter(q=>has(q,x.u)),cps=S2.q.filter(q=>has(q,x.cp)),n=qs.length;
+ kq('ksch').textContent=`${x.l}: the ${S2.n.toLowerCase()} scheduler, ${n} queue${n>1?'s':''}`;
+ kq('kscv').textContent=x.t+' '+(n>1?`With ${n} queues to choose from, dispatch hands the ${x.l.split(',')[0]} instructions of one cycle to the least full queue first, then the next, wrapping around. Each queue takes at most 2 a cycle, so up to ${Math.min(6,2*n)} can enter together.`:`Only one queue can take it, so at most 2 enter in a cycle; a third waits, and so does everything behind it.`)+(x.s==='mem'?' Loads and stores also need room in the load or store queue.':'');
+ kq('kscd').innerHTML=[...qs,...cps].map(q=>`<li><b>${S2.n} ${q[0]}</b>: ${q[1]} entries (2 enqueue, ${q[2]} simple, ${q[3]} complex), issuing to ${q[4].join(' and ')}${cps.includes(q)?'; gets a copy of each store':''}</li>`).join('');
+ kq('kscl').innerHTML=`<a class="btn" href="${SCHG}?s=${KSCU[x.s]}">Open the ${S2.n.toLowerCase()} scheduler in the Schedulers guide ›</a>`;
+}
+kOn('ksck','q',v=>{KSCX.k=v;kscRender()});
 
 /* ----- When a load misses ----- */
 const KLM={p:'l1'};
@@ -2609,9 +2719,9 @@ for(const [id,k] of [['ktdb','b'],['ktdi','i'],['ktd2','l2'],['ktdm','m'],['ktdo
 kOn('ktdp','p',v=>{Object.assign(KTD,KTDP[v][1]);ktdRender()});
 
 /* visibility with the Core level */
-const KSEC=['kfe','kbp','kfu','kvu','kmv','kiq','klm','ktl','kex','ktd'];
+const KSEC=['kfe','kbp','kfu','kvu','kmv','kiq','ksw','ksc','klm','ktl','kex','ktd'];
 function kVis(){const on=S.lvl==='core';for(const id of KSEC)kq(id).hidden=!on}
-kfeRender();kbpRender();kfuRender();kvuRender();kmvRender();kiqRender();klmRender();ktlRender();kexRender();ktdRender();
+kfeRender();kbpRender();kfuRender();kvuRender();kmvRender();kiqRender();kswRender();kscRender();klmRender();ktlRender();kexRender();ktdRender();
 
 renderCalc();go(S.lvl);
 /* Sections sidebar: collapsible on wide screens, a drawer on narrow ones */
@@ -2619,12 +2729,12 @@ const SIDE=[
  {g:'Zoom level',lv:1},
  {g:'The diagram',it:[['explore','Diagram and details']]},
  {g:'Inside the Kunminghu V2 chip',lvl:'cpu',it:[['ctr','Follow a memory request'],['ctr-int','Delivering an interrupt'],['cx','Where copies live'],['cc','Two cores, one cache line'],['cbk','Which L3 bank?'],['csh','Sharing the L3'],['cfs','False sharing'],['cam','Address map'],['cbw','How much bandwidth?'],['cgr','What grows with more cores'],['cpf','Prefetching'],['cat','Where atomics run'],['cmo','Memory ordering'],['clt','Typical latencies'],['cly','Compare chip layouts']]},
- {g:'Inside the Kunminghu V2 core',lvl:'core',it:[['trace','Follow an instruction'],['meter','Width meter'],['uj','Unit traffic jam'],['dp','Waiting on a result'],['bm','Wrong branch guess'],['rn','Register renaming'],['sf','A load reading a store'],['rf','Fill the reorder buffer'],['cl','Cache ladder'],['kfe','Compressed instructions'],['kbp','Train the branch predictor'],['kfu','Instruction fusion'],['kvu','Vector micro-ops'],['kmv','Moves for free'],['kiq','Issue queues'],['klm','When a load misses'],['ktl','Virtual to physical'],['kex','Precise exceptions'],['ktd','Where the cycles go']]},
- {g:'Related guide',ln:[['l2-chi-l3-guide/index.html','From L2 to L3 over CHI']]},
+ {g:'Inside the Kunminghu V2 core',lvl:'core',it:[['trace','Follow an instruction'],['meter','Width meter'],['uj','Unit traffic jam'],['dp','Waiting on a result'],['bm','Wrong branch guess'],['rn','Register renaming'],['sf','A load reading a store'],['rf','Fill the reorder buffer'],['cl','Cache ladder'],['kfe','Compressed instructions'],['kbp','Train the branch predictor'],['kfu','Instruction fusion'],['kvu','Vector micro-ops'],['kmv','Moves for free'],['kiq','Issue queues'],['ksw','Wakeup: back-to-back issue'],['ksc','Four schedulers, one dispatch'],['klm','When a load misses'],['ktl','Virtual to physical'],['kex','Precise exceptions'],['ktd','Where the cycles go']]},
+ {g:'Related guides',ln:[['l2-chi-l3-guide/index.html','From L2 to L3 over CHI'],['scheduler-guide/index.html','Inside the schedulers','RELS']]},
  {g:'Build and compare',it:[['build','Build a machine'],['distance','The real difference is distance'],['sbs','Side by side'],['ccl','"Cluster" can also mean a group of cores']]}];
 const sideEl=document.getElementById('side'),sideL=document.getElementById('sideL'),sideT=document.getElementById('sideT'),sideF=document.getElementById('sideF'),sideB=document.getElementById('sideB'),sideMQ=matchMedia('(max-width:1099px)');
 const LVN={cluster:['Cluster','var(--blue)'],cpu:['CPU','var(--amber)'],core:['Core','var(--red)']};
-sideL.innerHTML=SIDE.map((g,gi)=>g.ln?`<div class="sideg" data-gi="${gi}">${g.g}</div>`+g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}" data-rel="1">${t}</a>`).join(''):g.lv?`<div class="sideg" data-gi="${gi}">${g.g}</div><div class="sidelv" data-gi="${gi}">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
+sideL.innerHTML=SIDE.map((g,gi)=>g.ln?`<div class="sideg" data-gi="${gi}">${g.g}</div>`+g.ln.map(([h,t,r])=>`<a href="${h}" data-gi="${gi}" data-rel="${r||'REL'}">${t}</a>`).join(''):g.lv?`<div class="sideg" data-gi="${gi}">${g.g}</div><div class="sidelv" data-gi="${gi}">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
  :`<div class="sideg" data-gi="${gi}">${g.g}${g.lvl?`<small data-cn="${g.lvl}"></small>`:''}</div>`+g.it.map(([id,t])=>`<a href="#${id}" data-s="${id}" data-gi="${gi}"${g.lvl?` data-lvl="${g.lvl}"`:''}>${t}</a>`).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
 const sideLinks=[...sideL.querySelectorAll('a[data-s]')];
 let sideCol=false;try{sideCol=localStorage.getItem('ccc-side')==='1'}catch(e){}
@@ -2660,14 +2770,15 @@ sideL.addEventListener('click',e=>{
 });
 /* filter the list: by the search box, and by the block selected on the diagram */
 const sideQ=document.getElementById('sideQ'),sideN=document.getElementById('sideN'),sideX=document.getElementById('sideX');
-const T_ALU=['trace','uj','dp','kiq','kmv'],T_FP=['trace','uj','dp','kiq'],T_VEC=['trace','uj','kvu','kiq'],C_L3=['cbk','csh','cx','cc','cpf','cbw','cgr','clt','cat'],C_IRQ=['ctr-int','cam','cgr'];
+const T_ALU=['trace','uj','dp','kiq','ksw','ksc','kmv'],T_FP=['trace','uj','dp','kiq','ksw','ksc'],T_VEC=['trace','uj','kvu','kiq','ksc'],C_L3=['cbk','csh','cx','cc','cpf','cbw','cgr','clt','cat'],C_IRQ=['ctr-int','cam','cgr'];
+/* blocks that open another guide on click (sInt, sFp, sVec, sMem, chi, xbar) have no entry here */
 const SREL={
  bp:['trace','meter','bm','kbp','ktd'],ftq:['trace','meter','bm','kbp','kfe'],ic:['trace','meter','kfe','cl','ktl'],ibuf:['trace','kfe','kfu','meter'],
  dec:['trace','meter','kfu','kvu','kfe'],ren:['trace','meter','rn','kmv','kfu'],rob:['trace','meter','rf','kex','ktd','bm'],
  cInt:T_ALU,cFp:T_FP,cVec:T_VEC,ALU:T_ALU,BJU:[...T_ALU,'bm','kbp'],FEX:T_FP,VFEX:T_VEC,
- ld:['trace','sf','klm','cl','uj'],st:['trace','sf','uj','cmo'],vls:['trace','kvu','uj'],lsq:['sf','klm','rf','cmo'],
- dc:['cl','klm','sf','ktl','cat'],sInt:['trace','kiq','dp','uj','meter'],sFp:['trace','kiq','dp','uj'],sVec:['trace','kiq','kvu','uj'],sMem:['trace','kiq','klm','sf','uj'],tlb:['ktl','klm'],l2:['cl','klm','cx','cc','cat','REL'],chi:['ctr','cx','cc','cbk','REL'],
- 'c:l2':['cx','cc','cfs','cpf','ctr','cbw','cat','REL'],'c:xbar':['ctr','cbk','cam','cly','REL'],'c:l3':[...C_L3,'REL'],'c:b':C_L3,
+ ld:['trace','sf','klm','ksw','ksc','cl','uj'],st:['trace','sf','ksc','uj','cmo'],vls:['trace','kvu','ksc','uj'],lsq:['sf','klm','rf','cmo'],
+ dc:['cl','klm','sf','ktl','cat'],tlb:['ktl','klm'],l2:['cl','klm','cx','cc','cat','REL'],
+ 'c:l2':['cx','cc','cfs','cpf','ctr','cbw','cat','REL'],'c:l3':[...C_L3,'REL'],'c:b':C_L3,
  'c:dir':['cc','cfs','cgr','cx'],'c:ncb':['cbw','ctr','clt'],'c:mem':['cbw','ctr','clt'],'c:dram':['cbw','clt','cam'],
  'c:mmio':['cam','ctr'],'c:dev':['cam','ctr'],'c:tmr':C_IRQ,'c:plic':C_IRQ,'c:aplic':C_IRQ,'c:imsic':C_IRQ,'c:dbg':['cam']};
 function sideBlock(){
@@ -2684,7 +2795,7 @@ function sideFilt(){
  sideL.querySelectorAll('a[data-gi]').forEach(a=>{const g=SIDE[a.dataset.gi];
   let ok=!q||a.textContent.toLowerCase().includes(q)||g.g.toLowerCase().includes(q);
   if(ok&&rel&&g.it&&g.it.length>1)ok=rel.has(a.dataset.s);
-  if(ok&&rel&&a.dataset.rel)ok=rel.has('REL');
+  if(ok&&rel&&a.dataset.rel)ok=rel.has(a.dataset.rel);
   a.hidden=!ok;if(ok){shown.add(a.dataset.gi);any++}});
  sideL.querySelectorAll('.sideg[data-gi],.sidelv').forEach(el=>{const g=SIDE[el.dataset.gi];el.hidden=g.lv?!!q:!shown.has(el.dataset.gi)});
  sideX.hidden=!!any;

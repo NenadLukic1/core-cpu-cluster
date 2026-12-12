@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedulers guide · Kunminghu-v2 Interactive Guide</title>
+<meta name="claude:search" content="An interactive guide to the four schedulers of the XiangShan Kunminghu V2 core: integer, floating point, vector and memory. Ride a metro line from the whole backend into each scheduler and inside one issue queue, then step through wakeup and select cycle by cycle, a load cancel and re-issue, how dispatch picks a queue, and how a store splits into address and data queues. A clickable block diagram with a fact panel and source links.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE everyday learning, clear technical explainer, same family as the Kunminghu-v2 Interactive Guide
+   IDEA a metro line: Overview → four schedulers → inside one issue queue are stations you ride to zoom in
+   PICTURE one large live block drawing of the selected level; cycle charts and state cards for the steppers
+   COLOUR white / night ink; red overview, amber integer, blue floating point, green vector, violet memory
+   TYPE Figtree 800 + Figtree
+   LAYOUT section sidebar left; station line on top, drawing left with a fact panel right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--violet:light-dark(#7b3fe4,#a98bff);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513);--violetT:light-dark(#efe7fd,#241a3d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
+h3{font-weight:800;font-size:17px;margin:0 0 6px;line-height:1.25}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute);max-width:66ch}
+code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.metro{position:relative;display:flex;justify-content:space-between;margin:28px 0 18px;padding:0 4px}
+.metro::before{content:"";position:absolute;left:22px;right:22px;top:21px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--red),var(--amber),var(--blue),var(--green),var(--violet),var(--mute))}
+.st{position:relative;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:44px;font-weight:600;text-align:center;line-height:1.2}
+.st i{display:block;width:50px;height:50px;border-radius:50%;background:var(--bg);border:7px solid var(--c);transition:transform .2s}
+.st[aria-pressed=true] i{background:var(--c);transform:scale(1.12)}
+.st[aria-pressed=true]{font-weight:800}
+.st:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:8px}
+.st small{font-weight:400;color:var(--mute);font-size:13px}
+.zoom{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:relative;min-height:460px;border:1px solid var(--line);border-radius:14px;background:var(--tint);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
+svg .b{font-weight:800}
+svg .c{text-anchor:middle}
+svg .m{fill:var(--mute);font-size:13px}
+svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
+svg [data-nd]{cursor:pointer}
+svg [data-nd]:hover>rect:first-child,svg [data-nd]:focus-visible>rect:first-child{stroke-width:4}
+svg [data-nd]:focus{outline:none}
+svg [data-nd]:focus-visible>rect:first-child{stroke:var(--ink)}
+.panel{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card);display:flex;flex-direction:column}
+.panel .tag{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:20px;margin-bottom:6px;line-height:1.2}
+.panel .tag b{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none}
+dl{margin:8px 0 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;border-top:1px solid var(--line);padding-top:12px}
+dt{color:var(--mute)}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.hint{margin-top:auto;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.nav{display:flex;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
+button.btn,a.btn,.chip{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+button.btn:hover,a.btn:hover{border-color:var(--ink)}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button.btn:focus-visible,a.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.btn:disabled{opacity:.4;cursor:default}
+.ins{display:flex;flex-wrap:wrap;gap:8px}
+.tl{font-weight:800}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.crow>.tl{min-width:8em}
+.tctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 14px}
+.tctl span{font-weight:600}
+.rf{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
+.stitle{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.stitle h2{font-size:clamp(22px,2.6vw,26px);margin:0 0 2px}
+.stitle p{margin:0;color:var(--mute);font-size:15px;max-width:80ch}
+.dyn{font-weight:700;font-size:18px;line-height:1.35;margin:0 0 10px;max-width:none}
+.note{font-size:13px;color:var(--mute);margin-top:12px;max-width:none}
+.note a,.src a,.lead a,.srcs a,.stp a{color:var(--blue)}
+.srcs{font-size:13px;color:var(--mute);margin:4px 0 10px;max-width:none}
+.srcs a{overflow-wrap:anywhere}
+.rfg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:12px}
+.stp{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--tint)}
+.stp p{max-width:none}
+.slr{display:grid;gap:2px;margin-top:6px}
+.slr label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
+.slr output{font-weight:800}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px;font-weight:600}
+.sel select{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.sel select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* cycle chart */
+.cyc{display:grid;grid-template-columns:6.2em repeat(var(--n),minmax(0,1fr));gap:3px;font-size:13px;margin:6px 0 10px}
+.cyc>div{min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:700;text-align:center;line-height:1.1}
+.cyc .h{color:var(--mute);font-weight:600;min-height:24px}
+.cyc .h.now{color:var(--ink);font-weight:800;background:var(--amberT)}
+.cyc .lab{justify-content:flex-start;padding-left:2px}
+.cyc .e{background:var(--tint);border:1px dashed var(--line)}
+.cyc .s-wait,.cyc .s-rdy0{background:var(--tint);color:var(--mute);font-weight:600}
+.cyc .s-sel{background:var(--amber);color:#111}
+.cyc .s-og{background:var(--blueT);border:1.5px solid var(--blue)}
+.cyc .s-ex{background:var(--green);color:#fff}
+.cyc .s-wk{background:var(--greenT);border:1.5px dashed var(--green)}
+.cyc .s-rdy{background:var(--greenT);border:1.5px solid var(--green)}
+.cyc .cur{box-shadow:0 0 0 2.5px var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:14px;height:14px;border-radius:3px;background:var(--c);border:1.5px solid var(--b,var(--c))}
+.lat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px;margin:16px 0 0;max-width:760px;border-top:1px solid var(--line);padding-top:10px}
+.lat dt{color:var(--mute)}
+/* state cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:6px 0 10px}
+.card{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--card);transition:border-color .2s,background .2s}
+.card.on{border-color:var(--blue);background:var(--blueT)}
+.card.bad{border-color:var(--red);background:var(--redT)}
+.card.ok{border-color:var(--green);background:var(--greenT)}
+.card h3{font-size:15px;margin:0 0 6px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0;border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--mute)}
+.kv span:last-child{font-weight:700;text-align:right}
+.bits{display:inline-flex;gap:3px}
+.bits i{font:800 13px ui-monospace,monospace;font-style:normal;display:inline-grid;place-items:center;width:20px;height:22px;border-radius:4px;background:var(--tint);border:1px solid var(--line)}
+.bits i.on{background:var(--amber);border-color:var(--amber);color:#111}
+.bits i.x{background:var(--red);border-color:var(--red);color:#fff}
+.sig{font-weight:800;min-height:1.5em}
+.sig.w{color:var(--green)}.sig.c{color:var(--red)}
+/* entry journey */
+.grp{margin:4px 0 10px}
+.grp .gl{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;margin-bottom:4px}
+.grp .gl small{color:var(--mute);font-weight:600;font-size:13px}
+.slots{display:flex;flex-wrap:wrap;gap:4px}
+.slot{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--line);background:var(--card)}
+.slot.o{background:var(--mute);border-color:var(--mute);opacity:.55}
+.slot.me{background:var(--red);border-color:var(--red);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--red)}
+.slot.me.iss{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--amber)}
+/* dispatch explorer */
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 14px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.qrow .qn{font-weight:800}
+.qrow .qn small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.qrow .qa{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tok{display:inline-flex;align-items:center;min-height:26px;padding:0 9px;border-radius:13px;font:700 13px Figtree,system-ui,sans-serif;background:var(--blue);color:#fff}
+.tok.blk{background:var(--red)}
+.tok.std{background:var(--violet)}
+.verdict{font-size:17px;margin:10px 0 0;max-width:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{border-bottom:2px solid var(--ink)}
+th.k{color:var(--mute);font-weight:600}
+td code{font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.src{font-size:14px;color:var(--mute);padding-left:1.2em;display:grid;gap:4px}
+.side{position:fixed;top:0;bottom:0;left:0;width:248px;background:var(--card);border-right:1px solid var(--line);z-index:40;display:flex;flex-direction:column}
+.sidehd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.sidet{font-weight:800;font-size:16px}
+.sidetog{flex:none;width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.sidetog:hover{border-color:var(--ink)}
+.sidetog:focus-visible,.sidefab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sidel{overflow-y:auto;overscroll-behavior:contain;padding:0 8px 24px;flex:1}
+.sidel a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.25;border-left:3px solid transparent}
+.sideg{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 10px 6px}
+.sideg[hidden]{display:none}
+.sides{padding:10px 10px 4px;border-bottom:1px solid var(--line)}
+.sides input{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Figtree,system-ui,sans-serif}
+.sides input:focus-visible{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.sidel a[hidden]{display:none}
+.sidenone{padding:10px;color:var(--mute);font-size:14px}
+.sidel a:hover{background:var(--tint)}
+.sidel a[aria-current=true]{background:var(--blueT);border-left-color:var(--blue);font-weight:700}
+.sidel a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.sidefab,.sidebk{display:none}
+@media(min-width:1100px){body{padding-left:248px}body.sidecol{padding-left:60px}.side.col{width:60px}.side.col .sidet,.side.col .sidel,.side.col .sides{display:none}.side.col .sidehd{justify-content:center;padding:12px 0;border:0}.side.col .sidetog svg{transform:rotate(180deg)}}
+@media(max-width:1099px){.side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}.side.open{transform:none;visibility:visible;transition:transform .22s,visibility 0s;box-shadow:0 0 40px rgba(0,0,0,.25)}.sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}body{padding-bottom:68px}.sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}}
+@media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.metro{padding:0}.metro .st small{display:none}.st{font-size:13px;gap:4px}.st{flex:1 1 0}.st i{width:36px;height:36px;border-width:6px}.metro::before{top:14px;left:16px;right:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cyc{font-size:11px;grid-template-columns:4.9em repeat(var(--n),minmax(0,1fr));gap:2px}.cyc>div{min-height:32px}.rf{padding:14px}.panel{padding:16px}.qrow{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.st i,.side,.card{transition:none}}
+.crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="side" id="side" aria-label="Page sections">
+ <div class="sidehd"><span class="sidet">Sections</span><button type="button" class="sidetog" id="sideT" aria-expanded="true" aria-controls="sideL" aria-label="Collapse the sections sidebar"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+ <div class="sides"><input type="search" id="sideQ" placeholder="Search sections" aria-label="Search sections" autocomplete="off"></div>
+ <div class="sidel" id="sideL"></div>
+</nav>
+<button type="button" class="sidefab" id="sideF" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sections</button>
+<div class="sidebk" id="sideB" hidden></div>
+
+<header class="band" id="top" style="padding-bottom:0">
+ <div class="wrap">
+  <a class="crumb" href="../index.html">← Back to Kunminghu-v2 Interactive Guide</a>
+  <h1>The four schedulers</h1>
+  <p class="lead">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. Ride the line to zoom in. A single click on a scheduler or a queue goes one level deeper; any other block shows its details.</p>
+  <nav class="metro" aria-label="Zoom level" id="metro">
+   <button class="st" data-l="overview" style="--c:var(--red)"><i></i>Overview<small>the backend</small></button>
+   <button class="st" data-l="int" style="--c:var(--amber)"><i></i>Integer<small>4 queues</small></button>
+   <button class="st" data-l="fp" style="--c:var(--blue)"><i></i>FP<small>3 queues</small></button>
+   <button class="st" data-l="vec" style="--c:var(--green)"><i></i>Vector<small>3 queues</small></button>
+   <button class="st" data-l="mem" style="--c:var(--violet)"><i></i>Memory<small>9 queues</small></button>
+   <button class="st" data-l="iq" style="--c:var(--mute)"><i></i>Inside a queue<small>entries, select</small></button>
+  </nav>
+ </div>
+</header>
+
+<main>
+<section class="band" style="padding-top:8px">
+ <div class="wrap">
+  <div class="zoom" id="explore">
+   <div class="fig" id="zfig"><svg id="zoom" role="group" aria-label="Block diagram of the selected level"></svg></div>
+   <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <section class="rf" id="wake" aria-labelledby="t-wake">
+   <div class="stitle"><h2 id="t-wake">Wakeup and select, cycle by cycle</h2><p>A producer issues, and its fast wakeup tells a dependent uop in another integer queue that the value is coming. Step through the cycles and watch the two issue back to back.</p></div>
+   <div class="crow"><span class="tl">Producer</span><div class="ins" id="wkp"><button class="chip" data-v="0" aria-pressed="true">add on ALU0, latency 0</button><button class="chip" data-v="2" aria-pressed="false">mul on ALU0, latency 2</button></div></div>
+   <div class="crow"><span class="tl">Consumer waits in</span><div class="ins" id="wkc"><button class="chip" data-v="0" aria-pressed="true">a complex entry</button><button class="chip" data-v="1" aria-pressed="false">a simple entry</button></div></div>
+   <div class="tctl"><button class="btn" id="wkb">Prev</button><button class="btn" id="wkn">Next</button><button class="btn" id="wkr">Reset</button><span id="wkpos" aria-live="polite"></span></div>
+   <div class="rfg">
+    <div>
+     <div class="cyc" id="wkg" role="img" aria-label="Cycle chart"></div>
+     <div class="key"><span><i style="--c:var(--amber)"></i>Picked (select)</span><span><i style="--c:var(--blueT);--b:var(--blue)"></i>Register read og0, og1</span><span><i style="--c:var(--green)"></i>Executes</span><span><i style="--c:var(--greenT);--b:var(--green)"></i>Wakeup on its way</span></div>
+    </div>
+    <div class="stp" id="wkt" aria-live="polite"></div>
+   </div>
+   <dl class="lat">
+    <dt>ALU</dt><dd>Latency 0 (the default CertainLatency(0))</dd>
+    <dt>Mul, Bku</dt><dd>Latency 2</dd>
+    <dt>Load</dt><dd>UncertainLatency(3); no wakeup queue, it wakes at stage 0</dd>
+    <dt>Rule</dt><dd>A fast wakeup leaves after the latency in pipe stages, plus one final register</dd>
+   </dl>
+   <p class="srcs">Latencies: <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/fu/FuConfig.scala#L313-L323">FuConfig.scala L313–323</a> (ALU), <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/fu/FuConfig.scala#L325-L334">L325–334</a> (Mul), <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/fu/FuConfig.scala#L364-L373">L364–373</a> (Bku). Wakeup queue: <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/IssueQueue.scala#L749-L763">IssueQueue.scala L749–763</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/MultiWakeupQueue.scala#L38-L75">MultiWakeupQueue.scala L38–75</a>.</p>
+   <p class="note">Cycle numbers here are counted from the rules on this page (select, one deqDelay register, og0, og1, then the unit), not taken from a simulation. Both uops are in integer queues, so a pass at og1 is a success reply that frees the producer’s entry.</p>
+  </section>
+
+  <section class="rf" id="cancel" aria-labelledby="t-cancel">
+   <div class="stitle"><h2 id="t-cancel">When a load misses: cancel and re-issue</h2><p>A load wakes its dependents before it knows whether it hit in the cache. If it cannot deliver, every uop that issued on that guess is cancelled and waits in its queue to issue again.</p></div>
+   <div class="crow"><span class="tl">The load</span><div class="ins" id="cnk"><button class="chip" data-v="0" aria-pressed="true">is not safe at stage 3</button><button class="chip" data-v="1" aria-pressed="false">is safe</button></div></div>
+   <div class="tctl"><button class="btn" id="cnb">Prev</button><button class="btn" id="cnn">Next</button><button class="btn" id="cnr">Reset</button><span id="cnpos" aria-live="polite"></span></div>
+   <div class="rfg">
+    <div><div class="cards" id="cnc"></div><p class="note" style="margin-top:0">The load dependency has 2 bits for each of the 3 load pipelines. A set bit means the value came, directly or through a chain, from a load still in that pipeline. It shifts left by one every cycle. ld1Cancel checks bit 0 and ld2Cancel checks bit 1.</p></div>
+    <div class="stp" id="cnt" aria-live="polite"></div>
+   </div>
+  </section>
+
+  <section class="rf" id="entry" aria-labelledby="t-entry">
+   <div class="stitle"><h2 id="t-entry">An entry’s journey through a queue</h2><p>Follow one uop through an integer issue queue: 2 enq entries, 6 simple and 16 complex. It moves between groups before it issues, and it stays after issue until a reply frees it.</p></div>
+   <div class="crow"><span class="tl">When it arrives</span><div class="ins" id="enk"><button class="chip" data-v="0" aria-pressed="true">simple entries are in use</button><button class="chip" data-v="1" aria-pressed="false">simple entries are empty</button></div></div>
+   <div class="tctl"><button class="btn" id="enb">Prev</button><button class="btn" id="enn">Next</button><button class="btn" id="enr">Reset</button><span id="enpos" aria-live="polite"></span></div>
+   <div class="rfg">
+    <div id="eng" role="img" aria-label="Entry groups of one integer issue queue"></div>
+    <div class="stp" id="ent" aria-live="polite"></div>
+   </div>
+  </section>
+
+  <section class="rf" id="dsp" aria-labelledby="t-dsp">
+   <div class="stitle"><h2 id="t-dsp">Which queue gets it: dispatch</h2><p>Pick an instruction type. See which queues can run it and how dispatch spreads a group of them: the first goes to the least busy queue, the next to the second least busy, and so on.</p></div>
+   <div class="crow"><span class="tl">Instruction</span><div class="ins" id="dsk"></div></div>
+   <div class="slr" style="max-width:420px"><label for="dsn"><span>How many in one dispatch group</span> <output id="o-dsn"></output></label><input type="range" id="dsn" min="1" max="6" step="1" value="3"></div>
+   <p class="dyn" id="dsh" style="margin-top:10px"></p>
+   <div class="rfg" style="margin-top:4px">
+    <div id="dsq"></div>
+    <div class="stp" id="dst" aria-live="polite"></div>
+   </div>
+   <p class="note">Occupancy is each port’s count of valid entries (issued ones included), registered once in the queue and again in the ranking register, so dispatch ranks by counts two cycles old. On a tie the hardware ranks the higher-numbered queue first; this demo ranks the lower one first. From NewDispatch.scala (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L369-L377">L369–377</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L360-L377">L360–377</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L379-L390">L379–390</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L486-L494">L486–494</a>) and IssueQueue.scala (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/IssueQueue.scala#L891-L892">L891–892</a>).</p>
+  </section>
+
+  <section class="rf" id="store" aria-labelledby="t-store">
+   <div class="stitle"><h2 id="t-store">Store: two queues, one instruction</h2><p>A store needs an address and a value, which are often ready at different times. So the memory scheduler writes one store uop into two queues: a store-address (STA) queue and a store-data (STD) queue.</p></div>
+   <div class="tctl"><button class="btn" id="stb">Prev</button><button class="btn" id="stn">Next</button><button class="btn" id="str">Reset</button><span id="stpos" aria-live="polite"></span></div>
+   <div class="rfg">
+    <div><div class="cards" id="stc"></div></div>
+    <div class="stp" id="stt" aria-live="polite"></div>
+   </div>
+   <p class="note">For AMOCAS, dispatch marks every uop whose uopIdx is even (bit 0 is 0) as isDropAmocasSta (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala#L457">NewDispatch.scala L457</a>): the scheduler skips its store-address enqueue but still writes its store-data copy (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/Scheduler.scala#L381-L384">Scheduler.scala L381–384</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/Scheduler.scala#L492-L494">L492–494</a>).</p>
+  </section>
+ </div>
+</section>
+
+<section class="band" style="background:var(--tint)" id="queues">
+ <div class="wrap">
+  <h2>All 19 issue queues</h2>
+  <p>Every queue has 2 enqueue ports and one issue port per execution unit. Entries split into enq, simple and complex; simple entries take what is left.</p>
+  <div class="scroll">
+   <table class="stack">
+    <thead><tr><th>Queue</th><th>Entries</th><th>Enq · simple · complex</th><th>Issue ports</th><th>Feeds</th></tr></thead>
+    <tbody id="qtab"></tbody>
+   </table>
+  </div>
+  <p class="note">From the scheduler configs in <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/Parameters.scala#L396-L506">Parameters.scala L396–506</a>; simple = entries − enq − complex (<a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/IssueBlockParams.scala#L145-L147">IssueBlockParams.scala L145–147</a>). The totals per scheduler are counted from the configs.</p>
+ </div>
+</section>
+
+<section class="band" id="codes">
+ <div class="wrap two">
+  <div>
+   <h2>Where a source value comes from</h2>
+   <p>Each waiting source keeps a 4-bit data source tag. It tells the bypass network where to find the value when the uop issues.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Tag</th><th>Code</th><th>Means</th></tr></thead><tbody>
+    <tr><td><code>reg</code></td><td>1000</td><td>Read the register file</td></tr>
+    <tr><td><code>regcache</code></td><td>0110</td><td>Read the register cache</td></tr>
+    <tr><td><code>forward</code></td><td>0001</td><td>The producer’s result in the cycle it comes out</td></tr>
+    <tr><td><code>bypass</code></td><td>0010</td><td>The producer’s result, registered one cycle</td></tr>
+    <tr><td><code>bypass2</code></td><td>0011</td><td>A further-delayed copy, for vector-related producers</td></tr>
+    <tr><td><code>imm</code>, <code>zero</code>, <code>v0</code></td><td>0100, 0000, 0101</td><td>Immediate, the value zero, vector register 0</td></tr>
+   </tbody></table></div>
+   <p class="note">From <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/datapath/DataSource.scala#L28-L48">DataSource.scala L28–48</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/datapath/BypassNetwork.scala#L96-L102">BypassNetwork.scala L96–102</a>.</p>
+  </div>
+  <div>
+   <h2>What a reply means</h2>
+   <p>After a uop issues, its entry stays in the queue and waits for a reply. The reply decides whether the entry is freed or issues again.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Reply</th><th>Code</th><th>The entry</th></tr></thead><tbody>
+    <tr><td><code>success</code></td><td>11</td><td>Is freed</td></tr>
+    <tr><td><code>uncertain</code></td><td>01</td><td>Does nothing and waits for a later reply</td></tr>
+    <tr><td><code>block</code></td><td>00</td><td>Clears issued, so the uop issues again</td></tr>
+   </tbody></table></div>
+   <p class="note">og0 replies only on failure, so its reply is always block. At og1, store-address, vector load/store and vector-scheduler queues get uncertain on a pass and wait for later feedback; all other queues get success. From <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue/EntryBundles.scala#L84-L98">EntryBundles.scala L84–98</a> and <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/datapath/DataPath.scala#L645-L678">DataPath.scala L645–678</a>.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--tint)" id="sources">
+ <div class="wrap">
+  <h2>Sources</h2>
+  <p>Facts come from the code pinned by the XiangShan kunminghu-v2 branch, XiangShan f2145ad6. Every block in the drawing and every step links to the lines it is based on. Port counts and per-scheduler totals are counted from the configs, not printed by the code.</p>
+  <ul class="src">
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/tree/f2145ad6dd8cd2568711123c28ea5859ef1a60f6">XiangShan, kunminghu-v2 at f2145ad6</a></li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/Parameters.scala">Parameters.scala</a>: scheduler, queue and register-file configs, wakeup groups</li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/tree/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/issue">backend/issue</a>: Scheduler.scala, IssueQueue.scala, Entries.scala, EntryBundles.scala, EnqEntry.scala, AgeDetector.scala, MultiWakeupQueue.scala, busy tables</li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/tree/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/datapath">backend/datapath</a>: DataPath.scala, BypassNetwork.scala, DataSource.scala, RFReadArbiter.scala, WakeUpConfig.scala</li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/dispatch/NewDispatch.scala">NewDispatch.scala</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/Backend.scala">Backend.scala</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/backend/CtrlBlock.scala">CtrlBlock.scala</a>: dispatch and wiring</li>
+   <li><a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala">LoadUnit.scala</a>, <a href="https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala">StoreUnit.scala</a>: load wakeup and cancel, store feedback</li>
+  </ul>
+ </div>
+</section>
+</main>
+
+<script>
+{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL={red:['var(--red)','var(--redT)'],amber:['var(--amber)','var(--amberT)'],blue:['var(--blue)','var(--blueT)'],green:['var(--green)','var(--greenT)'],violet:['var(--violet)','var(--violetT)'],plain:['var(--mute)','var(--card)']};
+/* ---------- source links ---------- */
+const BASE='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/';
+const F={par:'xiangshan/Parameters.scala',be:'xiangshan/backend/Backend.scala',bp:'xiangshan/backend/BackendParams.scala',ctl:'xiangshan/backend/CtrlBlock.scala',bun:'xiangshan/backend/Bundles.scala',bdl:'xiangshan/Bundle.scala',
+ sch:'xiangshan/backend/issue/Scheduler.scala',iq:'xiangshan/backend/issue/IssueQueue.scala',ibp:'xiangshan/backend/issue/IssueBlockParams.scala',ent:'xiangshan/backend/issue/Entries.scala',eb:'xiangshan/backend/issue/EntryBundles.scala',enq:'xiangshan/backend/issue/EnqEntry.scala',age:'xiangshan/backend/issue/AgeDetector.scala',enp:'xiangshan/backend/issue/EnqPolicy.scala',fbw:'xiangshan/backend/issue/FuBusyTableWrite.scala',fbr:'xiangshan/backend/issue/FuBusyTableRead.scala',mwq:'xiangshan/backend/issue/MultiWakeupQueue.scala',oth:'xiangshan/backend/issue/OthersEntry.scala',imm:'xiangshan/backend/issue/ImmExtractor.scala',
+ eup:'xiangshan/backend/exu/ExeUnitParams.scala',fuc:'xiangshan/backend/fu/FuConfig.scala',dp:'xiangshan/backend/datapath/DataPath.scala',bn:'xiangshan/backend/datapath/BypassNetwork.scala',wuc:'xiangshan/backend/datapath/WakeUpConfig.scala',rfa:'xiangshan/backend/datapath/RFReadArbiter.scala',wbc:'xiangshan/backend/datapath/RFWBConflictChecker.scala',
+ nd:'xiangshan/backend/dispatch/NewDispatch.scala',bt:'xiangshan/backend/rename/BusyTable.scala',rc:'xiangshan/backend/regcache/RegCache.scala',ld:'xiangshan/mem/pipeline/LoadUnit.scala',st:'xiangshan/mem/pipeline/StoreUnit.scala'};
+function srcs(a,lead){if(!a||!a.length)return '';return `<p class="srcs">${lead||'Source'}: ${a.map(r=>{const [k,l]=r.split(':'),[x,y]=l.split('-'),f=F[k];return `<a href="${BASE}${f}#L${x}${y?'-L'+y:''}">${esc(f.split('/').pop())} L${x}${y?'–'+y:''}</a>`}).join(', ')}</p>`}
+
+/* ---------- the 19 issue queues ---------- */
+const SCH={int:['Integer','amber'],fp:['Floating point','blue'],vec:['Vector','green'],mem:['Memory','violet']};
+const QS={};
+const addQ=(id,n,s,e,c,u,src,k)=>QS[id]={id,n,s,e,c,q:2,simp:e-2-c,u,src,k:k||s};
+addQ('int0','Int IQ0','int',24,16,['ALU0','BJU0'],'par:399-402');
+addQ('int1','Int IQ1','int',24,16,['ALU1','BJU1'],'par:403-406');
+addQ('int2','Int IQ2','int',24,16,['ALU2','BJU2'],'par:407-410');
+addQ('int3','Int IQ3','int',24,16,['ALU3','BJU3'],'par:411-414');
+addQ('fp0','FP IQ0','fp',18,14,['FEX0','FEX1'],'par:426-429');
+addQ('fp1','FP IQ1','fp',18,14,['FEX2','FEX3'],'par:430-433');
+addQ('fp2','FP IQ2','fp',18,14,['FEX4'],'par:434-436');
+addQ('vf0','VF IQ0','vec',16,12,['VFEX0','VFEX1'],'par:448-451');
+addQ('vf1','VF IQ1','vec',16,12,['VFEX2','VFEX3'],'par:452-455');
+addQ('vf2','VF IQ2','vec',10,6,['VFEX4'],'par:456-458');
+addQ('sta0','STA0','mem',16,12,['Store address 0 + MOU'],'par:472-477','sta');
+addQ('std0','STD0','mem',16,12,['Store data 0 + MOUD'],'par:493-498','std');
+addQ('sta1','STA1','mem',16,12,['Store address 1 + MOU'],'par:472-477','sta');
+addQ('std1','STD1','mem',16,12,['Store data 1 + MOUD'],'par:493-498','std');
+addQ('ldu0','LDU0','mem',16,12,['Load unit 0'],'par:478-486','ldu');
+addQ('ldu1','LDU1','mem',16,12,['Load unit 1'],'par:478-486','ldu');
+addQ('ldu2','LDU2','mem',16,12,['Load unit 2'],'par:478-486','ldu');
+addQ('vlsu0','VLSU0','mem',14,12,['Vector load/store 0'],'par:487-492','vlsu');
+addQ('vlsu1','VLSU1','mem',14,12,['Vector load/store 1'],'par:487-492','vlsu');
+const WSRC={ALU0:1,ALU1:1,ALU2:1,ALU3:1,FEX0:1,FEX2:1,FEX4:1};
+
+/* ---------- levels for the zoom drawing ---------- */
+const DP_FACTS=[['og0','Read-port arbitration; a loser gets a block reply and issues again'],['og1','Reads the values and hands the uop on; fails if the unit is not ready'],['Read ports','Shared. Each source has a fixed port and priority; the lower number wins']];
+const LV={
+ overview:{name:'Overview',c:'red',cols:5,rows:8,cw:[1,1,1,1,1],rw:[.8,1,.5,.8,.7,.8,1,.8],h:600,hn:600,
+  intro:'After rename, dispatch sends each micro-op (uop, one simple step of an instruction) to one of four schedulers. A scheduler is a set of issue queues: waiting rooms where uops sit until their source values are ready. Issued uops go through register read to the execution units, and results wake the uops still waiting. Click a scheduler to zoom into it.',
+  f:[['Schedulers','Integer, floating point, vector, memory'],['Issue queues','19: 4 int, 3 fp, 3 vector, 9 memory'],['Enqueue ports','2 per queue'],['Issue ports','int 8, fp 5, vector 5, memory 9 (counted from the configs)'],['Dispatch','Up to 6 uops a cycle']],
+  src:['be:180-183','par:396-506','par:149-150'],
+  nodes:[
+   {id:'dsp',t:'Rename and dispatch',k:'Dispatch',s:'NewDispatch · 6 uops a cycle',c:'red',x:0,y:0,w:4,h:1,sec:['dsp','Which queue gets it'],p:'Dispatch takes up to 6 uops a cycle from rename and sends each one to an issue queue. There is no dispatch queue in between, only one pipeline register. Dispatch also keeps the busy tables that say which physical registers are still waiting for a value.',
+    f:[['Width','6 uops a cycle (RenameWidth)'],['From rename','One pipeline register, which moves on only when the whole group has fired'],['Outputs','One port per queue enqueue port, in order int, fp, vector, memory'],['Busy tables','Int, fp, vector, v0, vl, plus a register-cache tag table'],['Store-data queues','No port of their own']],src:['par:149-150','ctl:703','ctl:750-751','nd:228-236','nd:50-51']},
+   {id:'int',t:'Integer scheduler',k:'Int',s:'4 queues · 8 ports',c:'amber',x:0,y:1,w:1,h:1,go:'int'},
+   {id:'fp',t:'FP scheduler',k:'FP',s:'3 queues · 5 ports',c:'blue',x:1,y:1,w:1,h:1,go:'fp'},
+   {id:'vec',t:'Vector scheduler',k:'Vec',s:'3 queues · 5 ports',c:'green',x:2,y:1,w:1,h:1,go:'vec'},
+   {id:'mem',t:'Memory scheduler',k:'Mem',s:'9 queues · 9 ports',c:'violet',x:3,y:1,w:1,h:1,go:'mem'},
+   {id:'dp',t:'DataPath: register read',k:'DataPath',s:'og0 → og1',c:'plain',x:0,y:3,w:4,h:1,p:'Issued uops go to DataPath, one bundle per scheduler. In og0, the first stage, sources that read the register file compete for read ports. In og1 the values are read and handed on. DataPath tells each queue how its uop did.',
+    f:DP_FACTS.concat([['Register files','int 224, fp 192, vector 128, v0 22, vl 32 entries'],['Replies','block, uncertain or success, back to each queue']]),src:['be:482-485','dp:607-621','dp:658-679','rfa:50-70','par:183-207']},
+   {id:'og2',t:'Og2ForVector',k:'Og2',s:'vector only',c:'green',x:2,y:4,w:1,h:1,p:'Vector uops, both arithmetic and memory, pass one more operand stage, og2, before the bypass network. Integer and floating-point uops go straight from DataPath to the bypass network.',
+    f:[['Who','Vector arithmetic and vector memory uops'],['Side effect','The code would delay a fast wakeup from a vector unit to an int or memory queue by one register (IssueQueue.scala L275-285), but no vector unit is a fast-wakeup source at this commit, so this is not used.']],src:['be:509-528','iq:275-285']},
+   {id:'byp',t:'Bypass network',k:'Bypass',s:'picks each operand',c:'plain',x:0,y:5,w:4,h:1,p:'For each source, the bypass network takes the value from where the queue said it would be: a result coming out of a unit right now, a result one cycle old, the register file, the register cache, zero or an immediate. It also unpacks the immediates.',
+    f:[['forward','The producer’s output this cycle, chosen by the unit that woke the source'],['bypass','The producer’s output, registered one cycle earlier'],['Also','Register file, register cache, zero, v0, immediate'],['Immediates','Stored packed in the queue, decoded here by ImmExtractor'],['Memory uops','Leave the backend here for the memory block']],src:['bn:96-102','bn:110-127','imm:21-44','be:722']},
+   {id:'eint',t:'Int ExuBlock',k:'Int units',s:'4 ALU + 4 BJU',c:'amber',x:0,y:6,w:1,h:1,p:'The integer execution units. Each integer queue feeds one ALU and one branch-jump unit (BJU). Despite its name, BJU3 is the CSR, fence and divide unit.',
+    f:[['ALU0, ALU1','ALU, multiply, bit manipulation'],['ALU2, ALU3','ALU only'],['BJU0, BJU1','Branch and jump'],['BJU2','Branch, jump, int-to-fp and int-to-vector moves, vsetvli'],['BJU3','CSR, fence, divide']],src:['par:399-414']},
+   {id:'efp',t:'FP ExuBlock',k:'FP units',s:'FEX0–FEX4',c:'blue',x:1,y:6,w:1,h:1,p:'Five floating-point units. Three do add, compare and fused multiply-add; two are dividers.',
+    f:[['FEX0','FP add/compare, convert, fp-to-vector move, FMA'],['FEX2, FEX4','FP add/compare and FMA'],['FEX1, FEX3','Divide and square root']],src:['par:426-436']},
+   {id:'evf',t:'Vector ExuBlock',k:'Vec units',s:'VFEX0–VFEX4',c:'green',x:2,y:6,w:1,h:1,p:'Five vector units. Four share the vector multiply-add, ALU and convert work; the fifth divides.',
+    f:[['VFEX0','Vector FP FMA, integer ALU, integer multiply-add, permute'],['VFEX1','Vector FP ALU, FP convert, integer special ops, vset'],['VFEX2','Vector FP FMA, integer ALU'],['VFEX3','Vector FP ALU'],['VFEX4','Vector FP and integer divide']],src:['par:448-458']},
+   {id:'mb',t:'Memory block',k:'MemBlock',s:'load, store units',c:'violet',x:3,y:6,w:1,h:1,sec:['cancel','When a load misses'],p:'The backend builds no execution block for the memory scheduler. Memory uops leave the backend for the memory block, where the load and store units run. Those units send feedback back to the memory queues.',
+    f:[['In the backend','No ExuBlock for memory'],['Load units','Raise a wakeup at stage 0, before the cache hit is known'],['Feedback','Only the store-address queues use it: slow feedback from the store unit, a miss on a TLB miss or misaligned replay. Load queues have it tied to zero.'],['Store-address TLB miss','Block, so the store-address uop issues again']],src:['be:185-188','ld:887-893','sch:426-440','st:362-367','st:525']},
+   {id:'wb',t:'Writeback (WbDataPath)',k:'Writeback',s:'register-file writes',c:'plain',x:0,y:7,w:3,h:1,p:'Results from the execution blocks go to writeback. Every register-file write also becomes a wakeup. This one is not a guess: the value is really being written.',
+    f:[['Wakeup','Each write port’s register number and write enables'],['Who listens','Each scheduler sees only the register files it reads'],['Memory scheduler','Sees all five register files'],['Filtered','A queue ignores write ports used only by units that already fast-wake it, e.g. integer queues ignore the load write ports']],src:['be:671-673','sch:177-189','be:361-370','ibp:271-285']},
+   {id:'wk',t:'Wakeups',k:'Wakeups',s:'back to the queues',c:'green',x:4,y:2,w:1,h:6,sec:['wake','Wakeup and select'],p:'Waiting uops are woken two ways. Fast wakeups come from issue queues before the result exists, so a dependent can issue right behind its producer. Writeback wakeups come later and are certain. The backend gathers every queue’s fast wakeups into one map, so a wakeup can cross schedulers: a load can wake an ALU.',
+    f:[['Fast group 1','4 ALUs and 3 load units wake all int units and the LDU, STA and STD units'],['Fast group 2','FEX0, FEX2 and FEX4 wake FEX0 to FEX4'],['Vector units','Not listed as a fast-wakeup source'],['Delayed copy','Every fast wakeup also comes again one register later'],['Writeback','Non-speculative, from register-file writes']],src:['par:509-521','be:216-233','sch:177-189']}],
+  links:[['dsp','int','f'],['dsp','fp','f'],['dsp','vec','f'],['dsp','mem','f'],['int','dp','f',0,.72],['fp','dp','f',0,.72],['vec','dp','f',0,.72],['mem','dp','f',0,.72],['dp','og2','f',0,.5],['og2','byp','f',0,.5],['dp','byp','f',0,.12],['dp','byp','f',0,.9],['byp','eint','f'],['byp','efp','f'],['byp','evf','f'],['byp','mb','f'],['eint','wb','i'],['efp','wb','i'],['evf','wb','i'],['wb','wk','w']]},
+ int:{name:'Integer scheduler',c:'amber',cols:8,rows:4,tr:1,rw:[.7,1.1,.7,1],h:460,hn:600,
+  intro:'The integer scheduler has four issue queues of the same size. Each holds 24 uops and feeds two units: an ALU and a branch-jump unit (BJU). Click a queue to look inside it.',
+  f:[['Queues','4'],['Entries','24 each: 2 enq, 6 simple, 16 complex'],['Enqueue ports','2 per queue, 8 in all'],['Issue ports','2 per queue, 8 in all'],['Parameters','IssueQueueSize 24, IssueQueueCompEntrySize 16; only this scheduler uses them'],['Writebacks heard','Int only']],
+  src:['par:396-421','par:181-182','sch:334-358'],
+  nodes:[{id:'dsp',t:'From dispatch',k:'Dispatch',s:'8 enqueue ports',c:'red',x:0,y:0,w:8,h:1,sec:['dsp','Which queue gets it'],p:'Dispatch hands integer uops to the four queues through their enqueue ports, in order. For a uop that more than one queue can run, the least busy queue goes first.',
+    f:[['Ports','2 per queue'],['Choice','Ranked by last cycle’s occupancy, least busy first']],src:['sch:334-358','nd:360-377']}]
+   .concat([0,1,2,3].map(i=>({id:'int'+i,t:'Int IQ'+i,k:'IQ'+i,s:'24 entries · 2 ports',c:'amber',x:2*i,y:1,w:2,h:1,go:'iq',q:'int'+i})))
+   .concat([{id:'dp',t:'DataPath: og0 read ports, og1 read',k:'DataPath',s:'shared read ports',c:'plain',x:0,y:2,w:8,h:1,p:'Integer units share register-file read ports. Each source has a fixed port and a priority. When two want the same port in a cycle, the lower priority number wins, and the loser gets a block reply and issues again.',
+    f:[['Example','ALU0 reads ports 0 and 1 at priority 0; BJU3 reads the same ports at priority 1'],['Stores','STA and STD reuse ports 7, 6, 5 and 3 at priority 2'],['Int read ports','11 (0–10), counted from the configs'],['Starvation guard','A requester that loses about 7 times in a row gets priority'],['No port needed','Sources taken from bypass, register cache, an immediate or zero']],src:['par:400','par:473-497','rfa:50-70','wbc:54-110','dp:108-114','bp:203-240']},
+    {id:'ALU0',t:'ALU0',k:'ALU0',s:'ALU, mul, bku',c:'plain',x:0,y:3,w:1,h:1,p:'Simple integer maths, plus multiply and bit manipulation (Bku). It is a fast-wakeup source with copied wakeup outputs, which lowers fanout, and it writes the register cache.',
+     f:[['Fed by','Int IQ0'],['Reads','Int ports 0 and 1'],['Writes','Int write port 0'],['Latency','ALU 0, Mul 2, Bku 2'],['Wakeup copies','copyWakeupOut, copyDistance 2']],src:['par:399-402','fuc:313-323','fuc:325-334','fuc:364-373','eup:16-23','eup:91-92']},
+    {id:'BJU0',t:'BJU0',k:'BJU0',s:'branch, jump',c:'plain',x:1,y:3,w:1,h:1,p:'Branches and jumps.',f:[['Fed by','Int IQ0'],['Reads','Int ports 6 and 7 at priority 1']],src:['par:399-402']},
+    {id:'ALU1',t:'ALU1',k:'ALU1',s:'ALU, mul, bku',c:'plain',x:2,y:3,w:1,h:1,p:'The second ALU with a multiplier and bit manipulation.',f:[['Fed by','Int IQ1'],['Reads','Int ports 2 and 3'],['Writes','Int write port 1'],['Latency','ALU 0, Mul 2, Bku 2']],src:['par:403-406','fuc:313-323','fuc:325-334','fuc:364-373']},
+    {id:'BJU1',t:'BJU1',k:'BJU1',s:'branch, jump',c:'plain',x:3,y:3,w:1,h:1,p:'Branches and jumps.',f:[['Fed by','Int IQ1'],['Reads','Int ports 4 and 5 at priority 1']],src:['par:403-406']},
+    {id:'ALU2',t:'ALU2',k:'ALU2',s:'ALU only',c:'plain',x:4,y:3,w:1,h:1,p:'A plain ALU, without multiplier or bit manipulation.',f:[['Fed by','Int IQ2'],['Reads','Int ports 4 and 5'],['Latency','0']],src:['par:407-410']},
+    {id:'BJU2',t:'BJU2',k:'BJU2',s:'branch, moves',c:'plain',x:5,y:3,w:1,h:1,p:'Branches and jumps, plus the moves out of the integer side: int to float, int to vector, and vsetvli-type vector configuration.',f:[['Fed by','Int IQ2'],['Units','Branch, jump, I2f, VSetRiWi, VSetRiWvf, I2v'],['Writes','Int, vf, v0, vl and fp register files']],src:['par:407-410']},
+    {id:'ALU3',t:'ALU3',k:'ALU3',s:'ALU only',c:'plain',x:6,y:3,w:1,h:1,p:'A plain ALU, without multiplier or bit manipulation.',f:[['Fed by','Int IQ3'],['Reads','Int ports 6 and 7'],['Latency','0']],src:['par:411-414']},
+    {id:'BJU3',t:'BJU3',k:'BJU3',s:'CSR, fence, div',c:'plain',x:7,y:3,w:1,h:1,p:'Despite the name, BJU3 has no branch unit. It runs CSR accesses, fences and integer divide.',f:[['Fed by','Int IQ3'],['Units','CSR, fence, divider'],['Reads','Int ports 0 and 1 at priority 1, shared with ALU0']],src:['par:411-414']}]),
+  links:[0,1,2,3].flatMap(i=>[['dsp','int'+i,'f'],['int'+i,'dp','f']]).concat(['ALU0','BJU0','ALU1','BJU1','ALU2','BJU2','ALU3','BJU3'].map(u=>['dp',u,'f']))},
+ fp:{name:'FP scheduler',c:'blue',cols:5,rows:4,tr:1,rw:[.7,1.1,.7,1],h:460,hn:520,
+  intro:'Three issue queues of 18 entries feed five floating-point units. The first two queues each feed two units; the third feeds one. Click a queue to look inside it.',
+  f:[['Queues','3'],['Entries','18 each: 2 enq, 2 simple, 14 complex'],['Issue ports','2, 2 and 1: 5 in all'],['Writebacks heard','FP only'],['Fast wakeup','FEX0, FEX2 and FEX4 wake all five units; a code comment says load-to-FP wakeup is not added yet'],['Load dependency','Not tracked: no load unit wakes an FP unit']],
+  src:['par:423-443','par:515-519','eup:330-334'],
+  nodes:[{id:'dsp',t:'From dispatch',k:'Dispatch',s:'6 enqueue ports',c:'red',x:0,y:0,w:5,h:1,sec:['dsp','Which queue gets it'],p:'Dispatch hands FP uops to the three queues, 2 enqueue ports each.',f:[['Ports','2 per queue, 6 in all']],src:['sch:334-358']},
+   {id:'fp0',t:'FP IQ0',k:'IQ0',s:'18 entries · 2 ports',c:'blue',x:0,y:1,w:2,h:1,go:'iq',q:'fp0'},
+   {id:'fp1',t:'FP IQ1',k:'IQ1',s:'18 entries · 2 ports',c:'blue',x:2,y:1,w:2,h:1,go:'iq',q:'fp1'},
+   {id:'fp2',t:'FP IQ2',k:'IQ2',s:'18 · 1 port',c:'blue',x:4,y:1,w:1,h:1,go:'iq',q:'fp2'},
+   {id:'dp',t:'DataPath: og0, og1',k:'DataPath',s:'fp read ports',c:'plain',x:0,y:2,w:5,h:1,p:'FP units read the 192-entry FP register file through shared read ports, arbitrated at og0 like the integer side.',f:DP_FACTS.concat([['FP read ports','11 (0–10), counted from the configs']]),src:['par:426-436','bp:203-240','rfa:50-70']},
+   {id:'FEX0',t:'FEX0',k:'FEX0',s:'add, cvt, FMA',c:'plain',x:0,y:3,w:1,h:1,p:'FP add and compare, convert, fp-to-vector move and fused multiply-add. Its F2v unit has latency 0, so DataPath can raise og0Cancel for it, as for the ALUs.',f:[['Fed by','FP IQ0'],['Units','Falu, Fcvt, F2v, Fmac'],['Reads','FP ports 0–2'],['Also writes','Int, vf and v0 register files']],src:['par:426-429','dp:683-685']},
+   {id:'FEX1',t:'FEX1',k:'FEX1',s:'div, sqrt',c:'plain',x:1,y:3,w:1,h:1,p:'FP divide and square root.',f:[['Fed by','FP IQ0'],['Units','Fdiv'],['Reads','FP ports 2 and 5 at priority 1']],src:['par:426-429']},
+   {id:'FEX2',t:'FEX2',k:'FEX2',s:'add, FMA',c:'plain',x:2,y:3,w:1,h:1,p:'FP add, compare and fused multiply-add.',f:[['Fed by','FP IQ1'],['Units','Falu, Fmac'],['Reads','FP ports 3–5'],['Writes','FP write port 1 and int write port 1']],src:['par:430-433']},
+   {id:'FEX3',t:'FEX3',k:'FEX3',s:'div, sqrt',c:'plain',x:3,y:3,w:1,h:1,p:'A second FP divider.',f:[['Fed by','FP IQ1'],['Units','Fdiv'],['Reads','FP ports 8 and 9 at priority 1']],src:['par:430-433']},
+   {id:'FEX4',t:'FEX4',k:'FEX4',s:'add, FMA',c:'plain',x:4,y:3,w:1,h:1,p:'FP add, compare and fused multiply-add, on the queue with one issue port.',f:[['Fed by','FP IQ2'],['Units','Falu, Fmac'],['Reads','FP ports 6–8']],src:['par:434-436']}],
+  links:[['dsp','fp0','f'],['dsp','fp1','f'],['dsp','fp2','f'],['fp0','dp','f'],['fp1','dp','f'],['fp2','dp','f']].concat(['FEX0','FEX1','FEX2','FEX3','FEX4'].map(u=>['dp',u,'f']))},
+ vec:{name:'Vector scheduler',c:'green',cols:5,rows:5,tr:1,rw:[.7,1.1,.7,.7,1],h:500,hn:560,
+  intro:'Three issue queues feed five vector units. The third queue is smaller and holds only divides. Vector uops pass one extra operand stage, og2, before they reach a unit. Click a queue to look inside it.',
+  f:[['Queues','3'],['Entries','16, 16 and 10'],['Complex entries','12, 12 and 6, so 2 simple in each'],['Issue ports','2, 2 and 1: 5 in all'],['Writebacks heard','Vector, v0 and vl'],['Fast wakeup','No vector unit is listed as a source']],
+  src:['par:445-465','par:509-521','sch:334-358'],
+  nodes:[{id:'dsp',t:'From dispatch',k:'Dispatch',s:'6 enqueue ports',c:'red',x:0,y:0,w:5,h:1,sec:['dsp','Which queue gets it'],p:'Dispatch hands vector uops to the three queues, 2 enqueue ports each.',f:[['Ports','2 per queue, 6 in all']],src:['sch:334-358']},
+   {id:'vf0',t:'VF IQ0',k:'IQ0',s:'16 entries · 2 ports',c:'green',x:0,y:1,w:2,h:1,go:'iq',q:'vf0'},
+   {id:'vf1',t:'VF IQ1',k:'IQ1',s:'16 entries · 2 ports',c:'green',x:2,y:1,w:2,h:1,go:'iq',q:'vf1'},
+   {id:'vf2',t:'VF IQ2',k:'IQ2',s:'10 · 1 port',c:'green',x:4,y:1,w:1,h:1,go:'iq',q:'vf2'},
+   {id:'dp',t:'DataPath: og0, og1',k:'DataPath',s:'vf, v0, vl ports',c:'plain',x:0,y:2,w:5,h:1,p:'Each vector unit reads three vector ports plus one v0 (mask) port and one vl port. The ports are shared, with priorities.',f:DP_FACTS.concat([['Read ports','vf 12, v0 4, vl 4, counted from the configs'],['Register files','vector 128, v0 22, vl 32 entries']]),src:['par:448-458','bp:203-240','par:183-207']},
+   {id:'og2',t:'Og2ForVector',k:'Og2',s:'one more stage',c:'green',x:0,y:3,w:5,h:1,p:'Vector arithmetic and vector memory uops pass this extra operand stage before the bypass network. The code would delay a fast wakeup from a vector unit to an int or memory queue by one register (IssueQueue.scala L275-285), but no vector unit is a fast-wakeup source at this commit, so this is not used.',f:[['Who','Vector arithmetic and vector memory uops'],['Busy tables','A unit with og2 adds 1 to its latency']],src:['be:509-528','iq:275-285','eup:159-174']},
+   {id:'VFEX0',t:'VFEX0',k:'VFEX0',s:'FMA, ALU, perm',c:'plain',x:0,y:4,w:1,h:1,p:'Vector FP multiply-add, vector integer ALU, vector integer multiply-add and permutation.',f:[['Fed by','VF IQ0'],['Units','Vfma, Vialu, Vimac, Vppu'],['Reads','3 vf ports, 1 v0, 1 vl']],src:['par:448-451']},
+   {id:'VFEX1',t:'VFEX1',k:'VFEX1',s:'FP ALU, cvt',c:'plain',x:1,y:4,w:1,h:1,p:'Vector FP ALU, vector FP convert, vector integer special ops and vset with a vector source.',f:[['Fed by','VF IQ0'],['Units','Vfalu, Vfcvt, Vipu, VSetRvfWvf'],['Reads','3 vf ports, 1 v0, 1 vl']],src:['par:448-451']},
+   {id:'VFEX2',t:'VFEX2',k:'VFEX2',s:'FMA, ALU',c:'plain',x:2,y:4,w:1,h:1,p:'Vector FP multiply-add and vector integer ALU.',f:[['Fed by','VF IQ1'],['Units','Vfma, Vialu'],['Reads','vf ports 3–5, v0 port 1, vl port 1']],src:['par:452-455']},
+   {id:'VFEX3',t:'VFEX3',k:'VFEX3',s:'FP ALU',c:'plain',x:3,y:4,w:1,h:1,p:'Vector FP ALU.',f:[['Fed by','VF IQ1'],['Units','Vfalu'],['Reads','vf ports 3–5, v0 port 1, vl port 1, at a different priority from VFEX2']],src:['par:452-455']},
+   {id:'VFEX4',t:'VFEX4',k:'VFEX4',s:'divide',c:'plain',x:4,y:4,w:1,h:1,p:'Vector FP and vector integer divide, fed by the small 10-entry queue.',f:[['Fed by','VF IQ2'],['Units','Vfdiv, Vidiv'],['Reads','vf ports 3–5 at priority 2, shared with VF IQ1’s units']],src:['par:456-458']}],
+  links:[['dsp','vf0','f'],['dsp','vf1','f'],['dsp','vf2','f'],['vf0','dp','f'],['vf1','dp','f'],['vf2','dp','f'],['dp','og2','f']].concat(['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4'].map(u=>['og2',u,'f']))},
+ mem:{name:'Memory scheduler',c:'violet',cols:4,rows:9,tr:0,cw:[.8,1,.8,1.3],h:640,hn:640,
+  intro:'Nine issue queues, each feeding one unit in the memory block. A store uses two queues at once: one for its address (STA), one for its data (STD). Load queues wake their dependents straight from the load unit. Click a queue to look inside it.',
+  f:[['Queues','9: 2 STA, 2 STD, 3 LDU, 2 VLSU'],['Entries','16 each, 14 for VLSU'],['Issue ports','1 per queue, 9 in all'],['Dispatch ports','14: none for the STD queues'],['Writebacks heard','All five register files'],['Execution block','None in the backend; uops go to the memory block']],
+  src:['par:467-506','sch:372-380','be:410-414','be:185-188'],
+  nodes:[{id:'dsp',t:'From dispatch',k:'Dispatch',s:'14 ports',c:'red',x:0,y:0,w:1,h:9,sec:['dsp','Which queue gets it'],p:'Dispatch connects only to the queues that are not store-data queues. A store is accepted only when both its STA queue and the paired STD queue are ready.',f:[['Ports','2 per queue, 7 queues: 14'],['STD queues','Get a copy of the STA enqueue instead']],src:['sch:372-380','nd:50-51']}]
+   .concat(['sta0','std0','sta1','std1','ldu0','ldu1','ldu2','vlsu0','vlsu1'].map((q,i)=>({id:q,t:QS[q].n,k:QS[q].n,s:QS[q].e+' entries',c:'violet',x:1,y:i,w:1,h:1,go:'iq',q})))
+   .concat([{id:'dp',t:'DataPath, then the memory block',k:'DataPath',s:'og0, og1',c:'plain',x:2,y:0,w:1,h:9,p:'Memory uops are read in DataPath like the others, then leave the backend for the memory block. For store-address and vector load/store queues, passing og1 only gives an uncertain reply: the entry waits for feedback from the memory unit.',f:DP_FACTS.concat([['og1 pass','Uncertain for STA and VLSU queues; success for load and STD queues'],['Vector memory','Also passes og2']]),src:['dp:658-678','be:509-528','be:722']},
+    {id:'u_sta0',t:'Store address 0 + MOU',k:'STA + MOU',s:'address, atomics',c:'plain',x:3,y:0,w:1,h:1,sec:['store','Store: two queues'],p:'Computes the store address; also holds the atomic-memory unit (Mou). It writes no register: its int writeback is fake.',f:[['Fed by','STA0'],['Reads','One int port at priority 2'],['Feedback','Slow feedback from the store unit; a TLB miss means block and issue again']],src:['par:472-477','sch:426-440','st:362-367']},
+    {id:'u_std0',t:'Store data 0 + MOUD',k:'STD + MOUD',s:'store data',c:'plain',x:3,y:1,w:1,h:1,sec:['store','Store: two queues'],p:'Takes the value to be stored, and atomic data (Moud). It writes no register.',f:[['Fed by','STD0'],['Source','One, from an int port or an fp port']],src:['par:493-498']},
+    {id:'u_sta1',t:'Store address 1 + MOU',k:'STA + MOU',s:'address, atomics',c:'plain',x:3,y:2,w:1,h:1,sec:['store','Store: two queues'],p:'The second store-address unit, with its own atomic-memory unit.',f:[['Fed by','STA1'],['Reads','One int port at priority 2']],src:['par:472-477']},
+    {id:'u_std1',t:'Store data 1 + MOUD',k:'STD + MOUD',s:'store data',c:'plain',x:3,y:3,w:1,h:1,sec:['store','Store: two queues'],p:'The second store-data unit.',f:[['Fed by','STD1'],['Source','One, from an int port or an fp port']],src:['par:493-498']}])
+   .concat([0,1,2].map(i=>({id:'u_ldu'+i,t:'Load unit '+i,k:'Load '+i,s:'int port '+(8+i),c:'plain',x:3,y:4+i,w:1,h:1,sec:['cancel','When a load misses'],p:'A scalar load unit. It raises a wakeup when a load fires in stage 0, before the cache hit is known, and raises ld2Cancel at stage 3 if the load is not safe to wake up after all.',f:[['Fed by','LDU'+i],['Reads','Int port '+(8+i)],['Writes','Int or fp register file'],['Wakeup','Stage 0; the queue registers it once'],['Queue feedback','Tied to zero: a load leaves its queue once it passes og1']],src:['par:478-486','ld:887-893','ld:1388','ld:1597','ld:1756','sch:426-440']})))
+   .concat([{id:'u_vlsu0',t:'Vector load/store 0',k:'VLSU 0',s:'incl. segment',c:'plain',x:3,y:7,w:1,h:1,p:'Vector loads and stores, plus segment loads and segment stores.',f:[['Fed by','VLSU0'],['Reads','3 vf ports, 1 v0, 1 vl']],src:['par:487-492']},
+    {id:'u_vlsu1',t:'Vector load/store 1',k:'VLSU 1',s:'loads, stores',c:'plain',x:3,y:8,w:1,h:1,p:'Vector loads and stores only.',f:[['Fed by','VLSU1'],['Reads','3 vf ports, 1 v0, 1 vl']],src:['par:487-492']}]),
+  links:['sta0','sta1','ldu0','ldu1','ldu2','vlsu0','vlsu1'].map(q=>['dsp',q,'f']).concat([['sta0','std0','cp'],['sta1','std1','cp']],['sta0','std0','sta1','std1','ldu0','ldu1','ldu2','vlsu0','vlsu1'].map(q=>['dp','u_'+q,'f']),['sta0','std0','sta1','std1','ldu0','ldu1','ldu2','vlsu0','vlsu1'].map(q=>[q,'dp','f']))},
+ iq:{name:'Inside a queue',c:'plain',cols:5,rows:5,tr:0,cw:[1,1,1,1,1],rw:[.75,1,.8,.9,.8],h:520,hn:540}
+};
+let lv='overview',sel=null,ctx='int0';
+function iqLevel(){const q=QS[ctx],S=SCH[q.s],L=LV.iq,u=q.u,src=[q.src];
+ const og1=q.s==='vec'||q.k==='sta'||q.k==='vlsu'?'uncertain':'success',ws=q.k==='ldu'?'load':u.filter(x=>WSRC[x]).join(', '),ldDep=q.s==='int'||q.k==='ldu'||q.k==='sta'||q.k==='std';
+ const hear=q.s==='mem'?{ldu:'Int writebacks (ports 0-4; load ports come as fast wakeups)',sta:'Int writebacks (ports 0-4; load ports come as fast wakeups)',std:'Int and FP writebacks',vlsu:'Vector, v0 and vl writebacks'}[q.k]:{int:'Int writebacks only',fp:'FP writebacks only',vec:'Vector, v0 and vl writebacks'}[q.s];
+ L.name='Inside '+q.n;L.c=S[1];
+ L.intro=`${q.n} is one of the queues of the ${S[0].toLowerCase()} scheduler. Every queue is built from the same parts: entry groups where uops wait, wakeup and cancel inputs, an age-based pick for each issue port, and replies that free an entry or make it issue again. Click any block for its details.`;
+ L.f=[['Entries',`${q.e}: ${q.q} enq, ${q.simp} simple, ${q.c} complex`],['Enqueue ports',String(q.q)],['Issue ports',`${u.length}: ${u.join(', ')}`],['Writebacks heard',hear],['og1 pass reply',og1],['Load dependency',ldDep?'Tracked: a load unit can wake this queue':'Not tracked; load cancel is tied to zero']]
+  .concat(q.k==='std'?[['Enqueue','A copy of the paired STA enqueue']]:[]).concat(q.k==='vlsu'?[['vleff','A fault-only-first load is blocked until it is the oldest load']]:[]);
+ L.src=src.concat(['ibp:145-147','sch:334-358','ibp:271-285','sch:405-423']);
+ const N=(id,t,k,s,c,x,y,w,h,p,f,sr,extra)=>Object.assign({id,t,k,s,c,x,y,w,h,p,f,src:sr},extra||{});
+ L.nodes=[
+  N('enq','Enqueue ports','Enq ports',q.k==='std'?'copy of the STA uop':'2 new uops a cycle','red',1,0,3,1,q.k==='std'?'An STD queue has no dispatch port. Each of its enqueues copies the paired STA queue’s enqueue, and the address uop’s second source becomes this queue’s first source.':'New uops arrive here from dispatch, up to 2 a cycle. A uop is written only if its port is valid and ready and there is no flush that cycle.',
+   [['Ports','2 (at most 2 allowed)'],['Accepts when','The simple (or others) area has at least 2 free slots, or the enq entries are empty; and no enq entry holds an issued uop'],['Set up on entry','Ready bits from the busy table; not issued; issueTimer 3; data source zero, imm, v0 or reg']],q.k==='std'?['sch:492-509','iq:869-916','iq:303-343']:['iq:224-228','iq:869-916','iq:303-343','ent:23-29'],{sec:q.k==='std'?['store','Store: two queues']:['dsp','Which queue gets it']}),
+  N('eenq','Enq entries','Enq',q.q+' entries','amber',1,1,1,1,'The first stop. Enq entries are built as complex entries, so they can use a same-cycle wakeup. In the cycle after a uop is written in, they also check wakeups delayed by one and two cycles, to catch any that went past while it was being written.',
+   [['Count',q.q+', one per enqueue port'],['Index','The lowest ones'],['Delayed checks','The 1-cycle check can set a ready bit; the 2-cycle check only changes where data comes from'],['Leave','All together, to the simple or complex entries']],['ent:67-70','enq:76-121','ent:138-148','ent:207-211'],{sec:['entry','An entry’s journey']}),
+  N('esimp','Simple entries','Simple',q.simp?q.simp+' entries':'none here',q.simp?'amber':'plain',2,1,1,1,q.simp?'A simple entry issues only from its stored ready bits. When a wakeup arrives it sets the bit, and the uop can be picked in a later cycle. The oldest simple entries are promoted to complex entries.':'This queue has no simple entries: all its other entries are complex, so enq entries move straight into them, all at once and only when enough are free.',
+   [['Count',`${q.simp} = ${q.e} − ${q.q} enq − ${q.c} complex`],['Wakeup','Ready bit only; no same-cycle issue'],['Promotion','Up to 2 a cycle, oldest first, when complex slots are free'],['Rule','Zero, or at least as many as the enqueue ports']],['ibp:145-147','eb:257-260','ent:212-214','iq:548-556','iq:97-98','ent:172-191']),
+  N('ecomp','Complex entries','Complex',q.c+' entries','amber',3,1,1,1,'A complex entry can report itself ready in the very cycle a fast wakeup arrives for its last missing source. That lets a dependent issue right behind its producer and take the value straight off the bypass network.',
+   [['Count',String(q.c)],['Same-cycle issue','Yes (canIssueBypass)'],['Data source then','forward; bypass if a memory unit woke it in the vector scheduler'],['Index','The highest ones']],['eb:257-260','eb:413-429','ent:116-119'],{sec:['wake','Wakeup and select']}),
+  N('pay','Status and payload','Payload','kept in each entry','plain',4,1,1,1,'There is no separate payload array. Each entry keeps its whole record in its own register: a status, an optional immediate and the full decoded uop. Issue reads it out through a one-hot mux.',
+   [['Status','robIdx, fuType, sources, blocked, issued, firstIssue, issueTimer (2 bits), deqPortIdx (1 bit)'],['Per source','Register number, type, ready bit, data source, load dependency, waking unit, register-cache use'],['Immediate','Stored packed; decoded later in the bypass network'],['DataArray.scala','Defined, but not used by the issue queue at this commit']],['eb:100-104','eb:21-37','eb:54-64','oth:35-37','ibp:304-306'],{sec:['codes','Codes inside an entry']}),
+  N('wk','Wakeup inputs','Wakeups','fast and writeback','green',0,1,1,2,'Each cycle, every waiting source compares its register number with the incoming wakeups. A match from a writeback, or from a fast queue wakeup that is not being cancelled, makes it ready.',
+   [['Match','Same register number and the right register type'],['Fast wakeups','From the units in the wakeup config, matched by unit index'],['Writebacks',hear],['Delayed copies','One and two cycles late, for the enq entries'],['Unused types','Tied to false']],['bun:326-358','sch:205-243','eb:300','ent:138-148','sch:338-358'],{sec:['wake','Wakeup and select']}),
+  N('age','Age matrices and select','Select','oldest ready first','blue',1,2,3,1,'Each entry group has its own age matrix: a grid of bits saying which entry arrived first. Each issue port takes the oldest complex entry that can issue, else the oldest simple one, else the oldest enq entry.',
+   [['age(i)(j)','Entry i arrived before entry j; only the upper triangle is stored'],['New entry','Younger than everything already there; in the same cycle, the lower port counts as older'],['Per port','Only entries its unit can run and no busy table blocks'],['Order','Complex, then simple, then enq']],['age:36-48','age:60-90','iq:563-575','iq:415-418']),
+  N('fub','Busy tables','Busy','no result clashes','plain',4,2,1,1,'A port with a unit of latency above 0 keeps a functional-unit busy table. Each bit stands for a future cycle. It stops two results from coming out on the same cycle. Write-port busy tables do the same for register-file writes.',
+   [['Shift','Right by one every cycle'],['Set','On issue, at the issued unit’s latency'],['Cleared','On an og0 failure (shifted by 2) or an og1 block (shifted by 3)'],['Latency used','Fixed latency, +1 with og2; for loads their uncertain latency']],['fbw:21-55','fbr:14-35','iq:122-129','eup:159-174']),
+  N('cnc','Cancel inputs','Cancels','og0, load','red',0,3,1,1,'Speculation can go wrong. og0Cancel says a 0-latency producer failed at og0, so its wakeup this cycle is ignored. Load cancel says a load that woke its dependents early cannot deliver: any source that depends on it drops its ready bit.',
+   [['og0Cancel','From DataPath; only for 0-latency producers (the 4 ALUs and FEX0)'],['Load cancel',ldDep?'ld2Cancel from load stage 3; ld1Cancel is tied to false':'Tied to zero in this queue'],['og1Cancel','Wired in, but the entries do not use it']],['eb:251-254','dp:683-685','sch:237-242','bun:1000-1006','dp:686'],{sec:['cancel','When a load misses']}),
+  N('deq','Issue ports','Issue',u.length+(u.length>1?' ports':' port')+' a cycle','blue',1,3,3,1,'Each port sends its pick on, unless a load cancel hits that uop this cycle. The pick is marked in the entry either way: it becomes issued only if no load cancel hit it, issueTimer restarts at 0, and the port number is saved.',
+   [['Ports',u.join(', ')],['Cancelled pick','Not sent'],['After issue','The entry stays in the queue']],['ibp:23','iq:765-767','eb:386-392','ent:165-169']),
+  N('wq','Wakeup out','Wake out',q.k==='ldu'?'from the load unit':ws?'MultiWakeupQueue':'none','green',0,4,1,1,
+   q.k==='ldu'?'Load queues have no wakeup queue. The load unit raises a wakeup when the load fires in stage 0; this queue registers it once and sends it out, with load dependency 0.':ws?`${ws} ${ws.includes(',')?'are':'is a'} fast-wakeup source${ws.includes(',')?'s':''}. Each uop issued there sends its wakeup into a MultiWakeupQueue, which lets it out after the unit’s latency plus one register.`:'No unit on this queue is listed as a fast-wakeup source, so it sends no fast wakeups.',
+   [['Drops a wakeup on','Redirect, load cancel, og0 failure (stage 1), og1 failure (stage 2)'],['Carries','Register number, write enables, load dependency, is0Lat, register-cache slot']],q.k==='ldu'?['iq:1133-1160']:['iq:142-151','iq:749-763','iq:826-843','mwq:38-75'],{sec:['wake','Wakeup and select']}),
+  N('out','deqDelay → DataPath','To DataPath','one register stage','plain',1,4,3,1,'The issued uop’s fields are read out of its entry and pass one register stage, deqDelay, before they leave the queue for DataPath.',
+   [['Read out','Register numbers, data sources, load dependency, immediate, payload'],['Mux','One-hot, on the final pick']],['iq:241-248','iq:789-820','sch:263-298']),
+  N('resp','Replies','Replies','og0, og1'+(q.s==='vec'||q.k==='vlsu'?', og2':''),'violet',4,3,1,2,'After issue the entry listens to the reply for the stage its uop is in: og0 first, then og1, then og2 if the queue has one. Success frees the entry. Block clears issued, so the uop issues again. Uncertain waits.',
+   [['og0','Sent only on failure, so always block'],['og1 here',`Block on failure; ${og1} on a pass`]].concat(q.k==='sta'||q.k==='vlsu'?[['Later','Feedback from the memory units, matched by sqIdx and lqIdx']]:[]).concat([['Codes','block 00, uncertain 01, success 11']]),['ent:57-62','dp:645-678','eb:84-98','ent:270-285'],{sec:['codes','What a reply means']})];
+ L.links=[['enq','eenq','f'],['eenq','esimp','i'],['esimp','ecomp','i'],['ecomp','pay','i'],['wk','eenq','w'],['eenq','age','f'],['esimp','age','f'],['ecomp','age','f'],['fub','age','i'],['age','deq','f'],['cnc','deq','c'],['deq','out','f'],['deq','wq','w'],['out','resp','i']]}
+
+const zs=$('#zoom'),panel=$('#panel'),zfig=$('#zfig');
+function mk(id,c){return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`}
+function edge(r,tx,ty){const cx=r.X+r.W/2,cy=r.Y+r.H/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];const t=Math.min(dx?r.W/2/Math.abs(dx):1e9,dy?r.H/2/Math.abs(dy):1e9);return[cx+dx*t,cy+dy*t]}
+function conn(a,b,fr){const f=fr==null?.5:fr,ox0=Math.max(a.X,b.X),ox1=Math.min(a.X+a.W,b.X+b.W),oy0=Math.max(a.Y,b.Y),oy1=Math.min(a.Y+a.H,b.Y+b.H);
+ if(oy1-oy0>8){const y=oy0+(oy1-oy0)*f;return a.X<b.X?[a.X+a.W,y,b.X,y]:[a.X,y,b.X+b.W,y]}
+ if(ox1-ox0>8){const x=ox0+(ox1-ox0)*f;return a.Y<b.Y?[x,a.Y+a.H,x,b.Y]:[x,a.Y,x,b.Y+b.H]}
+ return[...edge(a,b.X+b.W/2,b.Y+b.H/2),...edge(b,a.X+a.W/2,a.Y+a.H/2)]}
+const LK={f:['var(--blue)','zb',2.5,''],w:['var(--green)','zg',2.5,'6 4'],c:['var(--red)','zr',2.5,'6 4'],i:['var(--mute)','zm',2,''],cp:['var(--violet)','zv',2.5,'4 3']};
+const sum=a=>a.reduce((s,v)=>s+v,0);
+function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=14,gap=nar?9:14,fs=nar?12.5:14;
+ const cwv=(tr?L.rw:L.cw)||Array(cols).fill(1),rwv=(tr?L.cw:L.rw)||Array(rows).fill(1);
+ const ux=(W-2*pad-(cols-1)*gap)/sum(cwv),uy=(H-2*pad-(rows-1)*gap)/sum(rwv),R={};
+ const pX=i=>pad+sum(cwv.slice(0,i))*ux+i*gap,pY=i=>pad+sum(rwv.slice(0,i))*uy+i*gap;
+ for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pX(x),Y:pY(y),W:pX(x+w)-gap-pX(x),H:pY(y+h)-gap-pY(y)}}
+ let o='<defs>'+Object.values(LK).map(k=>mk(k[1],k[0])).join('')+'</defs>';
+ for(const [a,b,k,d,fr] of L.links){const p=conn(R[a],R[b],fr),s=LK[k];o+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[2]}"${s[3]?` stroke-dasharray="${s[3]}"`:''} marker-end="url(#${s[1]})"${d?` marker-start="url(#${s[1]})"`:''}/>`}
+ if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="var(--green)" stroke-width="2.5" marker-end="url(#zg)"/>`}}
+ for(const n of L.nodes){const r=R[n.id],[sc,fc]=COL[n.c],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34&&r.H<60?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
+  const fitV=t=>t.length*cw+14<=r.H,rot=!fit(n.k)&&r.H>r.W*1.6&&fitV(n.k),lab=fit(n.t)?n.t:rot&&fitV(n.t)?n.t:n.k,lfs=rot||fit(lab)?fs:Math.max(9.5,(eW-8)/(lab.length*.6)),showS=!rot&&r.H>=48&&n.s&&n.s.length*fs*.5+12<=eW;
+  o+=`<g data-nd="${n.id}" tabindex="0" role="button" aria-label="${esc(n.go?(n.go==='iq'?'Look inside '+n.t:'Zoom into the '+n.t):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
+  o+=rot?`<text class="b c" x="${r.X+r.W/2}" y="${cy}" dy="5" transform="rotate(-90 ${r.X+r.W/2} ${cy})" style="font-size:${fs}px">${esc(lab)}</text>`:`<text class="b c" x="${lx}" y="${showS?cy-3:cy+5}" style="font-size:${lfs}px">${esc(lab)}</text>`;
+  if(showS)o+=`<text class="c m" x="${lx}" y="${cy+15}" style="font-size:${fs-1.5}px">${esc(n.s)}</text>`;
+  if(n.go&&r.W>=44&&r.H>=34)o+=`<g aria-hidden="true"><circle cx="${r.X+r.W-12}" cy="${r.Y+12}" r="8" fill="${sc}"/><path d="M${r.X+r.W-16} ${r.Y+12}h8M${r.X+r.W-12} ${r.Y+8}v8" stroke="#fff" stroke-width="2"/></g>`;
+  if(on)o+=`<rect x="${r.X-5}" y="${r.Y-5}" width="${r.W+10}" height="${r.H+10}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  o+='</g>'}
+ const fid=document.activeElement?.closest?.('#zoom [data-nd]')?.dataset.nd;
+ zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.name);
+ if(fid){const f=zs.querySelector(`[data-nd="${fid}"]`);f&&f.focus({preventScroll:true})}}
+function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">Up to the Overview</button>'}
+const GUIDE='<a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a>';
+function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
+ const qsel=lv==='iq'?`<div class="sel"><label for="iqsel">Showing queue</label><select id="iqsel">${Object.values(SCH).map((s,i)=>`<optgroup label="${s[0]}">${Object.values(QS).filter(q=>q.s===Object.keys(SCH)[i]).map(q=>`<option value="${q.id}"${q.id===ctx?' selected':''}>${q.n}</option>`).join('')}</optgroup>`).join('')}</select></div>`:'';
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Blocks with a + zoom in on a single click. Blue arrows carry uops, green dashed lines wakeups, red dashed lines cancels.</p>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(n.src)}<div class="nav">${n.sec?`<a class="btn" href="#${n.sec[0]}">See: ${esc(n.sec[1])}</a>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button>${upBtns()}${GUIDE}</div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);if(lv==='iq')u.searchParams.set('q',ctx);else u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
+function setLevel(l,o){o=o||{};if(!LV[l])l='overview';lv=l;sel=null;if(l==='iq')iqLevel();const L=LV[l];
+ $$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
+ const nar=innerWidth<700;zfig.style.minHeight=(nar?L.hn:L.h)+'px';
+ drawZoom();renderPanel();if(!o.init)setURL();
+ if(o.focus){const f=zs.querySelector('[data-nd]');f&&f.focus({preventScroll:true})}}
+$('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});
+function pick(id,kb){const n=LV[lv].nodes.find(x=>x.id===id);if(!n)return;
+ if(n.go){if(n.q)ctx=n.q;setLevel(n.go,{focus:kb});return}
+ sel=sel===id?null:id;drawZoom();renderPanel();if(kb){const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus()}}
+zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(g)pick(g.dataset.nd)});
+zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.nd,true)}});
+panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),c=e.target.closest('[data-clr]');if(g)setLevel(g.dataset.go);else if(c){const id=sel;sel=null;drawZoom();renderPanel();const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus({preventScroll:true})}});
+panel.addEventListener('change',e=>{if(e.target.id==='iqsel'){ctx=e.target.value;setLevel('iq');const s=$('#iqsel');s&&s.focus()}});
+let zSz='';const roZ=new ResizeObserver(()=>{const b=zs.getBoundingClientRect(),k=Math.round(b.width)+'x'+Math.round(b.height);if(k===zSz)return;zSz=k;drawZoom()});roZ.observe(zs);
+addEventListener('resize',()=>{const L=LV[lv];zfig.style.minHeight=(innerWidth<700?L.hn:L.h)+'px'});
+
+/* ---------- generic stepper ---------- */
+function stepper(p,count,render){let i=0;const bp=$('#'+p+'b'),bn=$('#'+p+'n'),br=$('#'+p+'r'),pos=$('#'+p+'pos');
+ function up(){const n=count();i=Math.max(0,Math.min(n-1,i));bp.disabled=i===0;bn.disabled=i===n-1;pos.textContent=`Step ${i+1} of ${n}`;render(i,n)}
+ bp.onclick=()=>{i--;up();if(bp.disabled)bn.focus()};bn.onclick=()=>{i++;up();if(bn.disabled)bp.focus()};br.onclick=()=>{i=0;up();bn.focus()};
+ return{up,reset(){i=0;up()}}}
+function chips(id,fn){$('#'+id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;$$('#'+id+' .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(+b.dataset.v)})}
+const stp=(el,t,body,sr)=>{el.innerHTML=`<h3>${esc(t)}</h3>${body}${srcs(sr,'Sources')}`};
+
+/* ---------- wakeup and select ---------- */
+let wL=0,wS=0;
+function wkPlan(){const L=wL,arr=L+2,cs=wS?arr+1:arr,last=cs+3,P=[],Wk=[],C=[];
+ for(let c=0;c<=last;c++){P[c]=c===0?['ready','rdy']:c===1?['sel','sel']:c===2?['og0','og']:c===3?['og1','og']:c<=4+L?['ex','ex']:['',''];
+  Wk[c]=c===1?['in','wk']:c>1&&c<arr?['pipe','wk']:c===arr?['out','wk']:['',''];
+  C[c]=c<arr?['wait','wait']:wS&&c===arr?['ready','rdy']:c===cs?['sel','sel']:c===cs+1?['og0','og']:c===cs+2?['og1','og']:c===cs+3?['ex','ex']:['','']}
+ return{arr,cs,last,P,Wk,C}}
+const wkt=$('#wkt'),wkg=$('#wkg');
+function wkText(c,pl){const L=wL,u=L?'multiplier':'ALU',pn=L?'mul x5, x1, x2':'add x5, x1, x2',out=[],sr=new Set();const a=(t,...s)=>{out.push(t);s.forEach(x=>sr.add(x))};
+ if(c===0)a(`Two uops wait in integer queues. The producer, <code>${pn}</code>, sits in Int IQ0 with all its sources ready. The consumer, <code>add x6, x5, x3</code>, sits in Int IQ1 and waits: its source x5 is not ready, so it may not issue.`,'eb:39-45');
+ if(c===0)a('A wakeup is matched by physical register number: the consumer’s x5 has the same number the producer will write.','bun:326-358');
+ if(c===1)a(`The producer is the oldest entry that can issue on ALU0’s port, so the age matrix picks it. It is marked issued and its issueTimer restarts at 0.`,'age:92-100','iq:415-418','eb:386-392');
+ if(c===1)a(`Its wakeup enters ALU0’s MultiWakeupQueue, in the pipe for latency ${L}. The uop itself moves into the deqDelay register.`,'iq:749-763','mwq:38-75','iq:241-248');
+ if(c>1&&c<pl.arr)a(`The wakeup waits in the pipe. Each cycle its load-dependency bits shift left by one. It comes out after ${L} pipe stages plus one final register.`,'iq:153-160','iq:194-196');
+ if(c===2)a('The producer reaches og0 in DataPath, where its register-file sources compete for read ports.'+(L?' If it failed here, its wakeup would be dropped from the wakeup queue (an og0 failure at stage 1).':' If it lost, DataPath would raise og0Cancel for ALU0 in this cycle, and the consumer would ignore the wakeup from a 0-latency producer.'),'dp:607-621',L?'iq:142-151':'eb:251-254');
+ if(c===3)a('The producer is at og1: its values are read and handed to the '+u+'. In an integer queue a pass here is a success reply, which frees its entry.'+(L?' Had it been blocked here, the waiting wakeup would be dropped (an og1 failure at stage 2).':''),'dp:658-679','eb:182-184');
+ if(c===pl.arr)a(`The wakeup comes out and reaches every integer queue. It carries the destination register number, the write enables and an is0Lat flag (${L?'false':'true'} here). The consumer’s source x5 matches.`,'iq:826-843','bun:326-358');
+ if(c===pl.arr&&!wS)a('Because the consumer sits in a complex entry, it can report itself ready in this same cycle, and the age matrix picks it. Its data source for x5 becomes forward: it will take the result straight off the bypass network, as it comes out of the unit.','eb:257-260','eb:413-429');
+ if(c===pl.arr&&wS)a('The consumer sits in a simple entry, so the wakeup only sets its ready bit. A simple entry can not be picked in the same cycle.','eb:257-260','eb:404-405');
+ if(wS&&c===pl.cs)a('One cycle later the consumer is picked, from its stored ready bit.','eb:404-405');
+ if(c===4)a(`The producer runs in the ${u}.`,'dp:658-679');
+ if(c===pl.cs+1)a('The consumer is at og0. Its x5 comes from the bypass network, so it needs no read port for that source.','dp:108-114');
+ if(c===pl.cs+2)a('The consumer is at og1.'+(wS?'':' The bypass network takes the producer’s output for x5 in the cycle it comes out.'),'bn:96-102');
+ if(c===pl.cs+3)a(wS?'The consumer runs one cycle later than a complex entry would have allowed: there is one empty cycle between the two.':'The consumer runs right after the producer: back to back, with no empty cycle between them.','iq:194-196');
+ return[out,[...sr]]}
+const wkS=stepper('wk',()=>wkPlan().last+1,i=>{const pl=wkPlan(),n=pl.last+1;wkg.style.setProperty('--n',n);
+ let h='<div class="h"></div>'+Array.from({length:n},(_,c)=>`<div class="h${c===i?' now':''}">${c}</div>`).join('');
+ for(const [lab,row] of [['Producer',pl.P],['Wakeup',pl.Wk],['Consumer',pl.C]]){h+=`<div class="lab tl">${lab}</div>`;for(let c=0;c<n;c++){const [t,k]=row[c];h+=c>i?'<div class="e"></div>':`<div class="${k?'s-'+k:''}${c===i&&t?' cur':''}">${t}</div>`}}
+ wkg.innerHTML=h;wkg.setAttribute('aria-label',`Cycle chart up to cycle ${i}`);
+ const [t,sr]=wkText(i,pl);stp(wkt,`Cycle ${i}`,t.map(x=>`<p>${x}</p>`).join(''),sr)});
+chips('wkp',v=>{wL=v;wkS.reset()});chips('wkc',v=>{wS=v;wkS.reset()});
+
+/* ---------- load cancel ---------- */
+let cK=0;
+const CN={base:[
+ {t:'The load issues',ld:'Picked from the LDU0 queue',sig:'',rd:0,is:0,dep:'00',dc:'',on:'ld',x:'The LDU0 queue picks <code>ld x5, 0(x1)</code> and sends it to load unit 0. A load queue has no wakeup queue of its own; the load unit will raise the wakeup.',s:['iq:1133-1160']},
+ {t:'Stage 0: wake up early',ld:'Stage 0 fires',sig:'Wakeup for x5 (a guess)',sc:'w',rd:0,is:0,dep:'00',dc:'',on:'ld',x:'When the load fires in stage 0, the load unit raises a wakeup, before it knows whether the cache hits. The memory queue registers it once and sends it out as a fast wakeup. The backend’s wakeup map carries it to the integer scheduler.',s:['ld:887-893','iq:1133-1160','be:216-221']},
+ {t:'The dependent wakes',ld:'In the load pipeline',sig:'',rd:1,is:0,dep:'01',dc:'on',on:'dep',x:'<code>add x6, x5, x7</code> in Int IQ2 matches the wakeup, so x5 is ready. Because a load unit woke it, the entry sets the load dependency for load pipeline 0 to 1. Integer queues track this because a load unit can wake them.',s:['eb:264-276','eup:330-334','eb:300']},
+ {t:'It issues on the guess',ld:'In the load pipeline',sig:'',rd:1,is:1,dep:'10',dc:'on',on:'dep',x:'The dependent is picked and issues. Its dependency shifts left by one each cycle, so the bit has moved. If it wakes uops of its own, they inherit its dependency shifted by one, so the guess passes down the chain.',s:['eb:47-51','eb:203-205','eb:264-276']}],
+ bad:[
+ {t:'Stage 3: not safe',ld:'Stage 3: not safe to wake up',sig:'ld2Cancel',sc:'c',rd:1,is:1,dep:'10',dc:'x',on:'ld',bad:'ld',x:'In stage 3 the load unit finds the load is not safe to wake up: for example it needs a replay, is MMIO, is misaligned or has an exception. It raises ld2Cancel. At this commit ld1Cancel is always false. Vector loads never raise ld2Cancel.',s:['ld:1388','ld:1496','ld:1597','ld:1756']},
+ {t:'The cancel matches',ld:'Cancelled',sig:'LoadShouldCancel',sc:'c',rd:0,is:0,dep:'10',dc:'x',on:'dep',bad:'dep',x:'LoadShouldCancel checks: ld2Cancel is set and dependency bit 1 is set, so the dependent must be cancelled. Its x5 ready bit is cleared and issued is cleared. The entry stays in the queue. In DataPath, a uop leaving og0 is not passed into og1 when its load is cancelled, and wakeups it already sent are dropped from its wakeup queue.',s:['bun:1000-1006','eb:198-201','eb:386-389','dp:622-627','iq:142-151']},
+ {t:'The real value arrives',ld:'Replayed; result written',sig:'Replay wakeup for x5',sc:'w',rd:1,is:0,dep:'00',dc:'',on:'dep',ok:'dep',x:'A scalar load already left its queue when it passed og1, so the replay does not come from the queue. The load is replayed from the load replay queue through the load unit, which raises a new stage-0 wakeup for x5 (LoadUnit.scala L887-893). Integer queues do not listen to the load write ports, because writebacks from units that fast-wake a queue are filtered out (IssueBlockParams.scala L271). The dependent issues again; this time it is not its first issue.',s:['ld:887-893','iq:1133-1160','ibp:271','eb:390']}],
+ good:[
+ {t:'Stage 3: safe',ld:'Stage 3: safe to wake up',sig:'No cancel',rd:1,is:1,dep:'10',dc:'on',on:'ld',ok:'ld',x:'The load hit and is safe, so the load unit raises no ld2Cancel. The guess was right.',s:['ld:1388']},
+ {t:'The guess pays off',ld:'Done',sig:'',rd:1,is:1,dep:'00',dc:'',on:'dep',ok:'dep',x:'With no cancel, the dependent’s og1 reply is success, which frees its entry. Its dependency bits keep shifting left and fall off the end of the 2 bits. The dependent ran as early as it could, right behind the load.',s:['dp:667-678','eb:182-184','eb:203-205']}]};
+const cnSteps=()=>CN.base.concat(cK?CN.good:CN.bad);
+const bits=(d,cls)=>`<span class="bits" aria-label="bits ${d}">${[...d].map(b=>`<i class="${b==='1'?(cls==='x'?'x':'on'):''}">${b}</i>`).join('')}</span>`;
+const cnS=stepper('cn',()=>cnSteps().length,i=>{const s=cnSteps()[i];
+ $('#cnc').innerHTML=`<div class="card${s.bad==='ld'?' bad':s.ok==='ld'?' ok':s.on==='ld'?' on':''}"><h3>Load unit 0</h3><div class="kv"><span>Uop</span><span><code>ld x5, 0(x1)</code></span></div><div class="kv"><span>Now</span><span>${esc(s.ld)}</span></div><div class="kv"><span>Signal</span><span class="sig ${s.sc||''}">${esc(s.sig||'–')}</span></div></div>`+
+ `<div class="card${s.bad==='dep'?' bad':s.ok==='dep'?' ok':s.on==='dep'?' on':''}"><h3>Dependent in Int IQ2</h3><div class="kv"><span>Uop</span><span><code>add x6, x5, x7</code></span></div><div class="kv"><span>x5 ready</span><span>${s.rd?'yes':'no'}</span></div><div class="kv"><span>Issued</span><span>${s.is?'yes':'no'}</span></div><div class="kv"><span>Dependency, pipe 0 (bit 1, bit 0)</span><span>${bits(s.dep,s.dc)}</span></div><div class="kv"><span>Pipes 1, 2</span><span>${bits('00')} ${bits('00')}</span></div></div>`;
+ stp($('#cnt'),s.t,`<p>${s.x}</p>`,s.s)});
+chips('cnk',v=>{cK=v;cnS.reset()});
+
+/* ---------- entry journey ---------- */
+let eK=0;
+const ENS=()=>[
+ {t:'It arrives',g:'e',pos:0,iss:0,x:'Dispatch writes the uop into enq entry 0. That happens only if the enqueue port is valid and ready and there is no flush. Its status is set up: ready bits from the busy table, not issued, issueTimer 3, and a data source of zero, imm, v0 or reg for each source.',s:['iq:224-228','iq:303-343','eb:39-45']},
+ {t:'A second look at wakeups',g:'e',pos:0,iss:0,x:'In the cycle after it was written, the enq entry checks wakeups delayed by one cycle (which can set a ready bit) and by two cycles (which only change where data comes from). This catches wakeups that went past while it was being written.',s:['enq:76-121','ent:138-148']},
+ eK?{t:'Straight to complex',g:'c',pos:3,iss:0,x:'Every simple entry is empty and the complex area has room, so the enq entries move together, all or none, directly into complex entries. Which free slot it gets is picked by EnqPolicy, by position, not by age. In the complex group’s age matrix it is now younger than everything already there.',s:['ent:207-211','enp:14-24','age:60-90']}
+   :{t:'Into a simple entry',g:'s',pos:3,iss:0,x:'Some simple entries are in use, so the enq entries move together, all or none, into simple entries, if there is room. EnqPolicy picks the free slot by position, not by age. In the simple group’s age matrix it is younger than everything already there. The move frees the enq entry.',s:['ent:207-211','enp:14-24','age:60-90','eb:196-197']},
+ eK?null:{t:'Promoted to complex',g:'c',pos:5,iss:0,x:'Each cycle, up to 2 of the oldest simple entries that have not issued move up to complex entries, when enough complex slots are free and the enq entries are not using them that cycle. Ours is now the oldest simple entry, so it moves up.',s:['ent:212-214','iq:548-556']},
+ {t:'Picked',g:'c',pos:eK?3:5,iss:1,x:'All its sources are ready. Each issue port takes the oldest complex entry that can issue, else the oldest simple, else the oldest enq entry. It is the oldest ready complex entry for its port, so it is picked: issued becomes true, issueTimer restarts at 0 and the port number is saved.',s:['eb:39-45','iq:563-575','age:92-100','eb:391-392']},
+ {t:'Waiting for the reply',g:'c',pos:eK?3:5,iss:1,x:'The entry stays. With issueTimer 0 it listens to the og0 reply, with 1 to og1. An og0 reply means block: issued is cleared and it will be picked again. In an integer queue a pass at og1 is success.',s:['ent:57-62','ent:287-291','dp:645-678']},
+ {t:'Freed',g:'',pos:-1,iss:0,x:'The success reply came with no load cancel on its sources, so the entry is freed and can take a new uop. A redirect that flushes its robIdx would also free it.',s:['eb:182-184','eb:207-210']}].filter(Boolean);
+const OCC={e:[1],s:[0,1,4],c:[0,2,5,6,8,9,11,13,14]};
+const enS=stepper('en',()=>ENS().length,i=>{const s=ENS()[i],occ={e:OCC.e,s:eK?[]:OCC.s,c:OCC.c};
+ const grp=(g,name,n,note)=>`<div class="grp"><div class="gl"><span>${name}</span><small>${note}</small></div><div class="slots">${Array.from({length:n},(_,j)=>{const me=s.g===g&&s.pos===j;return `<span class="slot${me?' me'+(s.iss?' iss':''):occ[g].includes(j)?' o':''}"></span>`}).join('')}</div></div>`;
+ $('#eng').innerHTML=grp('e','Enq entries',2,'2 · same-cycle wakeup')+grp('s','Simple entries',6,'6 · ready bits only')+grp('c','Complex entries',16,'16 · same-cycle wakeup')+`<div class="key"><span><i style="--c:var(--red)"></i>Our uop</span><span><i style="--c:var(--amber)"></i>Our uop, issued</span><span><i style="--c:var(--mute)"></i>Other uops</span></div>`;
+ $('#eng').setAttribute('aria-label','Entry groups. Our uop is '+(s.g==='e'?'in an enq entry':s.g==='s'?'in a simple entry':s.g==='c'?'in a complex entry':'gone, its entry freed')+(s.iss?', issued':''));
+ stp($('#ent'),s.t,`<p>${s.x}</p>`,s.s)});
+chips('enk',v=>{eK=v;enS.reset()});
+
+/* ---------- dispatch explorer ---------- */
+const DT=[
+ {n:'Integer add',q:['int0','int1','int2','int3'],u:['ALU0','ALU1','ALU2','ALU3']},
+ {n:'Integer multiply',q:['int0','int1'],u:['ALU0','ALU1']},
+ {n:'Branch',q:['int0','int1','int2'],u:['BJU0','BJU1','BJU2']},
+ {n:'CSR, fence or divide',q:['int3'],u:['BJU3']},
+ {n:'Move int to float',q:['int2'],u:['BJU2']},
+ {n:'FP add or FMA',q:['fp0','fp1','fp2'],u:['FEX0','FEX2','FEX4']},
+ {n:'FP divide',q:['fp0','fp1'],u:['FEX1','FEX3']},
+ {n:'Vector integer add',q:['vf0','vf1'],u:['VFEX0','VFEX2']},
+ {n:'Vector divide',q:['vf2'],u:['VFEX4']},
+ {n:'Scalar load',q:['ldu0','ldu1','ldu2'],u:['Load 0','Load 1','Load 2'],lsq:1},
+ {n:'Scalar store',q:['sta0','sta1'],u:['STA 0','STA 1'],std:1,lsq:1},
+ {n:'Vector load',q:['vlsu0','vlsu1'],u:['VLSU 0','VLSU 1'],lsq:1},
+ {n:'Vector segment load',q:['vlsu0'],u:['VLSU 0']},
+ {n:'Atomic (AMO)',q:['sta0','sta1'],u:['STA 0 MOU','STA 1 MOU'],std:1}];
+let dk=0;const occ={};for(const q in QS)occ[q]=[3,7,5,2][Object.keys(QS).indexOf(q)%4];
+$('#dsk').innerHTML=DT.map((d,i)=>`<button class="chip" data-v="${i}" aria-pressed="${i===0}">${esc(d.n)}</button>`).join('');
+function renderDsp(){const d=DT[dk],k=+$('#dsn').value,n=d.q.length;$('#o-dsn').textContent=k;
+ const rank=d.q.map((q,i)=>i).sort((a,b)=>occ[d.q[a]]-occ[d.q[b]]||a-b),cnt={},as=[];let blk=-1;
+ for(let j=0;j<k;j++){const qi=n>1?rank[j%n]:0,q=d.q[qi];cnt[q]=(cnt[q]||0)+1;if(blk<0&&cnt[q]>2)blk=j;as.push({j,q,port:cnt[q]-1})}
+ $('#dsh').innerHTML=n>1?`${n} queues can take it. Dispatch ranks them by occupancy and hands them out in turn.`:`Only ${esc(QS[d.q[0]].n)} can take it, so the choice is fixed.`;
+ $('#dsq').innerHTML=d.q.map((q,i)=>{const r=rank.indexOf(i),mine=as.filter(a=>a.q===q);return `<div class="qrow"><div><div class="qn">${esc(QS[q].n)}<small>${esc(d.u[i])}${n>1?` · rank ${r}${r===0?', least busy':''}`:''}</small></div><div class="qa">${mine.map(a=>`<span class="tok${blk>=0&&a.j>=blk?' blk':''}">uop ${a.j+1}${blk>=0&&a.j>=blk?' waits':' → port '+a.port}</span>`).join('')}${d.std&&mine.filter(a=>blk<0||a.j<blk).length?`<span class="tok std">copy → ${esc(QS['std'+q.slice(-1)].n)}</span>`:''}</div></div>${n>1?`<div class="slr"><label for="oc-${q}"><span>Waiting for ${esc(d.u[i])}</span> <output>${occ[q]}</output></label><input type="range" id="oc-${q}" data-q="${q}" min="0" max="${QS[q].e}" step="1" value="${occ[q]}"></div>`:''}</div>`}).join('');
+ const why=[];const sr=new Set();const a=(t,...s)=>{why.push(t);s.forEach(x=>sr.add(x))};
+ if(n>1)a(`Dispatch groups units by the exact set of execution units that can run them. For this group there are ${n}. Each cycle it compares their occupancy counts pairwise and keeps a ranking in a register, rank 0 being the least busy.`,'nd:75-91','nd:360-377');
+ else a('A uop whose unit exists in only one queue gets a fixed queue choice.','nd:417-435');
+ if(n>1)a(`Inside one dispatch group, the k-th uop of this kind goes to the queue ranked k mod ${n}: the first to rank 0, the next to rank 1, and so on.`,'nd:379-390','nd:398-416');
+ a('The queue choice is a register, worked out from the rename stage one cycle before the uop reaches dispatch. For each queue, the n-th uop that picked it goes to its n-th enqueue port.','nd:417-435','nd:436-441');
+ if(blk>=0)a(`Each queue takes at most 2 uops a cycle. Uop ${blk+1} would be the third for its queue, so it is blocked, and so is every uop after it in the group. They try again next cycle.`,'nd:486-494');
+ if(d.std)a('A store or AMO also needs the paired STD queue to be ready. The scheduler writes a copy of the uop into it; the STD queue has no dispatch port.','sch:374-380','sch:492-509');
+ if(d.lsq)a('Loads and stores also need room in the load or store queue, checked in order: once one slot is refused, every later slot is too.','nd:673-685');
+ stp($('#dst'),blk>=0?`${blk} of ${k} go this cycle`:`All ${k} go this cycle`,why.map(x=>`<p>${x}</p>`).join(''),[...sr])}
+$('#dsk').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;dk=+b.dataset.v;$$('#dsk .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDsp()});
+$('#dsn').addEventListener('input',renderDsp);
+$('#dsq').addEventListener('input',e=>{const q=e.target.dataset.q;if(!q)return;occ[q]=+e.target.value;const id=e.target.id;renderDsp();const f=document.getElementById(id);f&&f.focus()});
+
+/* ---------- store split ---------- */
+const STS=[
+ {t:'One store uop',d:'<code>sd x7, 8(x5)</code>',a:'–',b:'–',on:'d',x:'Dispatch sees one store uop. Its base address is in x5 and the value to store is in x7. It picks STA0 or STA1 like any uop with two possible queues. The STD queues are not even considered: they have no dispatch port.',s:['nd:50-51','nd:360-377']},
+ {t:'Both queues must have room',d:'Waiting for ready',a:'Port ready?',b:'Port ready?',on:'ab',x:'The STA0 port tells dispatch it is ready only if the STA0 port and the paired STD0 port are both ready. The pairing is fixed: the first STD enqueue ports go with the STA ports.',s:['sch:374-380','sch:459-470']},
+ {t:'Written twice',d:'Sent',a:'src0 = x5 (waiting)',b:'src0 = x7 (waiting)',on:'ab',x:'STA0 takes the uop as it is. STD0 gets a copy, and the address uop’s second source, x7, becomes the data queue’s first source, with its ready state, register type, load dependency, register-cache info and sqIdx.',s:['sch:492-509']},
+ {t:'They wait apart',d:'',a:'Waits for x5',b:'Waits for x7',on:'ab',x:'Each entry waits only for its own source. The STD source can be an int or an fp register. Fast wakeups into STD queues have their fp-write flag forced off: a code comment says this disables fp-load and FEX fast wakeup to STD.',s:['par:493-498','sch:488-489','eb:39-45']},
+ {t:'The address side issues',d:'',a:'Issued; og1 says uncertain',b:'Waits for x7',on:'a',x:'x5 is ready, so STA0 issues. It reads one int port at priority 2. Passing og1 only earns an uncertain reply for a store-address queue, so the entry stays and waits for feedback from the store unit, matched by its sqIdx.',s:['par:472-477','dp:658-678','ent:270-285']},
+ {t:'TLB miss: try again',d:'',a:'Feedback miss → block',b:'Waits for x7',on:'a',bad:'a',x:'The store unit’s slow feedback reports hit only if there was no TLB miss (and no misalignment replay). Here it missed, so the queue turns it into a block reply: issued is cleared and STA0 issues the uop again later.',s:['st:362-367','st:525','iq:1109-1131','eb:386-389']},
+ {t:'Address done',d:'',a:'Feedback hit → success, freed',b:'Waits for x7',on:'a',ok:'a',x:'On the next try the feedback is a hit, which the queue turns into success. The STA0 entry is freed.',s:['iq:1109-1131','eb:182-184']},
+ {t:'The data side issues',d:'',a:'Freed',b:'Issued; og1 success, freed',on:'b',ok:'b',x:'When x7 is ready, STD0 issues to the store-data unit, which writes no register. A store-data queue is not on the uncertain list, so passing og1 is a success reply and frees its entry. Address and data travelled separately, each as soon as it could.',s:['par:493-498','dp:658-678']}];
+const stS=stepper('st',()=>STS.length,i=>{const s=STS[i],cl=k=>s.bad===k?' bad':s.ok===k?' ok':s.on.includes(k)?' on':'';
+ $('#stc').innerHTML=`<div class="card${cl('d')}"><h3>Dispatch</h3><div class="kv"><span>Uop</span><span>${s.d||'–'}</span></div></div><div class="card${cl('a')}"><h3>STA0: store address</h3><div class="kv"><span>Holds</span><span>${i>=2?'base x5, offset':'–'}</span></div><div class="kv"><span>State</span><span>${esc(s.a)}</span></div></div><div class="card${cl('b')}"><h3>STD0: store data</h3><div class="kv"><span>Holds</span><span>${i>=2?'value x7, sqIdx':'–'}</span></div><div class="kv"><span>State</span><span>${esc(s.b)}</span></div></div>`;
+ stp($('#stt'),s.t,`<p>${s.x}</p>`,s.s)});
+
+/* ---------- table of queues ---------- */
+$('#qtab').innerHTML=Object.keys(SCH).map(s=>Object.values(QS).filter(q=>q.s===s).sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})).map(q=>`<tr><td><b>${esc(q.n)}</b> · ${esc(SCH[s][0])}</td><td>${q.e}</td><td>${q.q} · ${q.simp} · ${q.c}</td><td>${q.u.length}</td><td>${esc(q.u.join(', '))}</td></tr>`).join('')).join('');
+
+/* ---------- sidebar ---------- */
+const SIDE=[
+ {g:'The diagram',it:[['explore','Explore the schedulers']]},
+ {g:'How a scheduler works',it:[['wake','Wakeup and select, cycle by cycle'],['cancel','When a load misses: cancel and re-issue'],['entry','An entry’s journey through a queue']]},
+ {g:'Getting uops into the queues',it:[['dsp','Which queue gets it: dispatch'],['store','Store: two queues, one instruction'],['queues','All 19 issue queues'],['codes','Data sources and replies']]},
+ {g:'Related guides',ln:[['../index.html','Kunminghu-v2 Interactive Guide'],['../l2-chi-l3-guide/index.html','L2–CHI–L3 guide']]},
+ {g:'Reference',it:[['sources','Sources']]}];
+const side=$('#side'),sl=$('#sideL');
+sl.innerHTML=SIDE.map((g,gi)=>`<div class="sideg" data-gi="${gi}">${esc(g.g)}</div>`+(g.ln?g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}">${esc(t)}</a>`):g.it.map(([id,t])=>`<a href="#${id}" data-t="${id}" data-gi="${gi}">${esc(t)}</a>`)).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
+$('#sideQ').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let n=0;const shown=new Set();$$('#sideL a').forEach(a=>{a.hidden=!!q&&!a.textContent.toLowerCase().includes(q)&&!SIDE[a.dataset.gi].g.toLowerCase().includes(q);if(!a.hidden){n++;shown.add(a.dataset.gi)}});$$('#sideL .sideg').forEach(h=>h.hidden=!shown.has(h.dataset.gi));$('#sideX').hidden=!!n});
+$('#sideQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('#sideL a').find(x=>!x.hidden);if(a){e.preventDefault();a.click()}}});
+const fab=$('#sideF'),bk=$('#sideB');
+function openSide(o){side.classList.toggle('open',o);bk.hidden=!o;fab.setAttribute('aria-expanded',o);if(o)$('#sideQ').focus();else if(document.activeElement&&side.contains(document.activeElement))fab.focus()}
+$('#sideT').onclick=()=>{if(innerWidth>=1100){const c=side.classList.toggle('col');document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')}else openSide(false)};
+fab.onclick=()=>openSide(true);bk.onclick=()=>openSide(false);
+sl.addEventListener('click',e=>{if(e.target.closest('a')&&innerWidth<1100)openSide(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('open'))openSide(false)});
+const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){const id=en.target.id;$$('#sideL a[data-t]').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id))}},{rootMargin:'-30% 0px -60% 0px'});
+$$('#sideL a[data-t]').forEach(a=>{const t=document.getElementById(a.dataset.t);t&&io.observe(t)});
+
+/* ---------- start ---------- */
+const P0=new URLSearchParams(location.search),S0=P0.get('s'),Q0=P0.get('q');
+if(Q0&&QS[Q0])ctx=Q0;
+setLevel(S0&&LV[S0]?S0:'overview',{init:true});
+wkS.up();cnS.up();enS.up();renderDsp();stS.up();
+}
+</script>
+</body>
+</html>
