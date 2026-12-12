@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Core, CPU and Cluster</title>
+<title>Kunminghu-v2 Interactive Guide</title>
 <meta name="claude:search" content="An interactive explainer of how a core, a CPU chip and a cluster nest inside each other, drawn from the open-source XiangShan Kunminghu V2 RISC-V design. Zoom between levels on a metro line, click blocks for details, follow instructions, memory requests and interrupts step by step, and open a companion guide to the CHI link between the L2 and L3 caches.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
@@ -307,6 +307,16 @@ svg .bn{font-size:13px;font-weight:800;pointer-events:none}
 .sidel a:hover{background:var(--tint)}
 .sidel a[aria-current=true]{background:var(--blueT);border-left-color:var(--blue);font-weight:700}
 .sidel a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.kick{margin:0 0 4px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.sides{padding:10px 10px 4px;border-bottom:1px solid var(--line)}
+.sides input{width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Figtree,system-ui,sans-serif}
+.sides input:focus-visible{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.sidefl{margin:8px 0 6px;font-size:13px;line-height:1.35;color:var(--mute)}
+.sidefl b{color:var(--ink)}
+.sidefl button{display:inline;margin:0;padding:0;border:0;background:none;color:var(--blue);font:700 13px Figtree,system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:24px}
+.sidefl button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sidel a[hidden],.sideg[hidden],.sidelv[hidden]{display:none}
+.sidenone{padding:10px;color:var(--mute);font-size:14px}
 .sidelv{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 2px}
 .sidelv button:first-child{grid-column:1/-1}
 .sidelv button{min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer}
@@ -319,7 +329,7 @@ svg .bn{font-size:13px;font-weight:800;pointer-events:none}
  body{padding-left:248px}
  body.sidecol{padding-left:60px}
  .side.col{width:60px}
- .side.col .sidet,.side.col .sidel{display:none}
+ .side.col .sidet,.side.col .sidel,.side.col .sides{display:none}
  .side.col .sidehd{justify-content:center;padding:12px 0;border:0}
  .side.col .sidetog svg{transform:rotate(180deg)}
 }
@@ -539,12 +549,14 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
 <body>
 <nav class="side" id="side" aria-label="Page sections">
  <div class="sidehd"><span class="sidet">Sections</span><button type="button" class="sidetog" id="sideT" aria-expanded="true" aria-controls="sideL" aria-label="Collapse the sections sidebar"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+ <div class="sides"><input type="search" id="sideQ" placeholder="Search sections" aria-label="Search sections" autocomplete="off"><div class="sidefl" id="sideN" hidden></div></div>
  <div class="sidel" id="sideL"></div>
 </nav>
 <button type="button" class="sidefab" id="sideF" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sections</button>
 <div class="sidebk" id="sideB" hidden></div>
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
+  <p class="kick">Kunminghu-v2 Interactive Guide</p>
   <h1>Core, CPU and cluster, one inside the other</h1>
   <p class="lead">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. Ride the line to zoom in, and change the machine below to see every level redraw.</p>
   <nav class="metro" aria-label="Zoom level" id="metro">
@@ -1713,7 +1725,7 @@ function renderTrace(){
  tprev.disabled=TR.i===0;tnext.disabled=TR.i===n-1;
  tplay.textContent=TR.timer?'Pause':TR.i===n-1?'Replay':'Play';
 }
-function refresh(){renderTrace();ctRender();renderPanel();draw()}
+function refresh(){renderTrace();ctRender();renderPanel();draw();if(window.sideFilt)sideFilt()}
 function stopTimer(){if(TR.timer){clearInterval(TR.timer);TR.timer=null}}
 function startTrace(k){stopTimer();TR.ins=k;TR.i=0;TR.sel=null;TR.meter=null;TR.extOn=false;refresh()}
 function stopTrace(){stopTimer();TR.ins=null;refresh()}
@@ -1964,8 +1976,9 @@ function cpSelect(k,kb){ctStop();CT.sc=null;CP.sel=k;refresh();if(kb){const el=s
    because selecting can redraw the drawing or scroll the page under the pointer before the second click lands */
 const CHIC={t:null};
 svg.addEventListener('click',e=>{
- if(CHIC.t){clearTimeout(CHIC.t);CHIC.t=null;e.stopImmediatePropagation();location.href=CHIG;return}
- const t=e.target.closest('[data-k="chi"],[data-c="xbar"]');if(!t)return;
+ const t=e.target.closest('[data-k="chi"],[data-c="xbar"]');
+ if(CHIC.t){clearTimeout(CHIC.t);CHIC.t=null;if(t){e.stopImmediatePropagation();location.href=CHIG;return}}
+ if(!t)return;
  e.stopImmediatePropagation();const k=t.dataset.k,c=t.dataset.c;
  CHIC.t=setTimeout(()=>{CHIC.t=null;if(k)selectBlock(k);else cpSelect(c)},300)},true);
 svg.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){e.stopImmediatePropagation();cpSelect(c.dataset.c)}},true);
@@ -2606,8 +2619,8 @@ const SIDE=[
  {g:'Build and compare',it:[['build','Build a machine'],['distance','The real difference is distance'],['sbs','Side by side'],['ccl','"Cluster" can also mean a group of cores']]}];
 const sideEl=document.getElementById('side'),sideL=document.getElementById('sideL'),sideT=document.getElementById('sideT'),sideF=document.getElementById('sideF'),sideB=document.getElementById('sideB'),sideMQ=matchMedia('(max-width:1099px)');
 const LVN={cluster:['Cluster','var(--blue)'],cpu:['CPU','var(--amber)'],core:['Core','var(--red)']};
-sideL.innerHTML=SIDE.map(g=>g.ln?`<div class="sideg">${g.g}</div>`+g.ln.map(([h,t])=>`<a href="${h}">${t}</a>`).join(''):g.lv?`<div class="sideg">${g.g}</div><div class="sidelv">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
- :`<div class="sideg">${g.g}${g.lvl?`<small data-cn="${g.lvl}"></small>`:''}</div>`+g.it.map(([id,t])=>`<a href="#${id}" data-s="${id}"${g.lvl?` data-lvl="${g.lvl}"`:''}>${t}</a>`).join('')).join('');
+sideL.innerHTML=SIDE.map((g,gi)=>g.ln?`<div class="sideg" data-gi="${gi}">${g.g}</div>`+g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}" data-rel="1">${t}</a>`).join(''):g.lv?`<div class="sideg" data-gi="${gi}">${g.g}</div><div class="sidelv" data-gi="${gi}">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
+ :`<div class="sideg" data-gi="${gi}">${g.g}${g.lvl?`<small data-cn="${g.lvl}"></small>`:''}</div>`+g.it.map(([id,t])=>`<a href="#${id}" data-s="${id}" data-gi="${gi}"${g.lvl?` data-lvl="${g.lvl}"`:''}>${t}</a>`).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
 const sideLinks=[...sideL.querySelectorAll('a[data-s]')];
 let sideCol=false;try{sideCol=localStorage.getItem('ccc-side')==='1'}catch(e){}
 function sideApply(){
@@ -2640,7 +2653,45 @@ sideL.addEventListener('click',e=>{
  if(a.dataset.lvl&&S.lvl!==a.dataset.lvl)go(a.dataset.lvl);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{sideGo(a.dataset.s);if(drawer)a.blur()}));
 });
+/* filter the list: by the search box, and by the block selected on the diagram */
+const sideQ=document.getElementById('sideQ'),sideN=document.getElementById('sideN'),sideX=document.getElementById('sideX');
+const T_ALU=['trace','uj','dp','kiq','kmv'],T_FP=['trace','uj','dp','kiq'],T_VEC=['trace','uj','kvu','kiq'],C_L3=['cbk','csh','cx','cc','cpf','cbw','cgr','clt','cat'],C_IRQ=['ctr-int','cam','cgr'];
+const SREL={
+ bp:['trace','meter','bm','kbp','ktd'],ftq:['trace','meter','bm','kbp','kfe'],ic:['trace','meter','kfe','cl','ktl'],ibuf:['trace','kfe','kfu','meter'],
+ dec:['trace','meter','kfu','kvu','kfe'],ren:['trace','meter','rn','kmv','kfu'],rob:['trace','meter','rf','kex','ktd','bm'],
+ cInt:T_ALU,cFp:T_FP,cVec:T_VEC,ALU:T_ALU,BJU:[...T_ALU,'bm','kbp'],FEX:T_FP,VFEX:T_VEC,
+ ld:['trace','sf','klm','cl','uj'],st:['trace','sf','uj','cmo'],vls:['trace','kvu','uj'],lsq:['sf','klm','rf','cmo'],
+ dc:['cl','klm','sf','ktl','cat'],tlb:['ktl','klm'],l2:['cl','klm','cx','cc','cat','REL'],chi:['ctr','cx','cc','cbk','REL'],
+ 'c:l2':['cx','cc','cfs','cpf','ctr','cbw','cat','REL'],'c:xbar':['ctr','cbk','cam','cly','REL'],'c:l3':[...C_L3,'REL'],'c:b':C_L3,
+ 'c:dir':['cc','cfs','cgr','cx'],'c:ncb':['cbw','ctr','clt'],'c:mem':['cbw','ctr','clt'],'c:dram':['cbw','clt','cam'],
+ 'c:mmio':['cam','ctr'],'c:dev':['cam','ctr'],'c:tmr':C_IRQ,'c:plic':C_IRQ,'c:aplic':C_IRQ,'c:imsic':C_IRQ,'c:dbg':['cam']};
+function sideBlock(){
+ if(S.lvl==='core'&&TR.sel){const k=TR.sel,b=k.replace(/\d+$/,'');const rel=SREL[k]||SREL[b];return rel&&{key:'k:'+k,name:(DET[k]&&DET[k].name)||k,rel}}
+ if(S.lvl==='cpu'&&CP.sel){const k=CP.sel,b=k.startsWith('l2:')?'l2':/^b\d$/.test(k)?'b':k;const rel=SREL['c:'+b];const d=cdet(k);return rel&&{key:'c:'+k,name:(d&&d.name)||k,rel}}
+ return null}
+let sideAll=null,sideSt='';
+function sideFilt(){
+ const q=sideQ.value.trim().toLowerCase(),bk=sideBlock();
+ if(sideAll&&(!bk||sideAll!==bk.key))sideAll=null;
+ const on=!!bk&&sideAll!==bk.key,st=q+'|'+(bk?bk.key:'')+'|'+on+'|'+S.lvl;
+ if(st===sideSt)return;sideSt=st;
+ const rel=on?new Set(bk.rel):null,shown=new Set();let any=0;
+ sideL.querySelectorAll('a[data-gi]').forEach(a=>{const g=SIDE[a.dataset.gi];
+  let ok=!q||a.textContent.toLowerCase().includes(q)||g.g.toLowerCase().includes(q);
+  if(ok&&rel&&g.it&&g.it.length>1)ok=rel.has(a.dataset.s);
+  if(ok&&rel&&a.dataset.rel)ok=rel.has('REL');
+  a.hidden=!ok;if(ok){shown.add(a.dataset.gi);any++}});
+ sideL.querySelectorAll('.sideg[data-gi],.sidelv').forEach(el=>{const g=SIDE[el.dataset.gi];el.hidden=g.lv?!!q:!shown.has(el.dataset.gi)});
+ sideX.hidden=!!any;
+ if(bk){sideN.hidden=false;sideN.innerHTML=on?`Sections for <b>${bk.name}</b> · <button type="button" data-sa="1">Show all</button>`:`Showing all sections · <button type="button" data-sa="0">Only ${bk.name}</button>`}
+ else{sideN.hidden=true;sideN.innerHTML=''}
+}
+window.sideFilt=sideFilt;
+sideQ.addEventListener('input',sideFilt);
+sideQ.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=[...sideL.querySelectorAll('a[data-s]')].find(x=>!x.hidden);if(a){e.preventDefault();a.click()}}});
+sideN.addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if(!b)return;const bk=sideBlock();sideAll=b.dataset.sa==='1'&&bk?bk.key:null;sideFilt();const nb=sideN.querySelector('button');if(nb)nb.focus()});
 function sideSync(){
+ sideFilt();
  sideL.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lv===S.lvl)));
  sideL.querySelectorAll('[data-cn]').forEach(cn=>cn.textContent=S.lvl===cn.dataset.cn?'':'Opens the '+LVN[cn.dataset.cn][0]+' level');
  let cur=null;const lim=Math.min(160,innerHeight*.3);

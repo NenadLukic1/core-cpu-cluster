@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L2–CHI–L3 guide</title>
+<title>L2–CHI–L3 guide · Kunminghu-v2 Interactive Guide</title>
 <meta name="claude:search" content="An interactive guide to how the XiangShan Kunminghu V2 L2 cache connects to the L3 over AMBA CHI. Ride a metro line to zoom from the whole path into the L2 slices, the six CHI channels and the OpenLLC home node, step through real transactions message by message, decode TxnIDs and explore snoop responses. A clickable block diagram with a fact panel, in the style of a technical explainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
@@ -56,11 +56,12 @@ dt{color:var(--mute)}
 dd{margin:0;font-weight:600}
 .hint{margin-top:auto;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
 .nav{display:flex;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
-button.btn,.chip{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.btn:hover{border-color:var(--ink)}
+button.btn,a.btn,.chip{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+button.btn:hover,a.btn:hover{border-color:var(--ink)}
 .chip:hover{border-color:var(--blue)}
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-button.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.btn:focus-visible,a.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 button.btn:disabled{opacity:.4;cursor:default}
 .ins{display:flex;flex-wrap:wrap;gap:8px}
 .tl{font-weight:800}
@@ -136,11 +137,16 @@ td code{font-size:13px}
 .sidetog:focus-visible,.sidefab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sidel{overflow-y:auto;overscroll-behavior:contain;padding:8px 8px 24px;flex:1}
 .sidel a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.25;border-left:3px solid transparent}
+.sides{padding:10px 10px 4px;border-bottom:1px solid var(--line)}
+.sides input{width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Figtree,system-ui,sans-serif}
+.sides input:focus-visible{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.sidel a[hidden]{display:none}
+.sidenone{padding:10px;color:var(--mute);font-size:14px}
 .sidel a:hover{background:var(--tint)}
 .sidel a[aria-current=true]{background:var(--blueT);border-left-color:var(--blue);font-weight:700}
 .sidel a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
 .sidefab,.sidebk{display:none}
-@media(min-width:1100px){body{padding-left:248px}body.sidecol{padding-left:60px}.side.col{width:60px}.side.col .sidet,.side.col .sidel{display:none}.side.col .sidehd{justify-content:center;padding:12px 0;border:0}.side.col .sidetog svg{transform:rotate(180deg)}}
+@media(min-width:1100px){body{padding-left:248px}body.sidecol{padding-left:60px}.side.col{width:60px}.side.col .sidet,.side.col .sidel,.side.col .sides{display:none}.side.col .sidehd{justify-content:center;padding:12px 0;border:0}.side.col .sidetog svg{transform:rotate(180deg)}}
 @media(max-width:1099px){.side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}.side.open{transform:none;visibility:visible;box-shadow:0 0 40px rgba(0,0,0,.25)}.sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}body{padding-bottom:68px}.sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}}
 @media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:400px}}
 @media(max-width:600px){.metro .st small{display:none}.st i{width:40px;height:40px;border-width:6px}.metro::before{top:16px}.fig.tall{min-height:560px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cbg code{display:none}.bitr span b{font-size:14px}.bitr span small{display:none}}
@@ -152,6 +158,7 @@ td code{font-size:13px}
 <body>
 <nav class="side" id="side" aria-label="Page sections">
  <div class="sidehd"><span class="sidet">Sections</span><button type="button" class="sidetog" id="sideT" aria-expanded="true" aria-controls="sideL" aria-label="Collapse the sections sidebar"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+ <div class="sides"><input type="search" id="sideQ" placeholder="Search sections" aria-label="Search sections" autocomplete="off"></div>
  <div class="sidel" id="sideL"></div>
 </nav>
 <button type="button" class="sidefab" id="sideF" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sections</button>
@@ -159,7 +166,7 @@ td code{font-size:13px}
 
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
-  <a class="crumb" href="../index.html">← Back to Core, CPU and cluster</a>
+  <a class="crumb" href="../index.html">← Back to Kunminghu-v2 Interactive Guide</a>
   <h1 data-sec="Explore the path">From L2 to L3 over CHI</h1>
   <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Ride the line to zoom in, and click any block for its details.</p>
   <nav class="metro" aria-label="Zoom level" id="metro">
@@ -358,8 +365,8 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
   o+='</g>'}
  zs.innerHTML=o}
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
- if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Blue lines are CHI; grey lines are TileLink or internal paths. Double-headed arrows carry traffic both ways.</p>`;return}
- panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Blue lines are CHI; grey lines are TileLink or internal paths. Double-headed arrows carry traffic both ways.</p><div class="nav"><a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a></div>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
 function setLevel(l,keep){lv=l;sel=keep||null;$$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));drawZoom();renderPanel()}
 $('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});
 function pick(id){sel=sel===id?null:id;drawZoom();renderPanel()}
@@ -496,7 +503,9 @@ $('#snl').addEventListener('change',renderSnoop);
 
 /* ---------- sidebar ---------- */
 const side=$('#side'),sl=$('#sideL'),secs=$$('[data-sec]');
-sl.innerHTML=secs.map(h=>{const t=h.id==='t-trace'||h.id==='t-txn'||h.id==='t-snoop'?h.closest('section').id:(h.closest('section,header').id||'top');return `<a href="#${t}" data-t="${t}">${esc(h.dataset.sec)}</a>`}).join('');
+sl.innerHTML=secs.map(h=>{const t=h.id==='t-trace'||h.id==='t-txn'||h.id==='t-snoop'?h.closest('section').id:(h.closest('section,header').id||'top');return `<a href="#${t}" data-t="${t}">${esc(h.dataset.sec)}</a>`}).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
+$('#sideQ').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let n=0;$$('#sideL a').forEach(a=>{a.hidden=!!q&&!a.textContent.toLowerCase().includes(q);if(!a.hidden)n++});$('#sideX').hidden=!!n});
+$('#sideQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('#sideL a').find(x=>!x.hidden);if(a){e.preventDefault();a.click()}}});
 const fab=$('#sideF'),bk=$('#sideB');
 function openSide(o){side.classList.toggle('open',o);bk.hidden=!o;fab.setAttribute('aria-expanded',o)}
 $('#sideT').onclick=()=>{if(innerWidth>=1100){const c=side.classList.toggle('col');document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')}else openSide(false)};
