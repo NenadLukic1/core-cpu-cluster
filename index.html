@@ -1114,7 +1114,7 @@ add  a1, a0, 1     # needs a0</pre>
 const S={lvl:'cluster',nodes:4,cpus:2,cores:16,smt:true};
 try{const v=JSON.parse(localStorage.getItem('ccc-explainer')||'{}');for(const k in S)if(k in v)S[k]=v[k];}catch(e){}
 if(!['cluster','cpu','core'].includes(S.lvl))S.lvl='cluster';
-const SRC='https://github.com/OpenXiangShan/XiangShan/blob/be04022a013780b1c6d81b6dfff0cc9804aa7dd2/src/main/scala/';
+const SRC='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/';
 const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],SC:['xiangshan/backend/issue/Scheduler.scala','Scheduler.scala'],BE:['xiangshan/backend/Backend.scala','Backend.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala'],FT:['xiangshan/frontend/FauFTB.scala','FauFTB.scala']};
 const BOX={};
 const TR={ins:null,i:0,timer:null,sel:null,meter:null,extOn:false,ext:new Set(['I','M','A','FD','C','B','Zk','V','H'])};
@@ -1765,7 +1765,7 @@ const LAT=[['L1 cache, in the core',1,'var(--red)'],['L2 cache, in the core',4,'
 const mx=Math.log10(30000)+.4;
 document.getElementById('lat').innerHTML=LAT.map(([l,v,c])=>`<div class="row"><span>${l}</span><div class="bar" style="--c:${c};width:${((Math.log10(v)+.4)/mx*100).toFixed(1)}%"></div><span>${v>=1000?fmt(v/1000)+' µs':v+' ns'}</span></div>`).join('');
 /* ===== CPU level: the Kunminghu V2 chip (XSTop with KunminghuV2Config, OpenLLC L3, CoupledL2) ===== */
-const XSB='https://github.com/OpenXiangShan/XiangShan/blob/be04022a013780b1c6d81b6dfff0cc9804aa7dd2/';
+const XSB='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/';
 const LLCB='https://github.com/OpenXiangShan/OpenLLC/blob/9e6f78209b2f215fb9f6a8f0de250995ff3ab63d/src/main/scala/openLLC/';
 const L2B='https://github.com/OpenXiangShan/CoupledL2/blob/88c39b9e3e4a6bc2c725013216c4da96fb89f3ec/src/main/scala/coupledL2/';
 Object.assign(FILES,{TOP:['top/Top.scala','Top.scala'],SOC:['system/SoC.scala','SoC.scala'],TIM:['device/TIMER.scala','TIMER.scala'],MK:['Makefile','Makefile',XSB],
