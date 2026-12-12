@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Core, CPU and Cluster</title>
+<meta name="claude:search" content="An interactive explainer of how a core, a CPU chip and a cluster nest inside each other, drawn from the open-source XiangShan Kunminghu V2 RISC-V design. Zoom between levels on a metro line, click blocks for details, follow instructions, memory requests and interrupts step by step, and open a companion guide to the CHI link between the L2 and L3 caches.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -60,7 +61,8 @@ dt{color:var(--mute)}
 dd{margin:0;font-weight:600}
 .hint{margin-top:auto;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
 .nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-button.btn{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}a.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}a.btn:hover{border-color:var(--ink)}
+button.btn,a.btn{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.btn:hover{border-color:var(--ink)}
 button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 button.btn:disabled{opacity:.4;cursor:default}
@@ -1105,7 +1107,7 @@ const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/ba
 const BOX={};
 const TR={ins:null,i:0,timer:null,sel:null,meter:null,extOn:false,ext:new Set(['I','M','A','FD','C','B','Zk','V','H'])};
 const CLU={cInt:['ALU0','ALU1','ALU2','ALU3','BJU0','BJU1','BJU2','BJU3'],cFp:['FEX0','FEX1','FEX2','FEX3','FEX4'],cVec:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4']};
-const COMMON=['bp','ftq','ic','ibuf','dec','ren','rob','l2'];
+const COMMON=['bp','ftq','ic','ibuf','dec','ren','rob','l2','chi'];
 const EXT=[
  {k:'I',l:'I base',n:'RV64I, the integer base',t:'Integer arithmetic, branches, loads and stores. Every program needs it, and it alone can use 15 of the 27 units and pipes.',ks:['cInt',...CLU.cInt,'ld','st','lsq','dc','tlb'],u:['ALU0','ALU1','ALU2','ALU3','BJU0','BJU1','BJU2','BJU3','LDU0','LDU1','LDU2','STA0','STA1','STD0','STD1'],src:[['P','398-414'],['P','471-498']]},
  {k:'M',l:'M',n:'M, multiply and divide',t:'Multiply runs in ALU0 and ALU1, the two ALUs with a multiplier; divide runs in BJU3. No new units: it uses parts of integer ones.',ks:['cInt','ALU0','ALU1','BJU3'],u:[],src:[['P','400'],['P','404'],['P','413']]},
@@ -1116,6 +1118,7 @@ const EXT=[
  {k:'Zk',l:'Crypto',n:'Scalar crypto (Zk)',t:'Crypto instructions such as the SHA-256 hash steps also run in the BKU inside ALU0 and ALU1. These extensions have no misa letter.',ks:['cInt','ALU0','ALU1'],u:[],src:[['BK','151-170']]},
  {k:'V',l:'V',n:'V, vectors',t:'The whole vector cluster, its 128 registers and the 2 vector load/store pipes. Setting the vector length (vsetvli) and moving scalars into vectors use BJU2 and FEX0.',ks:['cVec',...CLU.cVec,'vls','BJU2','FEX0','cInt','cFp'],u:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4','VLSU0','VLSU1'],src:[['P','60-61'],['P','447-458'],['P','488-492']]},
  {k:'H',l:'H',n:'H, hypervisor',t:'Runs virtual machines efficiently: two-stage address translation in the TLBs and extra control registers in the CSR unit (BJU3). Ordinary programs never use it.',ks:['tlb','cInt','BJU3'],u:[],src:[['P','67'],['MI','631']]}];
+const CHIG='l2-chi-l3-guide/index.html';
 const DET={
  bp:{name:'Branch predictor',what:'Guesses where the program goes next, one fetch block at a time, so fetch never waits for a branch to be resolved. It runs ahead of fetch: a decoupled front end.',f:[['uBTB','32 entries, a fast first guess'],['FTB','2,048 entries of branch targets'],['TAGE','4 tables of 4,096 entries, history of 8 to 119 bits'],['SC','4 tables of 512 rows that correct TAGE'],['ITTAGE','5 tables for indirect jumps'],['RAS','16 entries for function returns']],src:[['FT','27'],['P','98-102'],['P','106-120']]},
  ftq:{name:'Fetch target queue',what:'Holds each predicted fetch block until fetch reads it, and keeps it until its instructions commit, so a wrong guess can be repaired and the predictor trained.',f:[['Entries','64 fetch blocks']],src:[['P','157']]},
@@ -1151,6 +1154,7 @@ const DET={
  lsq:{name:'Load and store queues',what:'Keep memory operations in program order. The load queue catches loads that ran too early; the store queue holds stores until they commit, then the store buffer drains them into the cache.',f:[['Load queue','72 entries'],['Ordering checks','RAR 72, RAW 32'],['Store queue','56 entries'],['Store buffer','16 entries']],src:[['P','167-174'],['P','224']]},
  dc:{name:'L1 data cache',what:'The first place loads look for data. A miss goes to the L2.',f:[['Size','64 KB, 4-way'],['Protection','ECC (SECDED) on tags and data'],['Misses in flight','16']],src:[['C','463'],['C','258-275']]},
  tlb:{name:'TLBs',what:'Translate virtual addresses to physical ones. A miss in a 48-entry L1 TLB goes to the shared L2 TLB, then to a page-table walk. Sv48 paging and the hypervisor\'s two-stage translation are supported.',f:[['L1 TLBs','48 entries each: instruction, load, store'],['Paging','Sv39 and Sv48, hypervisor (H) extension']],src:[['P','67'],['P','93'],['P','266-323']]},
+ chi:{name:'CHI port to the rest of the chip',what:'The core\'s only way out of its tile. The L2 turns the TileLink requests of the L1 caches into AMBA CHI: reads, write-backs, snoops from the L3 and uncached device accesses all cross this one port. Double-click the block, or use the button below, to open the interactive CHI guide.',f:[['Protocol','AMBA 5 CHI, issue E.b by default'],['The L2 acts as','A fully coherent request node (RN-F)'],['Channels','TXREQ, TXRSP, TXDAT out; RXRSP, RXDAT, RXSNP in'],['Data','32 bytes a flit, 2 flits per 64-byte line'],['Other side','The shared L3 (OpenLLC), the home node; addresses below 0x8000_0000 go to a device bridge']],src:[['MK','62'],['L2T','148'],['TOP','523-534']]},
  l2:{name:'L2 cache',what:'Private to this core and inclusive of its L1 data cache. Misses go out over CHI to the shared L3.',f:[['Size','1 MB'],['Banks','4'],['Name in code','CoupledL2']],src:[['C','462'],['C','481-485']]}
 };
 const METER=[
@@ -1259,7 +1263,7 @@ function stepBadge(b,ns){
 }
 function core(W,H){
  /* XiangShan Kunminghu V2, from the kunminghu-v2 branch (Parameters.scala, KunminghuV2Config) */
- const m=16,sm=W<600,x=m,w=W-2*m,tY=m,tH=30,cY=tY+tH+16,cH=H-cY-m-26,p=10,g=8,ix=x+p,iw=w-2*p;
+ const m=16,sm=W<600,x=m,w=W-2*m,tY=m,tH=30,cY=tY+tH+16,cH=H-cY-m-50,p=10,g=8,ix=x+p,iw=w-2*p;
  const fit=(t,bw)=>t.length*7.8+14<=bw;
  const pick=(b,bw)=>b.find(t=>fit(t,bw))??b[b.length-1];
  for(const k in BOX)delete BOX[k];
@@ -1297,7 +1301,9 @@ function core(W,H){
    r.it.forEach(([b,f,k])=>{const bw=aw*f/tf;o+=blk(k,bx,y,bw,h,r.k==='s'?solid:plain,T(bx+bw/2,y+h/2+5,pick(b,bw),`class="c ${r.k==='s'?'wt':''}"`));bx+=bw+g});
   }
   y+=h+g});
- o+=T(W/2,H-m-4,sm?'↓ shared L3 (16 MB default)':'↓ shared L3 cache, 16 MB in the default configuration, over CHI','class="c" style="fill:var(--mute)"');
+ {const b=BOX.l2,qY=cY+cH+12,qH=30,qw=w-24,qx=W/2-qw/2;
+  o+=Ln(W/2,b.y+b.h,W/2,qY,'stroke="var(--blue)" stroke-width="3"');
+  o+=blk('chi',qx,qY,qw,qH,'rx="15" fill="var(--blue)"',T(W/2,qY+20,pick(['CHI port → shared L3 cache, 16 MB · double-click for the CHI guide','CHI port → shared L3 · double-click for the CHI guide','CHI port → shared L3 cache, 16 MB','CHI port → L3','CHI'],qw),'class="c b wt"'))}
  if(TR.extOn){const lit=new Set(COMMON);for(const e of EXT)if(TR.ext.has(e.k))for(const k of e.ks)lit.add(k);
   const inDim=k=>Object.entries(CLU).some(([c,ks])=>ks.includes(k)&&!lit.has(c));
   for(const k in BOX){if(lit.has(k)||inDim(k))continue;const b=BOX[k];o+=R(b.x-1,b.y-1,b.w+2,b.h+2,'rx="6" class="dim"')}}
@@ -1321,12 +1327,12 @@ const NODEINFO={c:'var(--green)',h:'Node (server)',p:'One computer: a motherboar
   f:()=>S.cpus>1?[['CPU sockets',S.cpus],['Cores in this node',fmt(S.cpus*S.cores)],['Memory','Shared by all its CPUs, each closer to its own RAM (NUMA)'],['CPUs talk via','A socket link, about 140 ns'],['Operating system','One, running across all its CPUs']]
    :[['CPU sockets','1'],['Cores in this node',fmt(S.cores)],['Memory','All of it attached to the one CPU'],['Operating system','One']]};
 Object.assign(INFO,{
- cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
+ cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: double-click the dark CHI bar for the CHI guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
   f:()=>[['Core tiles',S.cores+' (a build setting)'],['Hardware threads',S.cores+' (one per core, no SMT)'],['Private to each tile','Core, 64 KB L1I, 64 KB L1D, 1 MB L2'],['Shared by all cores','16 MB L3 (OpenLLC), 4 banks, 16-way'],['Cores talk via','The shared L3 and its directory'],['L3 holds','Exclusive with 1 core, non-inclusive with more'],['Off the chip','DRAM, through a 256-bit AXI4 memory port']],
   hint:'Click any block for its details, or follow a memory request or an interrupt from the bar above the drawing. Click a core to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
  core:{c:'var(--red)',h:'Core: XiangShan Kunminghu V2',p:'An open-source, out-of-order RISC-V core (RV64 with vector and hypervisor extensions). Like any core, it fetches, predicts, decodes and executes instructions by itself, with its own registers and private caches.',
   f:()=>[['Width','6-wide decode and rename, 8-wide commit'],['In flight','160-entry reorder buffer'],['Execution units','8 integer, 5 floating point, 5 vector'],['Memory pipes','3 load, 2 store-address, 2 store-data, 2 vector'],['Private caches','64 KB L1I, 64 KB L1D, 1 MB L2'],['Threads','1 (no SMT)']],
-  hint:'Click any block for its details, or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The SMT switch below does not apply to this core.'}
+  hint:'Click any block for its details, or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip: double-click it to open the CHI guide. The SMT switch below does not apply to this core.'}
 });
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const srcHtml=d=>'Source: '+d.src.map(([f,l])=>{const [path,nm,base]=FILES[f],q=l.split('-');return `<a href="${base||SRC}${path}#L${q[0]}${q[1]?'-L'+q[1]:''}">${nm}, line${q[1]?'s':''} ${l}</a>`}).join('; ');
@@ -1347,7 +1353,7 @@ function renderPanel(){
   panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>${r.l}: ${r.t} per cycle</span><p style="margin-top:10px">${r.n}</p><p class="src">${srcHtml(r)}</p><p class="about">About this block: ${d.name}</p>${detHtml(d)}<div class="hint">Highlighted in blue on the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
   panel.querySelector('#tback').onclick=()=>{TR.meter=null;refresh()};return}
  if(S.lvl==='core'&&TR.sel){const d=DET[TR.sel];
-  panel.innerHTML=`<span class="tag" style="--c:var(--red)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or follow an instruction above the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--red)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or follow an instruction above the drawing.<div class="nav">${TR.sel==='chi'?'<a class="btn" href="'+CHIG+'">Open the CHI guide</a>':''}<button class="btn" id="tback">Back to the core</button></div></div>`;
   panel.querySelector('#tback').onclick=()=>{TR.sel=null;refresh()};return}
  const I=INFO[S.lvl];
  panel.innerHTML=`<span class="tag" style="--c:${I.c}"><b></b>${I.h}</span><p style="margin-top:10px">${I.p}</p><dl>${I.f().map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><div class="hint">${I.hint}<div class="nav"><button class="btn" id="out" ${i===0?'disabled':''}>Zoom out</button><button class="btn" id="in" ${i===LV.length-1?'disabled':''}>Zoom in</button></div></div>`;
@@ -1747,7 +1753,7 @@ const LLCB='https://github.com/OpenXiangShan/OpenLLC/blob/9e6f78209b2f215fb9f6a8
 const L2B='https://github.com/OpenXiangShan/CoupledL2/blob/88c39b9e3e4a6bc2c725013216c4da96fb89f3ec/src/main/scala/coupledL2/';
 Object.assign(FILES,{TOP:['top/Top.scala','Top.scala'],SOC:['system/SoC.scala','SoC.scala'],TIM:['device/TIMER.scala','TIMER.scala'],MK:['Makefile','Makefile',XSB],
  LP:['LLCParam.scala','OpenLLC LLCParam.scala',LLCB],LM:['MainPipe.scala','OpenLLC MainPipe.scala',LLCB],LX:['utils/CHIXbar.scala','OpenLLC CHIXbar.scala',LLCB],LT:['OpenLLC.scala','OpenLLC.scala',LLCB],
- L2M:['tl2chi/MSHR.scala','CoupledL2 MSHR.scala',L2B]});
+ L2M:['tl2chi/MSHR.scala','CoupledL2 MSHR.scala',L2B],L2T:['tl2chi/TL2CHICoupledL2.scala','CoupledL2 TL2CHICoupledL2.scala',L2B]});
 const CDET={
  l2:{name:'L2 cache',what:"Each core's private 1 MB L2 (CoupledL2), in 4 banks, 8-way. It always holds a copy of whatever is in its core's L1 data cache (inclusive). It talks to the rest of the chip in CHI: a load miss sends ReadNotSharedDirty, and a store sends ReadUnique, even to a line it already holds shared. Only a store that overwrites the whole 64-byte line sends MakeUnique, which asks for permission without the data.",
   f:[['Size','1 MB, 4 banks, 8-way'],['Inclusion','Keeps everything its L1 data cache has'],['Line states','SC, UC or UD, granted by the L3']],src:[['C','481-485'],['L2M','1301-1305'],['L2M','377-392'],['LM','378-381']]},
@@ -1954,12 +1960,20 @@ document.getElementById('ctp').addEventListener('click',()=>{
  CT.timer=setInterval(()=>{if(CT.i>=CTS[CT.sc].s.length-1){ctStop();refresh();return}CT.i++;refresh()},1700);refresh()});
 document.addEventListener('keydown',e=>{if(S.lvl!=='cpu'||!CT.sc||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();ctStop();ctStep(1)}else if(e.key==='ArrowLeft'){e.preventDefault();ctStop();ctStep(-1)}});
 function cpSelect(k,kb){ctStop();CT.sc=null;CP.sel=k;refresh();if(kb){const el=svg.querySelector(`[data-c="${k}"]`);if(el)el.focus()}}
+/* a double click on a CHI block opens the CHI guide. A first click selects the block only after a short wait,
+   because selecting can redraw the drawing or scroll the page under the pointer before the second click lands */
+const CHIC={t:null};
+svg.addEventListener('click',e=>{
+ if(CHIC.t){clearTimeout(CHIC.t);CHIC.t=null;e.stopImmediatePropagation();location.href=CHIG;return}
+ const t=e.target.closest('[data-k="chi"],[data-c="xbar"]');if(!t)return;
+ e.stopImmediatePropagation();const k=t.dataset.k,c=t.dataset.c;
+ CHIC.t=setTimeout(()=>{CHIC.t=null;if(k)selectBlock(k);else cpSelect(c)},300)},true);
 svg.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){e.stopImmediatePropagation();cpSelect(c.dataset.c)}},true);
 svg.addEventListener('keydown',e=>{const c=e.target.closest('[data-c]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();cpSelect(c.dataset.c,true)}},true);
 function cpuPanel(){
  if(CT.sc){panel.innerHTML=ctPanel();panel.querySelector('#ctstop').onclick=ctEnd;return true}
  if(CP.sel){const d=cdet(CP.sel);
-  panel.innerHTML=`<span class="tag" style="--c:var(--amber)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or a core to zoom into it. You can also follow a request above the drawing.<div class="nav"><button class="btn" id="cpback">Back to the chip</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--amber)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or a core to zoom into it. You can also follow a request above the drawing.<div class="nav">${CP.sel==='xbar'?'<a class="btn" href="'+CHIG+'">Open the CHI guide</a>':''}<button class="btn" id="cpback">Back to the chip</button></div></div>`;
   panel.querySelector('#cpback').onclick=()=>{CP.sel=null;refresh()};return true}
  return false;
 }
@@ -2588,10 +2602,11 @@ const SIDE=[
  {g:'The diagram',it:[['explore','Diagram and details']]},
  {g:'Inside the Kunminghu V2 chip',lvl:'cpu',it:[['ctr','Follow a memory request'],['ctr-int','Delivering an interrupt'],['cx','Where copies live'],['cc','Two cores, one cache line'],['cbk','Which L3 bank?'],['csh','Sharing the L3'],['cfs','False sharing'],['cam','Address map'],['cbw','How much bandwidth?'],['cgr','What grows with more cores'],['cpf','Prefetching'],['cat','Where atomics run'],['cmo','Memory ordering'],['clt','Typical latencies'],['cly','Compare chip layouts']]},
  {g:'Inside the Kunminghu V2 core',lvl:'core',it:[['trace','Follow an instruction'],['meter','Width meter'],['uj','Unit traffic jam'],['dp','Waiting on a result'],['bm','Wrong branch guess'],['rn','Register renaming'],['sf','A load reading a store'],['rf','Fill the reorder buffer'],['cl','Cache ladder'],['kfe','Compressed instructions'],['kbp','Train the branch predictor'],['kfu','Instruction fusion'],['kvu','Vector micro-ops'],['kmv','Moves for free'],['kiq','Issue queues'],['klm','When a load misses'],['ktl','Virtual to physical'],['kex','Precise exceptions'],['ktd','Where the cycles go']]},
+ {g:'Related guide',ln:[['l2-chi-l3-guide/index.html','From L2 to L3 over CHI']]},
  {g:'Build and compare',it:[['build','Build a machine'],['distance','The real difference is distance'],['sbs','Side by side'],['ccl','"Cluster" can also mean a group of cores']]}];
 const sideEl=document.getElementById('side'),sideL=document.getElementById('sideL'),sideT=document.getElementById('sideT'),sideF=document.getElementById('sideF'),sideB=document.getElementById('sideB'),sideMQ=matchMedia('(max-width:1099px)');
 const LVN={cluster:['Cluster','var(--blue)'],cpu:['CPU','var(--amber)'],core:['Core','var(--red)']};
-sideL.innerHTML=SIDE.map(g=>g.lv?`<div class="sideg">${g.g}</div><div class="sidelv">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
+sideL.innerHTML=SIDE.map(g=>g.ln?`<div class="sideg">${g.g}</div>`+g.ln.map(([h,t])=>`<a href="${h}">${t}</a>`).join(''):g.lv?`<div class="sideg">${g.g}</div><div class="sidelv">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
  :`<div class="sideg">${g.g}${g.lvl?`<small data-cn="${g.lvl}"></small>`:''}</div>`+g.it.map(([id,t])=>`<a href="#${id}" data-s="${id}"${g.lvl?` data-lvl="${g.lvl}"`:''}>${t}</a>`).join('')).join('');
 const sideLinks=[...sideL.querySelectorAll('a[data-s]')];
 let sideCol=false;try{sideCol=localStorage.getItem('ccc-side')==='1'}catch(e){}

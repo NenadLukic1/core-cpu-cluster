@@ -145,6 +145,7 @@ td code{font-size:13px}
 @media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:400px}}
 @media(max-width:600px){.metro .st small{display:none}.st i{width:40px;height:40px;border-width:6px}.metro::before{top:16px}.fig.tall{min-height:560px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cbg code{display:none}.bitr span b{font-size:14px}.bitr span small{display:none}}
 @media(prefers-reduced-motion:reduce){.st i,.side{transition:none}}
+.crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -158,6 +159,7 @@ td code{font-size:13px}
 
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
+  <a class="crumb" href="../index.html">← Back to Core, CPU and cluster</a>
   <h1 data-sec="Explore the path">From L2 to L3 over CHI</h1>
   <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Ride the line to zoom in, and click any block for its details.</p>
   <nav class="metro" aria-label="Zoom level" id="metro">
