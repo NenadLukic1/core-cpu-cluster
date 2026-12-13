@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L2–CHI–L3 guide · Kunminghu-v2 Interactive Guide</title>
+<title>L2–CHI–L3 guide · XiangShan Kunminghu V2 Interactive Guide</title>
 <meta name="claude:search" content="An interactive guide to how the XiangShan Kunminghu V2 L2 cache connects to the L3 over AMBA CHI. Ride a metro line to zoom from the whole path into the L2 slices, the six CHI channels and the OpenLLC home node, step through real transactions message by message, decode TxnIDs and explore snoop responses. A clickable block diagram with a fact panel, in the style of a technical explainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
@@ -290,7 +290,7 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
    <li><a href="https://github.com/OpenXiangShan/OpenLLC/tree/9e6f78209b2f215fb9f6a8f0de250995ff3ab63d">OpenLLC at 9e6f782</a>: LLC structure, snoop filter, opcodes it sends</li>
    <li><a href="https://github.com/OpenXiangShan/XiangShan-Design-Doc">XiangShan Design Doc</a>: CoupledL2.md, MSHR.md, channel pages, MMIOBridge.md</li>
   </ul>
-  <p>Related guides: <a href="../index.html">Kunminghu-v2 Interactive Guide</a> · <a href="../scheduler-guide/index.html">Inside the schedulers</a></p>
+  <p>Related guides: <a href="../index.html">XiangShan Kunminghu V2 Interactive Guide</a> · <a href="../scheduler-guide/index.html">Inside the schedulers</a></p>
  </div>
 </section>
 </main>
@@ -367,8 +367,8 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
   o+='</g>'}
  zs.innerHTML=o}
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
- if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Blue lines are CHI; grey lines are TileLink or internal paths. Double-headed arrows carry traffic both ways.</p><div class="nav"><a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a></div>`;return}
- panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Blue lines are CHI; grey lines are TileLink or internal paths. Double-headed arrows carry traffic both ways.</p><div class="nav"><a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(l,keep,init){if(!LV[l])l='path';lv=l;sel=keep||null;$$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));drawZoom();renderPanel();if(!init)setURL()}
 $('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});

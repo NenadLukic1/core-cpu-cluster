@@ -1,10 +1,10 @@
-# Kunminghu-v2 Interactive Guide
+# XiangShan Kunminghu V2 Interactive Guide
 
 An interactive, single-page explainer of how a **core**, a **CPU** and a **cluster** nest inside one another. Ride the metro line to zoom between levels, build your own machine with sliders, and explore a detailed model of the open-source XiangShan Kunminghu V2 RISC-V core (instruction tracing, cache coherence, prefetching, branch prediction and more).
 
 ## Guides
 
-- [Kunminghu-v2 Interactive Guide](https://nenadlukic1.github.io/core-cpu-cluster/): how a core, a CPU and a cluster nest inside one another, with a detailed model of the XiangShan Kunminghu V2 core.
+- [XiangShan Kunminghu V2 Interactive Guide](https://nenadlukic1.github.io/core-cpu-cluster/): how a core, a CPU and a cluster nest inside one another, with a detailed model of the XiangShan Kunminghu V2 core.
 - [L2–CHI–L3 guide](https://nenadlukic1.github.io/core-cpu-cluster/l2-chi-l3-guide/): how the Kunminghu V2 L2 cache connects to the L3 over AMBA CHI, with transaction steppers, a TxnID decoder and a snoop explorer.
 - [Schedulers guide](https://nenadlukic1.github.io/core-cpu-cluster/scheduler-guide/): inside the four Kunminghu V2 schedulers (integer, floating-point, vector and memory) and their issue queues.
 - [Core blocks guide](https://nenadlukic1.github.io/core-cpu-cluster/core-blocks/): one level below the core diagram: the parts inside each Kunminghu V2 block, from the branch predictor to the TLBs.

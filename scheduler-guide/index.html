@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schedulers guide · Kunminghu-v2 Interactive Guide</title>
+<title>Schedulers guide · XiangShan Kunminghu V2 Interactive Guide</title>
 <meta name="claude:search" content="An interactive guide to the four schedulers of the XiangShan Kunminghu V2 core: integer, floating point, vector and memory. Ride a metro line from the whole backend into each scheduler and inside one issue queue, then step through wakeup and select cycle by cycle, a load cancel and re-issue, how dispatch picks a queue, and how a store splits into address and data queues. A clickable block diagram with a fact panel and source links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
-/* VOICE everyday learning, clear technical explainer, same family as the Kunminghu-v2 Interactive Guide
+/* VOICE everyday learning, clear technical explainer, same family as the XiangShan Kunminghu V2 Interactive Guide
    IDEA a metro line: Overview → four schedulers → inside one issue queue are stations you ride to zoom in
    PICTURE one large live block drawing of the selected level; cycle charts and state cards for the steppers
    COLOUR white / night ink; red overview, amber integer, blue floating point, green vector, violet memory
@@ -543,7 +543,7 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.name);
  if(fid){const f=zs.querySelector(`[data-nd="${fid}"]`);f&&f.focus({preventScroll:true})}}
 function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">See all four schedulers</button>'}
-const GUIDE='<a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a>';
+const GUIDE='<a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a>';
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
  const qsel=lv==='iq'?`<div class="sel"><label for="iqsel">Showing queue</label><select id="iqsel">${Object.values(SCH).map((s,i)=>`<optgroup label="${s[0]}">${Object.values(QS).filter(q=>q.s===Object.keys(SCH)[i]).map(q=>`<option value="${q.id}"${q.id===ctx?' selected':''}>${q.n}</option>`).join('')}</optgroup>`).join('')}</select></div>`:'';
  if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Blocks with a + zoom in on a single click. Blue arrows carry uops, green dashed lines wakeups, red dashed lines cancels.</p>`;return}
@@ -706,7 +706,7 @@ const SIDE=[
  {g:'The diagram',it:[['explore','Explore the schedulers']]},
  {g:'How a scheduler works',it:[['wake','Wakeup and select, cycle by cycle'],['cancel','When a load misses: cancel and re-issue'],['entry','An entry’s journey through a queue']]},
  {g:'Getting uops into the queues',it:[['dsp','Which queue gets it: dispatch'],['store','Store: two queues, one instruction'],['queues','All 19 issue queues'],['codes','Data sources and replies']]},
- {g:'Related guides',ln:[['../index.html','Kunminghu-v2 Interactive Guide'],['../l2-chi-l3-guide/index.html','L2–CHI–L3 guide']]},
+ {g:'Related guides',ln:[['../index.html','XiangShan Kunminghu V2 Interactive Guide'],['../l2-chi-l3-guide/index.html','L2–CHI–L3 guide']]},
  {g:'Reference',it:[['sources','Sources']]}];
 const side=$('#side'),sl=$('#sideL');
 sl.innerHTML=SIDE.map((g,gi)=>`<div class="sideg" data-gi="${gi}">${esc(g.g)}</div>`+(g.ln?g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}">${esc(t)}</a>`):g.it.map(([id,t])=>`<a href="#${id}" data-t="${id}" data-gi="${gi}">${esc(t)}</a>`)).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';

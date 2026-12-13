@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Core blocks · Kunminghu-v2 Interactive Guide</title>
-<meta name="claude:search" content="Core blocks: one level below the core diagram of the Kunminghu-v2 Interactive Guide. A clickable block drawing for each of 16 blocks of the XiangShan Kunminghu V2 core (branch prediction, fetch target queue, instruction cache and fetch unit, instruction buffer, decode, rename, reorder buffer, integer, FP and vector units, load and store pipelines, vector load/store, load/store queues, L1 data cache, TLBs), with a fact panel and source links pinned to XiangShan f2145ad6.">
+<title>Core blocks · XiangShan Kunminghu V2 Interactive Guide</title>
+<meta name="claude:search" content="Core blocks: one level below the core diagram of the XiangShan Kunminghu V2 Interactive Guide. A clickable block drawing for each of 16 blocks of the XiangShan Kunminghu V2 core (branch prediction, fetch target queue, instruction cache and fetch unit, instruction buffer, decode, rename, reorder buffer, integer, FP and vector units, load and store pipelines, vector load/store, load/store queues, L1 data cache, TLBs), with a fact panel and source links pinned to XiangShan f2145ad6.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
-/* VOICE everyday learning, clear technical explainer, same family as the Kunminghu-v2 Interactive Guide and the Schedulers guide
+/* VOICE everyday learning, clear technical explainer, same family as the XiangShan Kunminghu V2 Interactive Guide and the Schedulers guide
    IDEA one level below the core diagram: a mini-map of the core picks a block, its parts are drawn with arrows for what flows between them
    PICTURE one live block drawing of the selected block; a fact panel beside it
    COLOUR white / night ink; blue front end, red middle, amber execution, violet memory pipes, green caches
@@ -91,7 +91,7 @@ button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <header class="band" style="padding-bottom:0">
  <div class="wrap">
   <h1>Core blocks</h1>
-  <p class="lead">One level below the core diagram of the Kunminghu-v2 Interactive Guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>
+  <p class="lead">One level below the core diagram of the XiangShan Kunminghu V2 Interactive Guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>
  </div>
 </header>
 <main>
@@ -224,7 +224,7 @@ function renderPanel(){const L=LV[lv],c=COL[LC[lv].c][0],b=sel&&L.blocks.find(x=
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('b',lv);if(sel)u.searchParams.set('u',sel);else u.searchParams.delete('u');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(id,o){o=o||{};if(!LV[id])id='bp';lv=id;sel=o.u&&LV[id].blocks.some(b=>b.id===o.u)?o.u:null;
  $$('#map [data-b]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===id));
- $('#lvt').textContent=LV[id].title;document.title=LC[id].n+' · Core blocks · Kunminghu-v2 Interactive Guide';
+ $('#lvt').textContent=LV[id].title;document.title=LC[id].n+' · Core blocks · XiangShan Kunminghu V2 Interactive Guide';
  draw();renderPanel();if(!o.init)setURL()}
 function pick(id,kb){if(!LV[lv].blocks.some(b=>b.id===id))return;sel=sel===id?null:id;draw();renderPanel();setURL();
  const g=zs.querySelector(`[data-nd="${id}"]`);if(kb&&g)g.focus({preventScroll:true});
