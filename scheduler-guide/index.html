@@ -174,6 +174,7 @@ td code{font-size:13px}
 @media(max-width:600px){.metro{padding:0}.metro .st small{display:none}.st{font-size:13px;gap:4px}.st{flex:1 1 0}.st i{width:36px;height:36px;border-width:6px}.metro::before{top:14px;left:16px;right:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cyc{font-size:11px;grid-template-columns:4.9em repeat(var(--n),minmax(0,1fr));gap:2px}.cyc>div{min-height:32px}.rf{padding:14px}.panel{padding:16px}.qrow{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.st i,.side,.card{transition:none}}
 .crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 8px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}a.up:hover{border-color:var(--ink)}a.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -188,7 +189,6 @@ td code{font-size:13px}
 
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
-  <a class="crumb" href="../index.html">← Back to Kunminghu-v2 Interactive Guide</a>
   <h1>The four schedulers</h1>
   <p class="lead">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. Ride the line to zoom in. A single click on a scheduler or a queue goes one level deeper; any other block shows its details.</p>
   <nav class="metro" aria-label="Zoom level" id="metro">
@@ -199,6 +199,7 @@ td code{font-size:13px}
    <button class="st" data-l="mem" style="--c:var(--violet)"><i></i>Memory<small>9 queues</small></button>
    <button class="st" data-l="iq" style="--c:var(--mute)"><i></i>Inside a queue<small>entries, select</small></button>
   </nav>
+  <a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a>
  </div>
 </header>
 
@@ -541,19 +542,21 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  const fid=document.activeElement?.closest?.('#zoom [data-nd]')?.dataset.nd;
  zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.name);
  if(fid){const f=zs.querySelector(`[data-nd="${fid}"]`);f&&f.focus({preventScroll:true})}}
-function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">Up to the Overview</button>'}
+function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">See all four schedulers</button>'}
 const GUIDE='<a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a>';
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
  const qsel=lv==='iq'?`<div class="sel"><label for="iqsel">Showing queue</label><select id="iqsel">${Object.values(SCH).map((s,i)=>`<optgroup label="${s[0]}">${Object.values(QS).filter(q=>q.s===Object.keys(SCH)[i]).map(q=>`<option value="${q.id}"${q.id===ctx?' selected':''}>${q.n}</option>`).join('')}</optgroup>`).join('')}</select></div>`:'';
  if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Blocks with a + zoom in on a single click. Blue arrows carry uops, green dashed lines wakeups, red dashed lines cancels.</p>`;return}
  panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(n.src)}<div class="nav">${n.sec?`<a class="btn" href="#${n.sec[0]}">See: ${esc(n.sec[1])}</a>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button>${upBtns()}${GUIDE}</div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+function setUp(){const a=$('#up');if(!a)return;let h='../index.html?l=core',t='Up to the core diagram';if(lv==='iq'){const q=QS[ctx];h='?s='+q.s;t='Up to the '+LV[q.s].name}a.href=h;a.setAttribute('aria-label',t);a.title=t}
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);if(lv==='iq')u.searchParams.set('q',ctx);else u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(l,o){o=o||{};if(!LV[l])l='overview';lv=l;sel=null;if(l==='iq')iqLevel();const L=LV[l];
  $$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
  const nar=innerWidth<700;zfig.style.minHeight=(nar?L.hn:L.h)+'px';
- drawZoom();renderPanel();if(!o.init)setURL();
+ drawZoom();renderPanel();setUp();if(!o.init)setURL();
  if(o.focus){const f=zs.querySelector('[data-nd]');f&&f.focus({preventScroll:true})}}
 $('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});
+$('#up').addEventListener('click',e=>{if(lv==='iq'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();setLevel(QS[ctx].s,{focus:false})}});
 function pick(id,kb){const n=LV[lv].nodes.find(x=>x.id===id);if(!n)return;
  if(n.go){if(n.q)ctx=n.q;setLevel(n.go,{focus:kb});return}
  sel=sel===id?null:id;drawZoom();renderPanel();if(kb){const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus()}}

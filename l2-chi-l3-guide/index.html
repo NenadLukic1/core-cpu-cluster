@@ -152,6 +152,7 @@ td code{font-size:13px}
 @media(max-width:600px){.metro .st small{display:none}.st i{width:40px;height:40px;border-width:6px}.metro::before{top:16px}.fig.tall{min-height:560px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cbg code{display:none}.bitr span b{font-size:14px}.bitr span small{display:none}}
 @media(prefers-reduced-motion:reduce){.st i,.side{transition:none}}
 .crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 8px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}a.up:hover{border-color:var(--ink)}a.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -166,7 +167,6 @@ td code{font-size:13px}
 
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
-  <a class="crumb" href="../index.html">← Back to Kunminghu-v2 Interactive Guide</a>
   <h1 data-sec="Explore the path">From L2 to L3 over CHI</h1>
   <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Ride the line to zoom in, and click any block for its details.</p>
   <nav class="metro" aria-label="Zoom level" id="metro">
@@ -175,6 +175,7 @@ td code{font-size:13px}
    <button class="st" data-l="chi" style="--c:var(--blue)"><i></i>CHI link<small>six channels</small></button>
    <button class="st" data-l="l3" style="--c:var(--green)"><i></i>L3<small>OpenLLC, home node</small></button>
   </nav>
+  <a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a>
  </div>
 </header>
 
@@ -368,7 +369,8 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
  if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Blue lines are CHI; grey lines are TileLink or internal paths. Double-headed arrows carry traffic both ways.</p><div class="nav"><a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a></div>`;return}
  panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← Kunminghu-v2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
-function setLevel(l,keep){lv=l;sel=keep||null;$$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));drawZoom();renderPanel()}
+function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
+function setLevel(l,keep,init){if(!LV[l])l='path';lv=l;sel=keep||null;$$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));drawZoom();renderPanel();if(!init)setURL()}
 $('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});
 function pick(id){sel=sel===id?null:id;drawZoom();renderPanel()}
 zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(g)pick(g.dataset.nd)});
@@ -516,7 +518,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')openSide(false)});
 const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){const id=en.target.id;$$('#sideL a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id))}},{rootMargin:'-30% 0px -60% 0px'});
 $$('#sideL a').forEach(a=>{const t=document.getElementById(a.dataset.t);t&&io.observe(t)});
 
-setLevel('path');renderTrace();renderTxn();renderSnoop();
+{const P0=new URLSearchParams(location.search),S0=P0.get('s'),up=$('#up');
+ if(P0.get('from')==='cpu'){up.href='../index.html?l=cpu';up.setAttribute('aria-label','Up to the CPU diagram');up.title='Up to the CPU diagram'}
+ setLevel(S0&&LV[S0]?S0:'path',null,true)}
+renderTrace();renderTxn();renderSnoop();
 }
 </script>
 </body>
