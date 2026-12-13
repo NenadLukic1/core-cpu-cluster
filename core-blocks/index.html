@@ -91,8 +91,7 @@ button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <header class="band" style="padding-bottom:0">
  <div class="wrap">
   <h1>Core blocks</h1>
-  <p class="lead">One level below the core diagram of the Kunminghu-v2 Interactive Guide. Pick a block of the XiangShan Kunminghu V2 core on the map below to see the parts inside it, with arrows for what flows between them. Click a part for its details. Every fact links to the lines of code it comes from.</p>
-  <nav class="map" id="map" aria-label="Blocks of the core"></nav>
+  <p class="lead">One level below the core diagram of the Kunminghu-v2 Interactive Guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>
  </div>
 </header>
 <main>
@@ -132,9 +131,6 @@ const MAP=[
  {g:'Memory',c:'violet',it:[['ld','Load pipes','LDU0-2','Load'],['st','Store pipes','STA, STD','Store'],['vls','Vector load/store','VLSU','Vec LS'],['lsq','Load/store queues','LQ, SQ','LSQ']]},
  {g:'Caches',c:'green',it:[['dc','L1 data cache','DCache','L1D'],['tlb','TLBs','MMU','TLBs'],{x:'L2 cache',s:'1 MB, CHI',h:'../l2-chi-l3-guide/index.html?s=l2&from=core',n:'the L2-CHI-L3 guide'}]}];
 const LC={};for(const r of MAP)for(const i of r.it)if(Array.isArray(i))LC[i[0]]={c:r.c,g:r.g,n:i[1]};
-$('#map').innerHTML=MAP.map(r=>`<div class="mrow"><span class="mlab">${esc(r.g)}</span><div class="mch">${r.it.map(i=>Array.isArray(i)
- ?`<button type="button" class="mb${r.c==='amber'?' amb':''}" data-b="${i[0]}" aria-pressed="false" style="--c:${COL[r.c][0]};--t:${COL[r.c][1]}"><span class="lg">${esc(i[1])}</span><span class="sh">${esc(i[3])}</span><small>${esc(i[2])}</small></button>`
- :`<a class="mb ext" href="${i.h}" aria-label="${esc(i.x)}: opens ${esc(i.n)}" title="Opens ${esc(i.n)}"><span class="lg">${esc(i.x)} ↗</span><span class="sh">${esc(i.x)} ↗</span><small>other guide · ${esc(i.s)}</small></a>`).join('')}</div></div>`).join('');
 /* ---------- source links, pinned ---------- */
 const REPO={XiangShan:['XiangShan','f2145ad6dd8cd2568711123c28ea5859ef1a60f6'],utility:['Utility','75c95e28e59273ebac487daab0878a84f5de68d6']};
 function srcs(a){if(!a||!a.length)return '';return `<p class="srcs">Source: ${a.map(r=>{const m=r.match(/^(\w+):(.+):L(\d+)(?:-L(\d+))?$/);if(!m)return '';const [,k,p,x,y0]=m,y=y0&&y0!==x?y0:'',R=REPO[k];
@@ -233,7 +229,7 @@ function setLevel(id,o){o=o||{};if(!LV[id])id='bp';lv=id;sel=o.u&&LV[id].blocks.
 function pick(id,kb){if(!LV[lv].blocks.some(b=>b.id===id))return;sel=sel===id?null:id;draw();renderPanel();setURL();
  const g=zs.querySelector(`[data-nd="${id}"]`);if(kb&&g)g.focus({preventScroll:true});
  if(!kb&&sel&&innerWidth<900)panel.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-$('#map').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)setLevel(b.dataset.b)});
+
 zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(g)pick(g.dataset.nd)});
 zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(!g)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.nd,true)}else if(e.key==='Escape'&&sel){sel=null;draw();renderPanel();setURL();g.focus()}});
 panel.addEventListener('click',e=>{const p=e.target.closest('[data-pick]'),c=e.target.closest('[data-clr]');

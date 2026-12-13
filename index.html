@@ -127,7 +127,6 @@ svg .bdg{fill:var(--blue);stroke:var(--bg);stroke-width:2;pointer-events:none}
 dl.xl dd{font-weight:400}
 dl.xl dt{font-weight:800;color:var(--ink)}
 svg .dim{fill:var(--redT);opacity:.8;pointer-events:none}
-.xrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;width:100%}
 .isa{font:800 clamp(22px,3vw,28px)/1.1 Figtree,system-ui,sans-serif;letter-spacing:-.01em;margin:10px 0 4px}
 .isel{display:flex;align-items:center;gap:10px;font-weight:600;flex-wrap:wrap}
 .combo{position:relative;display:flex}
@@ -143,8 +142,7 @@ svg .dim{fill:var(--redT);opacity:.8;pointer-events:none}
 #ilist [aria-selected=true]{background:var(--blueT)}
 #ilist .gh{font-weight:800;font-size:13px;color:var(--mute);padding-top:12px;position:sticky;top:-4px;background:var(--card)}
 #ilist .none{color:var(--mute);font-size:14px}
-.xins .xchip{display:inline-flex;align-items:center;cursor:default;background:var(--card);border-color:var(--line);color:var(--mute);pointer-events:none}
-.xins .xchip.cur{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800}
+button.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 10px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;cursor:pointer}button.up:hover{border-color:var(--ink)}button.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button.up[hidden]{display:none}
 svg .bn{font-size:13px;font-weight:800;pointer-events:none}
 .meter{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
 .meter[hidden]{display:none}
@@ -585,13 +583,12 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
 <section class="band" style="padding-top:8px">
  <div class="wrap">
   <div class="trace" id="trace" hidden>
-   <div class="stitle"><h3>Follow an instruction</h3><p>Trace an instruction through the core block by block, or click any block to open its own drawing. When you pick an instruction, the extension it belongs to lights up below.</p></div>
+   <div class="stitle"><h3>Follow an instruction</h3><p>Trace an instruction through the core block by block, or click any block to open its own drawing.</p></div>
    <span class="tl">Examples:</span>
    <div class="ins" id="ins"></div>
    <div class="isel"><label for="isel">or any instruction</label>
     <div class="combo"><input id="isel" type="text" role="combobox" aria-expanded="false" aria-controls="ilist" aria-autocomplete="list" placeholder="Choose any instruction..." autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="cbtn" id="itog" tabindex="-1" aria-label="Show all instructions">▾</button><ul id="ilist" role="listbox" aria-label="Instructions" hidden></ul></div></div>
    <div class="tctl" id="tctl" hidden><button class="btn" id="tprev">Back</button><button class="btn" id="tplay">Play</button><button class="btn" id="tnext">Next</button><span id="tpos" aria-live="polite"></span></div>
-   <div class="xrow"><span class="tl">Extensions:</span><div class="ins xins" id="xins" role="list" aria-label="RISC-V extensions; the one of the chosen instruction is highlighted"></div></div>
   </div>
   <div class="trace ctr" id="ctr" hidden>
    <div class="stitle"><h3>Follow a request through the chip</h3><p>Pick a memory request or an interrupt and step through the blocks it passes on the V2 chip, with the CHI messages it sends and where copies of the data end up. Click any block for its details.</p></div>
@@ -599,6 +596,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <div class="crow" id="ctr-int"><span class="tl">Interrupt:</span><div class="ins" id="cti"></div></div>
    <div class="tctl" id="ctc" hidden><button class="btn" id="ctb">Back</button><button class="btn" id="ctp">Play</button><button class="btn" id="ctn">Next</button><button class="btn" id="cts">Stop</button><span id="ctpos" aria-live="polite"></span></div>
   </div>
+  <button type="button" class="up" id="lvUp" hidden><span aria-hidden="true">↑</span> Up</button>
   <div class="zoom" id="explore">
    <div class="fig"><svg id="zoom" role="img" aria-label="Diagram of the selected level"></svg></div>
    <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -1726,8 +1724,6 @@ function clRender(){
 }
 lad.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='cpu'){go('cpu');svg.scrollIntoView({block:'center'});return}selectBlock(b.dataset.b);svg.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 function renderMeter(){meterEl.hidden=S.lvl!=='core';clEl.hidden=S.lvl!=='core';if(S.lvl==='core')clRender();rfEl.hidden=S.lvl!=='core';ujEl.hidden=dpEl.hidden=rnEl.hidden=bmEl.hidden=document.getElementById('sf').hidden=S.lvl!=='core';if(S.lvl!=='core')rnStop();if(S.lvl!=='core')rfStop();for(const b of mrows.children)b.setAttribute('aria-pressed',String(b.dataset.m===TR.meter))}
-const xins=document.getElementById('xins');
-xins.innerHTML=EXT.map(e=>`<span class="chip xchip" role="listitem" data-x="${e.k}" title="${e.n}">${e.l}</span>`).join('');
 const iselEl=document.getElementById('isel'),ilist=document.getElementById('ilist'),itog=document.getElementById('itog');
 const IOPT=[];{const byG=ISA.g.map(()=>[]);ISA.i.forEach((r,i)=>byG[r[1]].push([r[0],'i:'+i]));ISA.c.forEach((c,i)=>byG[8].push([c[0],'c:'+i]));
  byG.forEach((l,gi)=>l.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([m,v])=>IOPT.push({m,v,gi})));}
@@ -1764,12 +1760,6 @@ itog.addEventListener('click',()=>{if(ilist.hidden){iselEl.focus();iopen('')}els
 function renderTrace(){
  renderMeter();
  if(document.activeElement!==iselEl)iselEl.value=IBYV[TR.ins]?IBYV[TR.ins].m:'';
- const cx=new Set();
- if(TR.ins){const G2X=['I','M','A','A','FD','FD','FD','FD','C','B','Zk','Zk','V','V','V','V','H'],[t,i]=TR.ins.split(':');
-  if(t==='i'){const x=G2X[ISA.i[+i][1]];if(x)cx.add(x)}
-  else if(t==='c'){cx.add('C');const x=G2X[ISA.i[ISA.c[+i][1]][1]];if(x)cx.add(x)}
-  else{const x={add:'I',mul:'M',br:'I',ld:'I',st:'I',fma:'FD',vadd:'V'}[TR.ins];if(x)cx.add(x)}}
- for(const b of xins.children){b.classList.toggle('cur',cx.has(b.dataset.x));b.title=cx.has(b.dataset.x)?'Extension of the instruction being followed':EXT.find(e=>e.k===b.dataset.x).n;b.setAttribute('aria-current',cx.has(b.dataset.x)?'true':'false')}
  trEl.hidden=S.lvl!=='core';
  for(const b of insEl.children)b.setAttribute('aria-pressed',String(b.dataset.t===TR.ins));
  tctl.hidden=!TR.ins;
@@ -1791,7 +1781,8 @@ tplay.addEventListener('click',()=>{if(!TR.ins)return;if(TR.timer){stopTimer();r
 function selectBlock(k,kb){stopTimer();TR.ins=null;TR.meter=null;TR.extOn=false;TR.sel=k;refresh();if(kb){const el=svg.querySelector(`[data-k="${k}"]`);if(el)el.focus()}}
 document.addEventListener('keydown',e=>{if(S.lvl!=='core'||!TR.ins||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();stopTimer();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();stopTimer();step(-1)}});
 function save(){try{localStorage.setItem('ccc-explainer',JSON.stringify(S))}catch(e){}}
-function go(l){if(!l)return;NSEL.sel=null;if(l!=='core'){stopTimer();TR.ins=null;TR.sel=null;TR.meter=null;TR.extOn=false}S.lvl=l;renderTrace();cpuVis();kVis();svg.parentNode.classList.toggle('tall',l==='core'||l==='cpu');for(const b of document.querySelectorAll('.st'))b.setAttribute('aria-pressed',b.dataset.l===l);renderPanel();draw();save()}
+document.getElementById('lvUp').addEventListener('click',e=>go(e.currentTarget.dataset.to));
+function go(l){if(!l)return;NSEL.sel=null;if(l!=='core'){stopTimer();TR.ins=null;TR.sel=null;TR.meter=null;TR.extOn=false}S.lvl=l;{const u=document.getElementById('lvUp'),t={core:['cpu','CPU'],cpu:['cluster','cluster']}[l];u.hidden=!t;if(t){u.dataset.to=t[0];u.setAttribute('aria-label','Up to the '+t[1]+' level');u.title='Up to the '+t[1]+' level'}}renderTrace();cpuVis();kVis();svg.parentNode.classList.toggle('tall',l==='core'||l==='cpu');for(const b of document.querySelectorAll('.st'))b.setAttribute('aria-pressed',b.dataset.l===l);renderPanel();draw();save()}
 document.getElementById('metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)go(b.dataset.l)});
 svg.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k){selectBlock(k.dataset.k);return}const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}const nd=e.target.closest('[data-nd]');if(nd){NSEL.sel=NSEL.sel===+nd.dataset.nd?null:+nd.dataset.nd;refresh()}});
 svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest('[data-k]');if(k){e.preventDefault();selectBlock(k.dataset.k,true);return}const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go);return}const nd=e.target.closest('[data-nd]');if(nd){e.preventDefault();NSEL.sel=+nd.dataset.nd;refresh();svg.querySelector(`[data-nd="${NSEL.sel}"]`)?.focus()}});
