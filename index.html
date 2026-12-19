@@ -1775,7 +1775,18 @@ function renderTrace(){
  tprev.disabled=TR.i===0;tnext.disabled=TR.i===n-1;
  tplay.textContent=TR.timer?'Pause':TR.i===n-1?'Replay':'Play';
 }
-function refresh(){renderTrace();ctRender();renderPanel();draw();if(window.sideFilt)sideFilt()}
+function refresh(){renderTrace();ctRender();renderPanel();lockPanel();draw();if(window.sideFilt)sideFilt()}
+/* While an instruction or a CPU trace runs, hold the details panel at the height of its tallest step,
+   so the row (and the Back / Play / Next buttons below it) stays put from step to step. */
+const PL={key:null,h:0};
+function lockPanel(){const T=S.lvl==='core'&&TR.ins?[TR,TRACES[TR.ins].s.length,'t:'+TR.ins]:S.lvl==='cpu'&&CT.sc?[CT,CTS[CT.sc].s.length,'c:'+CT.sc]:null;
+ if(!T){PL.key=null;panel.style.minHeight='';return}
+ const [st,n,id]=T,key=id+'|'+panel.clientWidth+'|'+innerWidth;
+ if(PL.key!==key){const i0=st.i;let h=0;panel.style.minHeight='';
+  for(let i=0;i<n;i++){st.i=i;renderPanel();h=Math.max(h,panel.getBoundingClientRect().height)}
+  st.i=i0;renderPanel();PL.key=key;PL.h=Math.ceil(h)}
+ panel.style.minHeight=PL.h+'px'}
+addEventListener('resize',()=>{if(PL.key){PL.key=null;lockPanel()}});
 function stopTimer(){if(TR.timer){clearInterval(TR.timer);TR.timer=null}}
 function startTrace(k){stopTimer();TR.ins=k;TR.i=0;TR.sel=null;TR.meter=null;TR.extOn=false;refresh()}
 function stopTrace(){stopTimer();TR.ins=null;refresh()}
