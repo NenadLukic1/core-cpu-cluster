@@ -95,10 +95,68 @@ button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:900px){.zoom{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.mrow{grid-template-columns:minmax(0,1fr);gap:4px}.mlab{padding-left:2px}.mb{flex:1 1 auto;padding:4px 10px;font-size:14px}.mb .lg,.mb small{display:none}.mb .sh{display:inline;white-space:nowrap}.mb.ext{flex:1 1 auto}.map{padding:8px;gap:8px}.panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){svg .ar{transition:none}}
-@media(min-width:1100px){body{padding-left:248px}}
+.side{position:fixed;top:0;bottom:0;left:0;width:248px;background:var(--card);border-right:1px solid var(--line);z-index:40;display:flex;flex-direction:column}
+.sidehd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.sidet{font-weight:800;font-size:16px}
+.sidetog{flex:none;width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.sidetog:hover{border-color:var(--ink)}
+.sidetog:focus-visible,.sidefab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sidel{overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 24px;flex:1}
+.sideg{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 10px 6px}
+.sideg small{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;margin-top:2px}
+.sidel a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.25;border-left:3px solid transparent}
+.sidel a:hover{background:var(--tint)}
+.sidel a[aria-current=true]{background:var(--blueT);border-left-color:var(--blue);font-weight:700}
+.sidel a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.kick{margin:2px 0 10px;font-size:20px;font-weight:600;line-height:1.3;color:var(--mute)}
+.sides{padding:10px 10px 4px;border-bottom:1px solid var(--line)}
+.sides input{width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Figtree,system-ui,sans-serif}
+.sides input:focus-visible{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.sidefl{margin:8px 0 6px;font-size:13px;line-height:1.35;color:var(--mute)}
+.sidefl b{color:var(--ink)}
+.sidefl button{display:inline;margin:0;padding:0;border:0;background:none;color:var(--blue);font:700 13px Figtree,system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:24px}
+.sidefl button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sidel a[hidden],.sideg[hidden],.sidelv[hidden]{display:none}
+.sidenone{padding:10px;color:var(--mute);font-size:14px}
+.sidelv{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 2px}
+.sidelv button:first-child{grid-column:1/-1}
+.sidelv button{min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer}
+.sidelv button i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sidelv button:hover{border-color:var(--c)}
+.sidelv button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card));font-weight:800}
+.sidelv button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sidefab,.sidebk{display:none}
+@media(min-width:1100px){
+ body{padding-left:248px}
+ body.sidecol{padding-left:60px}
+ .side.col{width:60px}
+ .side.col .sidet,.side.col .sidel,.side.col .sides{display:none}
+ .side.col .sidehd{justify-content:center;padding:12px 0;border:0}
+ .side.col .sidetog svg{transform:rotate(180deg)}
+}
+@media(max-width:1099px){
+ .side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}
+ .side.open{transform:none;visibility:visible;transition:transform .22s,visibility 0s;box-shadow:0 0 40px rgba(0,0,0,.25)}
+ .sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}
+ body{padding-bottom:68px}
+ .sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}
+}
+@media(prefers-reduced-motion:reduce){.side{transition:none}}
+.sidelv a{min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;text-decoration:none}
+.sidelv a:first-child{grid-column:1/-1}
+.sidelv a i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sidelv a:hover{border-color:var(--c);background:var(--card)}
+.sidelv a[aria-current=page]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card));font-weight:800}
 </style>
 </head>
 <body>
+<nav class="side" id="side" aria-label="Page sections">
+ <div class="sidehd"><span class="sidet">Sections</span><button type="button" class="sidetog" id="sideT" aria-expanded="true" aria-controls="sideL" aria-label="Collapse the sections sidebar"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+ <div class="sides"><input type="search" id="sideQ" placeholder="Search sections" aria-label="Search sections" autocomplete="off"><div class="sidefl" id="sideN" hidden></div></div>
+ <div class="sidel" id="sideL"></div>
+</nav>
+<button type="button" class="sidefab" id="sideF" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sections</button>
+<div class="sidebk" id="sideB" hidden></div>
 <header class="band" style="padding-bottom:0">
  <div class="wrap">
   <h1>Core blocks</h1>
@@ -243,7 +301,7 @@ function renderPanel(){const L=LV[lv],b=sel&&L.blocks.find(x=>x.id===sel),c=BK[b
 /* ---------- state and URL ---------- */
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('b',lv);if(sel)u.searchParams.set('u',sel);else u.searchParams.delete('u');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(id,o){o=o||{};if(!LV[id])id='bp';lv=id;sel=o.u&&LV[id].blocks.some(b=>b.id===o.u)?o.u:null;
- $$('#map [data-b]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===id));
+ $$('#sideL a[data-b]').forEach(a=>a.setAttribute('aria-current',String(a.dataset.b===id)));
  $('#lvt').textContent=LV[id].title;document.title=LC[id].n+' · Core blocks · XiangShan Kunminghu V2 Interactive Guide';
  draw();renderPanel();if(!o.init)setURL()}
 function pick(id,kb){if(!LV[lv].blocks.some(b=>b.id===id))return;sel=sel===id?null:id;draw();renderPanel();setURL();
@@ -257,6 +315,41 @@ panel.addEventListener('click',e=>{const p=e.target.closest('[data-pick]'),c=e.t
  else if(c){const id=sel;sel=null;draw();renderPanel();setURL();const g=zs.querySelector(`[data-nd="${id}"]`);g&&g.focus({preventScroll:true})}});
 let zw=0;new ResizeObserver(()=>{const w=Math.round(zfig.clientWidth);if(w===zw)return;zw=w;draw()}).observe(zfig);
 document.fonts&&document.fonts.ready.then(()=>draw());
+const SIDE=[
+ {g:'Zoom level',lv:1},
+ {g:'The diagram',it:[['explore','Diagram and details']]},
+ {g:'Inside the Kunminghu V2 chip',lvl:'cpu',it:[['ctr','Follow a memory request'],['ctr-int','Delivering an interrupt'],['cx','Where copies live'],['cc','Two cores, one cache line'],['cbk','Which L3 bank?'],['csh','Sharing the L3'],['cfs','False sharing'],['cam','Address map'],['cbw','How much bandwidth?'],['cgr','What grows with more cores'],['cpf','Prefetching'],['cat','Where atomics run'],['cmo','Memory ordering'],['clt','Typical latencies'],['cly','Compare chip layouts']]},
+ {g:'Inside the Kunminghu V2 core',lvl:'core',it:[['trace','Follow an instruction'],['meter','Width meter'],['uj','Unit traffic jam'],['dp','Waiting on a result'],['bm','Wrong branch guess'],['rn','Register renaming'],['sf','A load reading a store'],['rf','Fill the reorder buffer'],['cl','Cache ladder'],['kfe','Compressed instructions'],['kbp','Train the branch predictor'],['kfu','Instruction fusion'],['kvu','Vector micro-ops'],['kmv','Moves for free'],['kiq','Issue queues'],['ksw','Wakeup: back-to-back issue'],['ksc','Four schedulers, one dispatch'],['klm','When a load misses'],['ktl','Virtual to physical'],['kex','Precise exceptions'],['ktd','Where the cycles go']]},
+ {g:'Related guides',ln:[['l2-chi-l3-guide/index.html','From L2 to L3 over CHI'],['scheduler-guide/index.html','Inside the schedulers','RELS'],['core-blocks/index.html','Inside each core block']]},
+ {g:'Build and compare',it:[['build','Build a machine'],['distance','The real difference is distance'],['sbs','Side by side'],['ccl','"Cluster" can also mean a group of cores']]}];
+const isBlank=e=>{if(e.button!==0||e.defaultPrevented)return false;const t=e.target;if(!t||!t.closest)return false;
+ if(t.closest('a,button,input,select,textarea,label,summary,option,[tabindex],[role=button],[contenteditable],.panel,.side,.sidefab,.sidebk,dialog'))return false;
+ const s=getSelection&&getSelection();return !(s&&!s.isCollapsed&&String(s).trim())};
+document.addEventListener('click',e=>{if(sel&&isBlank(e)){sel=null;draw();renderPanel();setURL()}});
+/* Sections sidebar: the main guide's list, with the Core level pressed, plus this page's blocks */
+{const M='../index.html',side=$('#side'),sl=$('#sideL'),sT=$('#sideT'),sF=$('#sideF'),sB=$('#sideB'),sQ=$('#sideQ'),mq=matchMedia('(max-width:1099px)');
+ const LVN={cluster:['Cluster','var(--blue)'],cpu:['CPU','var(--amber)'],core:['Core','var(--red)']};
+ const href=(g,id)=>g.lvl==='cpu'?`${M}?l=cpu#${id}`:g.lvl==='core'||id==='explore'?`${M}?l=core#${id}`:`${M}#${id}`;
+ const G=[SIDE[0],{g:'Inside each core block',cb:1}].concat(SIDE.slice(1));
+ sl.innerHTML=G.map((g,gi)=>g.lv?`<div class="sideg" data-gi="${gi}">${g.g}</div><div class="sidelv" data-gi="${gi}">${Object.entries(LVN).map(([k,[l,c]])=>`<a href="${M}?l=${k}" data-lv="${k}" style="--c:${c}"${k==='core'?' aria-current="page"':''}><i></i>${l}</a>`).join('')}</div>`
+  :g.cb?`<div class="sideg" data-gi="${gi}">${g.g}<small>This page</small></div>`+MAP.flatMap(r=>r.it).map(it=>Array.isArray(it)?`<a href="?b=${it[0]}" data-b="${it[0]}" data-gi="${gi}">${esc(it[1])}</a>`:`<a href="${it.h}" data-gi="${gi}">${esc(it.x)}</a>`).join('')
+  :g.ln?`<div class="sideg" data-gi="${gi}">${g.g}</div>`+g.ln.map(([h,t])=>`<a href="../${h}" data-gi="${gi}"${h.startsWith('core-blocks/')?' aria-current="true"':''}>${t}</a>`).join('')
+  :`<div class="sideg" data-gi="${gi}">${g.g}${g.lvl?`<small>Opens the ${LVN[g.lvl][0]} level</small>`:''}</div>`+g.it.map(([id,t])=>`<a href="${href(g,id)}" data-gi="${gi}">${t}</a>`).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
+ let col=false;try{col=localStorage.getItem('ccc-side')==='1'}catch(e){}
+ function apply(){const dr=mq.matches,open=side.classList.contains('open');side.classList.toggle('col',!dr&&col);document.body.classList.toggle('sidecol',!dr&&col);
+  sT.setAttribute('aria-expanded',String(dr?open:!col));sT.setAttribute('aria-label',dr?'Close the sections list':col?'Expand the sections sidebar':'Collapse the sections sidebar');sF.setAttribute('aria-expanded',String(open));
+  if(!dr){side.classList.remove('open');sB.hidden=true}dispatchEvent(new Event('resize'))}
+ function openS(o){side.classList.toggle('open',o);sB.hidden=!o;apply();if(o)(sl.querySelector('a[aria-current=true]')||sl.querySelector('a')).focus();else sF.focus()}
+ sT.addEventListener('click',()=>{if(mq.matches){openS(false);return}col=!col;try{localStorage.setItem('ccc-side',col?'1':'0')}catch(e){}apply()});
+ sF.addEventListener('click',()=>openS(true));sB.addEventListener('click',()=>openS(false));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('open'))openS(false)});
+ mq.addEventListener('change',()=>{side.classList.remove('open');sB.hidden=true;apply()});
+ sl.addEventListener('click',e=>{const a=e.target.closest('a[data-b]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();setLevel(a.dataset.b);if(mq.matches){side.classList.remove('open');sB.hidden=true;apply()}scrollTo({top:0})});
+ sQ.addEventListener('input',()=>{const q=sQ.value.trim().toLowerCase(),shown=new Set();let n=0;
+  sl.querySelectorAll('a[data-gi]').forEach(a=>{const ok=!q||a.textContent.toLowerCase().includes(q)||G[a.dataset.gi].g.toLowerCase().includes(q);a.hidden=!ok;if(ok){n++;shown.add(a.dataset.gi)}});
+  sl.querySelectorAll('.sideg[data-gi],.sidelv').forEach(el=>el.hidden=G[el.dataset.gi].lv?!!q:!shown.has(el.dataset.gi));$('#sideX').hidden=!!n});
+ sQ.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=[...sl.querySelectorAll('a[data-gi]')].find(x=>!x.hidden);if(a){e.preventDefault();a.click()}}});
+ apply()}
 /* ---------- start ---------- */
 const P0=new URLSearchParams(location.search);
 setLevel(P0.get('b')||'bp',{init:true,u:P0.get('u')});

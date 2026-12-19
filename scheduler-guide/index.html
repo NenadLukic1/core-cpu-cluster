@@ -725,12 +725,19 @@ $('#sideQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('#side
 const fab=$('#sideF'),bk=$('#sideB');
 function openSide(o){side.classList.toggle('open',o);bk.hidden=!o;fab.setAttribute('aria-expanded',o);if(o)$('#sideQ').focus();else if(document.activeElement&&side.contains(document.activeElement))fab.focus()}
 $('#sideT').onclick=()=>{if(innerWidth>=1100){const c=side.classList.toggle('col');document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')}else openSide(false)};
+{const sc=c=>{side.classList.toggle('col',c);document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')};
+ let c0=false;try{c0=localStorage.getItem('ccc-side')==='1'}catch(e){}if(c0&&innerWidth>=1100)sc(true);
+ $('#sideT').addEventListener('click',()=>{if(innerWidth>=1100)try{localStorage.setItem('ccc-side',side.classList.contains('col')?'1':'0')}catch(e){}})}
 fab.onclick=()=>openSide(true);bk.onclick=()=>openSide(false);
 sl.addEventListener('click',e=>{if(e.target.closest('a')&&innerWidth<1100)openSide(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('open'))openSide(false)});
 const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){const id=en.target.id;$$('#sideL a[data-t]').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id))}},{rootMargin:'-30% 0px -60% 0px'});
 $$('#sideL a[data-t]').forEach(a=>{const t=document.getElementById(a.dataset.t);t&&io.observe(t)});
 
+const isBlank=e=>{if(e.button!==0||e.defaultPrevented)return false;const t=e.target;if(!t||!t.closest)return false;
+ if(t.closest('a,button,input,select,textarea,label,summary,option,[tabindex],[role=button],[contenteditable],.panel,.side,.sidefab,.sidebk,dialog'))return false;
+ const s=getSelection&&getSelection();return !(s&&!s.isCollapsed&&String(s).trim())};
+document.addEventListener('click',e=>{if(sel&&isBlank(e)){sel=null;drawZoom();renderPanel()}});
 /* ---------- start ---------- */
 const P0=new URLSearchParams(location.search),S0=P0.get('s'),Q0=P0.get('q');
 if(Q0&&QS[Q0])ctx=Q0;

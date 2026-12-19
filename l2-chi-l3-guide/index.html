@@ -391,6 +391,10 @@ function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(l,keep,init){if(!LV[l])l='path';lv=l;sel=keep||null;drawZoom();renderPanel();if(!init)setURL()}
 function pick(id){sel=sel===id?null:id;drawZoom();renderPanel()}
+const isBlank=e=>{if(e.button!==0||e.defaultPrevented)return false;const t=e.target;if(!t||!t.closest)return false;
+ if(t.closest('a,button,input,select,textarea,label,summary,option,[tabindex],[role=button],[contenteditable],.panel,.side,.sidefab,.sidebk,dialog'))return false;
+ const s=getSelection&&getSelection();return !(s&&!s.isCollapsed&&String(s).trim())};
+document.addEventListener('click',e=>{if(sel&&isBlank(e)){sel=null;drawZoom();renderPanel()}});
 function inArrow(e,g){const r=g.querySelector('rect'),m=g.querySelector('.dmk');if(!r||!m)return false;const b=r.getBoundingClientRect();return e.clientX>=b.right-Math.min(32,b.width*.4)}
 zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(!g)return;const n=LV[lv].nodes.find(x=>x.id===g.dataset.nd);if(n&&n.go&&n.go!==lv&&(e.detail>=2||inArrow(e,g))){setLevel(n.go);return}pick(g.dataset.nd)});
 zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.nd);const f=zs.querySelector(`[data-nd="${g.dataset.nd}"]`);f&&f.focus()}});
@@ -533,6 +537,9 @@ $('#sideQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('#side
 const fab=$('#sideF'),bk=$('#sideB');
 function openSide(o){side.classList.toggle('open',o);bk.hidden=!o;fab.setAttribute('aria-expanded',o)}
 $('#sideT').onclick=()=>{if(innerWidth>=1100){const c=side.classList.toggle('col');document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')}else openSide(false)};
+{const sc=c=>{side.classList.toggle('col',c);document.body.classList.toggle('sidecol',c);$('#sideT').setAttribute('aria-expanded',!c);$('#sideT').setAttribute('aria-label',c?'Expand the sections sidebar':'Collapse the sections sidebar')};
+ let c0=false;try{c0=localStorage.getItem('ccc-side')==='1'}catch(e){}if(c0&&innerWidth>=1100)sc(true);
+ $('#sideT').addEventListener('click',()=>{if(innerWidth>=1100)try{localStorage.setItem('ccc-side',side.classList.contains('col')?'1':'0')}catch(e){}})}
 fab.onclick=()=>openSide(true);bk.onclick=()=>openSide(false);
 sl.addEventListener('click',e=>{if(e.target.closest('a')&&innerWidth<1100)openSide(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openSide(false)});

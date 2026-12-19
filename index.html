@@ -2838,6 +2838,12 @@ function sideSync(){
  sideLinks.forEach(a=>a.setAttribute('aria-current',String(a===cur)));
 }
 let sideRaf=0;addEventListener('scroll',()=>{if(!sideRaf)sideRaf=requestAnimationFrame(()=>{sideRaf=0;sideSync()})},{passive:true});
+const isBlank=e=>{if(e.button!==0||e.defaultPrevented)return false;const t=e.target;if(!t||!t.closest)return false;
+ if(t.closest('a,button,input,select,textarea,label,summary,option,[tabindex],[role=button],[contenteditable],.panel,.side,.sidefab,.sidebk,dialog'))return false;
+ const s=getSelection&&getSelection();return !(s&&!s.isCollapsed&&String(s).trim())};
+document.addEventListener('click',e=>{if(!isBlank(e))return;let ch=false;
+ if(S.lvl==='core'&&TR.sel){TR.sel=null;ch=true}if(S.lvl==='cpu'&&CP.sel){CP.sel=null;ch=true}if(S.lvl==='cluster'&&NSEL.sel!==null){NSEL.sel=null;ch=true}
+ if(ch){refresh();if(window.SIDE_OK)sideSync()}});
 sideApply();window.SIDE_OK=true;sideSync();
 }
 /* keep the Up button in the same place on screen when moving between guide pages */
