@@ -85,6 +85,7 @@ button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:900px){.zoom{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.mrow{grid-template-columns:minmax(0,1fr);gap:4px}.mlab{padding-left:2px}.mb{flex:1 1 auto;padding:4px 10px;font-size:14px}.mb .lg,.mb small{display:none}.mb .sh{display:inline;white-space:nowrap}.mb.ext{flex:1 1 auto}.map{padding:8px;gap:8px}.panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){svg .ar{transition:none}}
+@media(min-width:1100px){body{padding-left:248px}}
 </style>
 </head>
 <body>
@@ -241,6 +242,12 @@ document.fonts&&document.fonts.ready.then(()=>draw());
 const P0=new URLSearchParams(location.search);
 setLevel(P0.get('b')||'bp',{init:true,u:P0.get('u')});
 }
+/* keep the Up button in the same place on screen when moving between guide pages */
+function xsMark(){try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}}
+function xsAlign(done){try{const y=sessionStorage.getItem('xsUpY');if(y==null)return;if(done)sessionStorage.removeItem('xsUpY');const u=document.getElementById('lvUp')||document.getElementById('up');const t=Math.min(Math.max(+y,16),innerHeight-140),bs=document.body.style;let at=u.getBoundingClientRect().top+scrollY;if(at<t){bs.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+t-at)+'px';at=t}scrollTo(0,at-t)}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.up');if(a&&!e.defaultPrevented&&a.href&&new URL(a.href,location.href).pathname!==location.pathname)xsMark()});
+if('scrollRestoration' in history&&sessionStorage.getItem('xsUpY')!=null)history.scrollRestoration='manual';
+xsAlign(false);addEventListener('load',()=>xsAlign(true));
 </script>
 </body>
 </html>

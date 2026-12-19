@@ -174,7 +174,7 @@ td code{font-size:13px}
 @media(max-width:600px){.metro{padding:0}.metro .st small{display:none}.st{font-size:13px;gap:4px}.st{flex:1 1 0}.st i{width:36px;height:36px;border-width:6px}.metro::before{top:14px;left:16px;right:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cyc{font-size:11px;grid-template-columns:4.9em repeat(var(--n),minmax(0,1fr));gap:2px}.cyc>div{min-height:32px}.rf{padding:14px}.panel{padding:16px}.qrow{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.st i,.side,.card{transition:none}}
 .crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 8px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}a.up:hover{border-color:var(--ink)}a.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 4px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}a.up:hover{border-color:var(--ink)}a.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -727,6 +727,12 @@ if(Q0&&QS[Q0])ctx=Q0;
 setLevel(S0&&LV[S0]?S0:'overview',{init:true});
 wkS.up();cnS.up();enS.up();renderDsp();stS.up();
 }
+/* keep the Up button in the same place on screen when moving between guide pages */
+function xsMark(){try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}}
+function xsAlign(done){try{const y=sessionStorage.getItem('xsUpY');if(y==null)return;if(done)sessionStorage.removeItem('xsUpY');const u=document.getElementById('lvUp')||document.getElementById('up');const t=Math.min(Math.max(+y,16),innerHeight-140),bs=document.body.style;let at=u.getBoundingClientRect().top+scrollY;if(at<t){bs.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+t-at)+'px';at=t}scrollTo(0,at-t)}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.up');if(a&&!e.defaultPrevented&&a.href&&new URL(a.href,location.href).pathname!==location.pathname)xsMark()});
+if('scrollRestoration' in history&&sessionStorage.getItem('xsUpY')!=null)history.scrollRestoration='manual';
+xsAlign(false);addEventListener('load',()=>xsAlign(true));
 </script>
 </body>
 </html>

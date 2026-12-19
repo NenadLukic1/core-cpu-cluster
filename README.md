@@ -1,6 +1,6 @@
 # XiangShan Kunminghu V2 Interactive Guide
 
-An interactive, single-page explainer of how a **core**, a **CPU** and a **cluster** nest inside one another. Ride the metro line to zoom between levels, build your own machine with sliders, and explore a detailed model of the open-source XiangShan Kunminghu V2 RISC-V core (instruction tracing, cache coherence, prefetching, branch prediction and more).
+An interactive, single-page explainer of how a **core**, a **CPU** and a **cluster** nest inside one another. It opens on the core: click a block to go one level down and use Up to go out to the CPU and the cluster. You can also build your own machine with sliders and explore a detailed model of the open-source XiangShan Kunminghu V2 RISC-V core (instruction tracing, cache coherence, prefetching, branch prediction and more).
 
 ## Guides
 

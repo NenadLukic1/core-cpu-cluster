@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XiangShan Kunminghu V2 Interactive Guide</title>
-<meta name="claude:search" content="An interactive explainer of how a core, a CPU chip and a cluster nest inside each other, drawn from the open-source XiangShan Kunminghu V2 RISC-V design. Zoom between levels on a metro line, click blocks for details, follow instructions, memory requests and interrupts step by step, and open a companion guide to the CHI link between the L2 and L3 caches.">
+<meta name="claude:search" content="An interactive explainer of how a core, a CPU chip and a cluster nest inside each other, drawn from the open-source XiangShan Kunminghu V2 RISC-V design. Move between levels with a click and the Up button, click blocks for details, follow instructions, memory requests and interrupts step by step, and open a companion guide to the CHI link between the L2 and L3 caches.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 /* VOICE everyday learning, clear technical explainer
-   IDEA a metro line: Cluster → CPU → Core are stations you ride down to zoom in
+   IDEA one diagram per level: Core opens first; click a block to go down, Up to go out to CPU and Cluster
    PICTURE one large live drawing of the selected level, rebuilt from the machine you configure
    COLOUR white / night ink; blue network, green node, amber CPU, red core
    TYPE Figtree 800 + Figtree
@@ -27,14 +27,6 @@ h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing
 h3{font-size:20px;margin:0 0 6px}
 p{margin:0 0 12px;max-width:68ch}
 .lead{font-size:18px;color:var(--mute);max-width:62ch}
-.metro{position:relative;display:flex;justify-content:space-between;margin:28px 0 18px;padding:0 4px}
-.metro::before{content:"";position:absolute;left:22px;right:22px;top:21px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--amber),var(--red))}
-.st{position:relative;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:44px;font-weight:600}
-.st i{display:block;width:50px;height:50px;border-radius:50%;background:var(--bg);border:7px solid var(--c);transition:transform .2s}
-.st[aria-pressed=true] i{background:var(--c);transform:scale(1.12)}
-.st[aria-pressed=true]{font-weight:800}
-.st:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:8px}
-.st small{font-weight:400;color:var(--mute);font-size:13px}
 .zoom{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:stretch}
 .fig{position:relative;min-height:440px;border:1px solid var(--line);border-radius:14px;background:var(--tint);overflow:hidden}
 .fig.tall{min-height:640px}
@@ -100,8 +92,9 @@ th.k{color:var(--mute);font-weight:600}
 .anal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .anal div{border-top:6px solid var(--c);padding-top:8px}
 @media(max-width:900px){.zoom,.build,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
-@media(max-width:600px){.fig.tall{min-height:720px}.fig.clu{min-height:660px}.metro .st small{display:none}.st i{width:40px;height:40px;border-width:6px}.metro::before{top:16px}.ctl{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:8.5em minmax(0,1fr) 5em;font-size:14px}.soc,.anal{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}}
+@media(max-width:600px){.fig.tall{min-height:720px}.fig.clu{min-height:660px}.ctl{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:8.5em minmax(0,1fr) 5em;font-size:14px}.soc,.anal{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}}
 .trace{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px}
+#explore+.trace,#explore+.trace+.trace{margin-top:22px}
 .trace[hidden],.tctl[hidden]{display:none}
 .tl{font-weight:800}
 .ins{display:flex;flex-wrap:wrap;gap:8px}
@@ -142,7 +135,7 @@ svg .dim{fill:var(--redT);opacity:.8;pointer-events:none}
 #ilist [aria-selected=true]{background:var(--blueT)}
 #ilist .gh{font-weight:800;font-size:13px;color:var(--mute);padding-top:12px;position:sticky;top:-4px;background:var(--card)}
 #ilist .none{color:var(--mute);font-size:14px}
-button.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 10px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;cursor:pointer}button.up:hover{border-color:var(--ink)}button.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button.up[hidden]{display:none}
+button.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 12px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;cursor:pointer}button.up:hover{border-color:var(--ink)}button.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button.up[hidden]{display:none}
 svg .bn{font-size:13px;font-weight:800;pointer-events:none}
 .meter{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
 .meter[hidden]{display:none}
@@ -555,7 +548,6 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
 .lax div span:first-child{transform:none}.lax div span:last-child{transform:translateX(-100%)}
 .ws{position:absolute;top:-4px;bottom:-4px;border-left:3px solid var(--blue);pointer-events:none}
 @media(max-width:600px){.lrow,.lax{grid-template-columns:7.5em minmax(0,1fr);gap:8px}.lax div span:nth-child(even){display:none}}
-@media(prefers-reduced-motion:reduce){.st i{transition:none}}
 </style>
 </head>
 <body>
@@ -570,18 +562,19 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
  <div class="wrap">
   <h1>XiangShan Kunminghu V2 Interactive Guide</h1>
   <p class="kick">Core, CPU and cluster, one inside the other</p>
-  <p class="lead">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. Ride the line to zoom in, and change the machine below to see every level redraw.</p>
-  <nav class="metro" aria-label="Zoom level" id="metro">
-   <button class="st" data-l="cluster" style="--c:var(--blue)"><i></i>Cluster<small>many computers</small></button>
-   <button class="st" data-l="cpu" style="--c:var(--amber)"><i></i>CPU<small>one chip</small></button>
-   <button class="st" data-l="core" style="--c:var(--red)"><i></i>Core<small>one worker</small></button>
-  </nav>
+  <p class="lead">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. The guide opens on the core: click a block to go one level down, and use Up to go out to the CPU and the cluster.</p>
  </div>
 </header>
 
 <main>
 <section class="band" style="padding-top:8px">
  <div class="wrap">
+  <button type="button" class="up" id="lvUp"><span aria-hidden="true">↑</span> Up</button>
+  <div class="zoom" id="explore">
+   <div class="fig"><svg id="zoom" role="img" aria-label="Diagram of the selected level"></svg></div>
+   <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
   <div class="trace" id="trace" hidden>
    <div class="stitle"><h3>Follow an instruction</h3><p>Trace an instruction through the core block by block, or click any block to open its own drawing.</p></div>
    <span class="tl">Examples:</span>
@@ -595,11 +588,6 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
    <div class="crow" id="ctr-mem"><span class="tl">Memory request:</span><div class="ins" id="ctm"></div></div>
    <div class="crow" id="ctr-int"><span class="tl">Interrupt:</span><div class="ins" id="cti"></div></div>
    <div class="tctl" id="ctc" hidden><button class="btn" id="ctb">Back</button><button class="btn" id="ctp">Play</button><button class="btn" id="ctn">Next</button><button class="btn" id="cts">Stop</button><span id="ctpos" aria-live="polite"></span></div>
-  </div>
-  <button type="button" class="up" id="lvUp" hidden><span aria-hidden="true">↑</span> Up</button>
-  <div class="zoom" id="explore">
-   <div class="fig"><svg id="zoom" role="img" aria-label="Diagram of the selected level"></svg></div>
-   <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
   <section class="rf" id="cx" hidden aria-labelledby="t-cx">
@@ -1148,7 +1136,7 @@ add  a1, a0, 1     # needs a0</pre>
 {
 const S={lvl:'cluster',nodes:4,cpus:2,cores:16,smt:true};
 try{const v=JSON.parse(localStorage.getItem('ccc-explainer')||'{}');for(const k in S)if(k in v)S[k]=v[k];}catch(e){}
-if(!['cluster','cpu','core'].includes(S.lvl))S.lvl='cluster';
+S.lvl='core';
 try{const l0=new URLSearchParams(location.search).get('l');if(['cluster','cpu','core'].includes(l0))S.lvl=l0}catch(e){}
 const SRC='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/';
 const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],SC:['xiangshan/backend/issue/Scheduler.scala','Scheduler.scala'],BE:['xiangshan/backend/Backend.scala','Backend.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala'],FT:['xiangshan/frontend/FauFTB.scala','FauFTB.scala']};
@@ -1396,10 +1384,10 @@ const NODEINFO={c:'var(--green)',h:'Node (server)',p:'One computer: a motherboar
 Object.assign(INFO,{
  cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: click the dark CHI bar to open the CHI guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
   f:()=>[['Core tiles',S.cores+' (a build setting)'],['Hardware threads',S.cores+' (one per core, no SMT)'],['Private to each tile','Core, 64 KB L1I, 64 KB L1D, 1 MB L2'],['Shared by all cores','16 MB L3 (OpenLLC), 4 banks, 16-way'],['Cores talk via','The shared L3 and its directory'],['L3 holds','Exclusive with 1 core, non-inclusive with more'],['Off the chip','DRAM, through a 256-bit AXI4 memory port']],
-  hint:'Click any block for its details, or follow a memory request or an interrupt from the bar above the drawing. Click a core to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
+  hint:'Click any block for its details, or follow a memory request or an interrupt from the bar below the drawing. Click a core to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
  core:{c:'var(--red)',h:'Core: XiangShan Kunminghu V2',p:'An open-source, out-of-order RISC-V core (RV64 with vector and hypervisor extensions). Like any core, it fetches, predicts, decodes and executes instructions by itself, with its own registers and private caches.',
   f:()=>[['Width','6-wide decode and rename, 8-wide commit'],['In flight','160-entry reorder buffer'],['Execution units','8 integer, 5 floating point, 5 vector'],['Memory pipes','3 load, 2 store-address, 2 store-data, 2 vector'],['Private caches','64 KB L1I, 64 KB L1D, 1 MB L2'],['Threads','1 (no SMT)']],
-  hint:'Click any block to go one level down into it. Most blocks open the core blocks page, which draws the parts inside them; a unit opens its cluster with that unit picked. The L2 and the blue CHI port open the CHI guide, and the amber schedulers open the Schedulers guide. Or pick an instruction above the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip. The amber row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
+  hint:'Click any block to go one level down into it. Most blocks open the core blocks page, which draws the parts inside them; a unit opens its cluster with that unit picked. The L2 and the blue CHI port open the CHI guide, and the amber schedulers open the Schedulers guide. Or pick an instruction below the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip. The amber row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
 });
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const srcHtml=d=>'Source: '+d.src.map(([f,l])=>{const [path,nm,base]=FILES[f],q=l.split('-');return `<a href="${base||SRC}${path}#L${q[0]}${q[1]?'-L'+q[1]:''}">${nm}, line${q[1]?'s':''} ${l}</a>`}).join('; ');
@@ -1411,7 +1399,7 @@ function renderPanel(){
   panel.querySelector('#clb').onclick=()=>{NSEL.sel=null;refresh()};return}
  if(S.lvl==='cpu'&&cpuPanel())return;
  if(S.lvl==='core'&&TR.ins){const t=TRACES[TR.ins],[k,note]=t.s[TR.i],d=DET[k];
-  panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>Following: ${t.l.toLowerCase()}</span><p class="code">${t.code}</p>${t.sub?`<p class="src">${t.sub}</p>`:''}<p class="step"><b>Step ${TR.i+1} of ${t.s.length}, ${d.name}.</b> ${note}</p><p class="about">About this block</p>${detHtml(d)}<div class="hint">Step with Back and Next above the drawing, or the arrow keys.<div class="nav"><button class="btn" id="tstop">Stop following</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>Following: ${t.l.toLowerCase()}</span><p class="code">${t.code}</p>${t.sub?`<p class="src">${t.sub}</p>`:''}<p class="step"><b>Step ${TR.i+1} of ${t.s.length}, ${d.name}.</b> ${note}</p><p class="about">About this block</p>${detHtml(d)}<div class="hint">Step with Back and Next below the drawing, or the arrow keys.<div class="nav"><button class="btn" id="tstop">Stop following</button></div></div>`;
   panel.querySelector('#tstop').onclick=stopTrace;return}
  if(S.lvl==='core'&&TR.extOn){const on=EXT.filter(e=>TR.ext.has(e.k)),u=new Set(on.flatMap(e=>e.u)),isa='RV64'+on.map(e=>e.k==='FD'?'FD':e.k==='Zk'?'':e.k).join('')+(TR.ext.has('Zk')?'_Zk':''),fp=TR.ext.has('FD'),v=TR.ext.has('V');
   panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>Extensions switched on</span><p class="isa">${on.length?isa:'Nothing on'}</p><p><b>${u.size} of 27</b> execution units and memory pipes can get work.${u.size<27?` The other ${27-u.size} sit idle${!v?', with the 128 vector registers':''}${!fp?(!v?' and':', with')+' the 192 FP registers':''}.`:''}</p><dl class="xl">${on.map(e=>`<dt>${e.l}</dt><dd>${e.t} <span class="src">${srcHtml(e).replace('Source: ','')}</span></dd>`).join('')}</dl><p class="src">The V2 core reports A, B, C, D, F, H, I, M, S, U and V in its misa register: ${srcHtml({src:[['MI','622-650']]}).replace('Source: ','')}. S and U are privilege modes, not shown.</p><div class="hint">Faded blocks are never used by code limited to these extensions.<div class="nav"><button class="btn" id="xexit">Back to the core</button></div></div>`;
@@ -1420,7 +1408,7 @@ function renderPanel(){
   panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>${r.l}: ${r.t} per cycle</span><p style="margin-top:10px">${r.n}</p><p class="src">${srcHtml(r)}</p><p class="about">About this block: ${d.name}</p>${detHtml(d)}<div class="hint">Highlighted in blue on the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
   panel.querySelector('#tback').onclick=()=>{TR.meter=null;refresh()};return}
  if(S.lvl==='core'&&TR.sel){const d=DET[TR.sel];
-  panel.innerHTML=`<span class="tag" style="--c:var(--red)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or follow an instruction above the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--red)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or follow an instruction below the drawing.<div class="nav"><button class="btn" id="tback">Back to the core</button></div></div>`;
   panel.querySelector('#tback').onclick=()=>{TR.sel=null;refresh()};return}
  const I=INFO[S.lvl];
  panel.innerHTML=`<span class="tag" style="--c:${I.c}"><b></b>${I.h}</span><p style="margin-top:10px">${I.p}</p><dl>${I.f().map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><div class="hint">${I.hint}<div class="nav"><button class="btn" id="out" ${i===0?'disabled':''}>Zoom out</button><button class="btn" id="in" ${i===LV.length-1?'disabled':''}>Zoom in</button></div></div>`;
@@ -1782,8 +1770,7 @@ function selectBlock(k,kb){stopTimer();TR.ins=null;TR.meter=null;TR.extOn=false;
 document.addEventListener('keydown',e=>{if(S.lvl!=='core'||!TR.ins||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();stopTimer();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();stopTimer();step(-1)}});
 function save(){try{localStorage.setItem('ccc-explainer',JSON.stringify(S))}catch(e){}}
 document.getElementById('lvUp').addEventListener('click',e=>go(e.currentTarget.dataset.to));
-function go(l){if(!l)return;NSEL.sel=null;if(l!=='core'){stopTimer();TR.ins=null;TR.sel=null;TR.meter=null;TR.extOn=false}S.lvl=l;{const u=document.getElementById('lvUp'),t={core:['cpu','CPU'],cpu:['cluster','cluster']}[l];u.hidden=!t;if(t){u.dataset.to=t[0];u.setAttribute('aria-label','Up to the '+t[1]+' level');u.title='Up to the '+t[1]+' level'}}renderTrace();cpuVis();kVis();svg.parentNode.classList.toggle('tall',l==='core'||l==='cpu');for(const b of document.querySelectorAll('.st'))b.setAttribute('aria-pressed',b.dataset.l===l);renderPanel();draw();save()}
-document.getElementById('metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)go(b.dataset.l)});
+function go(l){if(!l)return;NSEL.sel=null;if(l!=='core'){stopTimer();TR.ins=null;TR.sel=null;TR.meter=null;TR.extOn=false}S.lvl=l;{const u=document.getElementById('lvUp'),t={core:['cpu','CPU'],cpu:['cluster','cluster']}[l];u.style.visibility=t?'':'hidden';if(t){u.dataset.to=t[0];u.setAttribute('aria-label','Up to the '+t[1]+' level');u.title='Up to the '+t[1]+' level'}}renderTrace();cpuVis();kVis();svg.parentNode.classList.toggle('tall',l==='core'||l==='cpu');if(window.SIDE_OK)sideSync();renderPanel();draw();save()}
 svg.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k){selectBlock(k.dataset.k);return}const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}const nd=e.target.closest('[data-nd]');if(nd){NSEL.sel=NSEL.sel===+nd.dataset.nd?null:+nd.dataset.nd;refresh()}});
 svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest('[data-k]');if(k){e.preventDefault();selectBlock(k.dataset.k,true);return}const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go);return}const nd=e.target.closest('[data-nd]');if(nd){e.preventDefault();NSEL.sel=+nd.dataset.nd;refresh();svg.querySelector(`[data-nd="${NSEL.sel}"]`)?.focus()}});
 const ids=['nodes','cpus','cores'];
@@ -1987,7 +1974,7 @@ function ctPanel(){
  if(msg)h+=`<p class="cmsg"><span>${sc.g==='m'?'CHI message':'Signal'}</span> <code>${msg}</code></p>`;
  if(st){const row=(l,v)=>`<dt>${l}</dt><dd>${v}</dd>`,s3={'':'No copy',c:'Copy, clean',d:'Copy, with changes'};
   h+=`<p class="about">Copies of this line now</p><dl class="cst">${row('Core 0 L2',`<i class="cs ${CST[st.c0][1]}"></i>${CST[st.c0][0]}`)}${row('Core 1 L2',`<i class="cs ${CST[st.c1][1]}"></i>${CST[st.c1][0]}`)}${row('L3 bank 1',`<i class="cs ${st.l3?'l':''}"></i>${s3[st.l3]}`)}${row('DRAM',st.mem==='ok'?'Up to date':'Out of date')}</dl>`}
- return h+`<div class="hint">Step with Back and Next above the drawing, or the arrow keys.<div class="nav"><button class="btn" id="ctstop">Stop following</button></div></div>`;
+ return h+`<div class="hint">Step with Back and Next below the drawing, or the arrow keys.<div class="nav"><button class="btn" id="ctstop">Stop following</button></div></div>`;
 }
 /* Tracer controls */
 const ctrEl=document.getElementById('ctr'),ctc=document.getElementById('ctc');
@@ -2020,14 +2007,14 @@ function cpSelect(k,kb){ctStop();CT.sc=null;CP.sel=k;refresh();if(kb){const el=s
 /* a single click (or Enter/Space) on the CHI port, the CHI crossbar or a scheduler descends into its own guide.
    These capture listeners run before the ones that select a block */
 const descOf=e=>{const t=e.target.closest('[data-k],[data-c]');return t&&DESC[t.dataset.k||'c:'+t.dataset.c]};
-svg.addEventListener('click',e=>{const d=descOf(e);if(d){e.preventDefault();e.stopImmediatePropagation();location.href=d[0]}},true);
-svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const d=descOf(e);if(d){e.preventDefault();e.stopImmediatePropagation();location.href=d[0]}},true);
+svg.addEventListener('click',e=>{const d=descOf(e);if(d){e.preventDefault();e.stopImmediatePropagation();xsMark();location.href=d[0]}},true);
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const d=descOf(e);if(d){e.preventDefault();e.stopImmediatePropagation();xsMark();location.href=d[0]}},true);
 svg.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){e.stopImmediatePropagation();cpSelect(c.dataset.c)}},true);
 svg.addEventListener('keydown',e=>{const c=e.target.closest('[data-c]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();cpSelect(c.dataset.c,true)}},true);
 function cpuPanel(){
  if(CT.sc){panel.innerHTML=ctPanel();panel.querySelector('#ctstop').onclick=ctEnd;return true}
  if(CP.sel){const d=cdet(CP.sel);
-  panel.innerHTML=`<span class="tag" style="--c:var(--amber)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or a core to zoom into it. You can also follow a request above the drawing.<div class="nav"><button class="btn" id="cpback">Back to the chip</button></div></div>`;
+  panel.innerHTML=`<span class="tag" style="--c:var(--amber)"><b></b>${d.name}</span>${detHtml(d)}<div class="hint">Click another block, or a core to zoom into it. You can also follow a request below the drawing.<div class="nav"><button class="btn" id="cpback">Back to the chip</button></div></div>`;
   panel.querySelector('#cpback').onclick=()=>{CP.sel=null;refresh()};return true}
  return false;
 }
@@ -2807,9 +2794,14 @@ function sideSync(){
  sideLinks.forEach(a=>a.setAttribute('aria-current',String(a===cur)));
 }
 let sideRaf=0;addEventListener('scroll',()=>{if(!sideRaf)sideRaf=requestAnimationFrame(()=>{sideRaf=0;sideSync()})},{passive:true});
-new MutationObserver(sideSync).observe(document.getElementById('metro'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
-sideApply();sideSync();
+sideApply();window.SIDE_OK=true;sideSync();
 }
+/* keep the Up button in the same place on screen when moving between guide pages */
+function xsMark(){try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}}
+function xsAlign(done){try{const y=sessionStorage.getItem('xsUpY');if(y==null)return;if(done)sessionStorage.removeItem('xsUpY');const u=document.getElementById('lvUp')||document.getElementById('up');const t=Math.min(Math.max(+y,16),innerHeight-140),bs=document.body.style;let at=u.getBoundingClientRect().top+scrollY;if(at<t){bs.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+t-at)+'px';at=t}scrollTo(0,at-t)}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.up');if(a&&!e.defaultPrevented&&a.href&&new URL(a.href,location.href).pathname!==location.pathname)xsMark()});
+if('scrollRestoration' in history&&sessionStorage.getItem('xsUpY')!=null)history.scrollRestoration='manual';
+xsAlign(false);addEventListener('load',()=>xsAlign(true));
 </script>
 </body>
 </html>
