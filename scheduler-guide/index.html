@@ -38,6 +38,9 @@ code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:any
 .klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
 .klg span{display:inline-flex;align-items:center;gap:6px}
+.klg span[data-lk]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
+.klg.sel span[data-lk]:not(.on){opacity:.4}
+.klg span[data-lk].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
 .klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 #zoom g[data-nd] text{fill:var(--bink)}#zoom g[data-nd] text.m{fill:#3d4552}#zoom g[data-nd].kT text{fill:var(--ink)}#zoom g[data-nd].kT text.m{fill:var(--mute)}
 svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
@@ -523,8 +526,9 @@ const KB={overview:{dsp:'I',int:'C',fp:'C',vec:'C',mem:'C',dp:'I',og2:'D',byp:'D
 const KF={overview:{'wb>wk':'C'},iq:{'wk>eenq':'C','eenq>age':'C','esimp>age':'C','ecomp>age':'C','fub>age':'C','age>deq':'C','cnc>deq':'C','deq>wq':'C','out>resp':'C'}};
 const LKIND={overview:'T',int:'C',fp:'C',vec:'C',mem:'C',iq:'C'};
 const bkd=id=>KB[lv]?.[id]||'T',fk=l=>KF[lv]?.[l[0]+'>'+l[1]]||'D';
+function klgOn(ks){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)))}
 function legend(L){const b=[...new Set(L.nodes.map(x=>bkd(x.id)))],w=[...new Set(L.links.map(fk).concat(lv==='overview'?['C']:[]))],ob='DMCIT',ow='DACKRG';
- $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
+ $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';klgOn(sel&&L.nodes.some(n=>n.id===sel)?bkd(sel):null)}
 const sum=a=>a.reduce((s,v)=>s+v,0);
 function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=14,gap=nar?9:14,fs=nar?12.5:14;
  const cwv=(tr?L.rw:L.cw)||Array(cols).fill(1),rwv=(tr?L.cw:L.rw)||Array(rows).fill(1);

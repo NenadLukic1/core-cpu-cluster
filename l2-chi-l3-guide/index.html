@@ -50,6 +50,9 @@ svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
 .klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
 .klg span{display:inline-flex;align-items:center;gap:6px}
+.klg span[data-lk]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
+.klg.sel span[data-lk]:not(.on){opacity:.4}
+.klg span[data-lk].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
 .klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 #zoom g[data-nd] text{fill:var(--bink)}#zoom g[data-nd] text.m{fill:#3d4552}#zoom g[data-nd].kT text{fill:var(--ink)}#zoom g[data-nd].kT text.m{fill:var(--mute)}
 .chib{fill:light-dark(color-mix(in srgb,var(--kI) 55%,#fff),color-mix(in srgb,var(--kIs) 20%,#131820))}
@@ -363,8 +366,9 @@ function conn(a,b){const ox0=Math.max(a.X,b.X),ox1=Math.min(a.X+a.W,b.X+b.W),oy0
 const tcx=document.createElement('canvas').getContext('2d');
 function tw(t,fs,wt){tcx.font=`${wt} ${fs}px Figtree,system-ui,sans-serif`;return tcx.measureText(t).width}
 function wrap2(t,fs,wt,max){const w=t.split(' ');let best=null;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(tw(a,fs,wt),tw(b,fs,wt));if(!best||m<best[2])best=[a,b,m]}return best&&best[2]<=max?[best[0],best[1]]:null}
+function klgOn(ks){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)))}
 function legend(L){const b=[...new Set(L.nodes.map(n=>n.c))],w=[...new Set(L.links.map(wkOf))],ob='DMCIT',ow='DACKRG';
- $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
+ $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';const sn=sel&&L.nodes.find(n=>n.id===sel);klgOn(sn?sn.c:null)}
 function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=16,gap=nar?10:16;
  const cw=(W-2*pad-(cols-1)*gap)/cols,rh=(H-2*pad-(rows-1)*gap)/rows,R={};
  for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pad+x*(cw+gap),Y:pad+y*(rh+gap),W:w*cw+(w-1)*gap,H:h*rh+(h-1)*gap}}

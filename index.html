@@ -47,6 +47,9 @@ svg .wt{fill:#fff}
 .klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
 .klg span{display:inline-flex;align-items:center;gap:6px}
+.klg span[data-lk]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
+.klg.sel span[data-lk]:not(.on){opacity:.4}
+.klg span[data-lk].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
 .klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
 svg [data-go]{cursor:pointer}
@@ -1280,7 +1283,13 @@ const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(
 const KR=(k,rx,sw,x)=>`rx="${rx}" fill="${BK[k][0]}" stroke="${BK[k][1]}" stroke-width="${sw||1.5}"${x?' '+x:''}`;
 const WL=(k,w)=>`stroke="${WK[k][0]}" stroke-width="${w||WK[k][1]}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}`;
 const KEYS={cluster:['DMCIT','D'],cpu:['DMCIT','D'],core:['DMCIT','D']};
-function legend(l){const [b,w]=KEYS[l];document.getElementById('klg').innerHTML='<div><b>Blocks</b>'+[...b].map(k=>`<span><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+[...w].map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
+function klgOn(ks){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)))}
+const kOf=g=>{const r=g&&g.querySelector('rect');if(!r)return null;const m=((r.getAttribute('fill')||'')+' '+(r.getAttribute('stroke')||'')).match(/--k([DMCIT])/);return m&&m[1]};
+function selKinds(){const q=s=>svg.querySelector(s),cg=k=>/^c\d+$/.test(k)?q(`[data-go="core"][data-n="${k.slice(1)}"]`):k.startsWith('core:')?q(`[data-go="core"][data-n="${k.slice(5)}"]`):q(`[data-c="${CSS.escape(k)}"]`);
+ if(S.lvl==='core'){const k=TR.ins?TRACES[TR.ins].s[TR.i][0]:TR.sel;return k?[kOf(q(`[data-k="${CSS.escape(k)}"]`))]:[]}
+ if(S.lvl==='cpu'){if(CT.sc)return CTS[CT.sc].s[CT.i][0].map(k=>kOf(cg(k)));return CP.sel?[kOf(cg(CP.sel))]:[]}
+ if(S.lvl==='cluster'&&NSEL.sel!==null)return [kOf(q(`[data-nd="${NSEL.sel}"]`))];return []}
+function legend(l){const [b,w]=KEYS[l];document.getElementById('klg').innerHTML='<div><b>Blocks</b>'+[...b].map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+[...w].map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
 /* block kind of each block on the core drawing */
 const KK={bp:'C',ftq:'M',ic:'M',ibuf:'M',dec:'C',ren:'C',rob:'M',sInt:'C',sFp:'C',sVec:'C',sMem:'C',ld:'D',st:'D',vls:'D',lsq:'M',dc:'M',tlb:'M',l2:'M',chi:'I'};
 function grid(x,y,w,h,n,fill){
@@ -1388,7 +1397,7 @@ function core(W,H){
 const DRAW={cluster,cpu,core};
 const draw=()=>{svg.parentNode.classList.toggle('clu',S.lvl==='cluster'&&S.nodes>4);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const fe=document.activeElement,fg=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c]'),fsel=fg&&(fg.dataset.k!=null?`[data-k="${fg.dataset.k}"]`:`[data-c="${fg.dataset.c}"]`);
- svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);
+ svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);klgOn(selKinds());
  if(fsel){const f=svg.querySelector(fsel);f&&f.focus({preventScroll:true})}};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const INFO={
