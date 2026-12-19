@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
+.dmk{font-size:19px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#0e1116}
 /* VOICE everyday learning, clear technical explainer, same family as "Core, CPU and Cluster"
    IDEA one diagram per level: Whole path → L2, CHI link, L3; the panel buttons move between them
    PICTURE one large live block drawing of the selected level; a message-sequence chart for transactions
@@ -176,7 +177,7 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
   <h1 data-sec="Explore the path">From L2 to L3 over CHI</h1>
-  <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details, and use its Zoom into button to open that level.</p>
+  <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>
   <a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a>
  </div>
 </header>
@@ -369,23 +370,25 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pad+x*(cw+gap),Y:pad+y*(rh+gap),W:w*cw+(w-1)*gap,H:h*rh+(h-1)*gap}}
  let o='<defs>'+Object.keys(WK).map(k=>`<marker id="zah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';
  for(const l of L.links){const [a,b,,d]=l,p=conn(R[a],R[b]),k=wkOf(l);o+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" data-w="${k}" stroke="${WK[k][0]}" stroke-width="${WK[k][1]}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''} marker-end="url(#zah${k})"${d===2?` marker-start="url(#zah${k})"`:''}/>`}
- for(const n of L.nodes){const r=R[n.id],[fc,sc]=BK[n.c],on=sel===n.id,big=r.W>=130,cy=r.Y+r.H/2,mx=r.X+r.W/2,maxW=r.W-12;
+ for(const n of L.nodes){const r=R[n.id],[fc,sc]=BK[n.c],on=sel===n.id,big=r.W>=130,cy=r.Y+r.H/2,dn=n.go&&n.go!==lv&&r.W>=44,mx=r.X+(r.W-(dn?20:0))/2,maxW=r.W-12-(dn?20:0);
   let tt=big?n.t:n.k,tfs=14;if(tt!==n.k&&tw(tt,14,800)>maxW)tt=n.k;while(tfs>11&&tw(tt,tfs,800)>maxW)tfs-=.5;
   let sl=[],sfs=13;if(r.H>=50&&r.W>=60){sl=[n.s];if(tw(n.s,13,400)>maxW){const w2=r.H>=72&&wrap2(n.s,12,400,maxW);if(w2){sl=w2;sfs=12}else{while(sfs>10.5&&tw(n.s,sfs,400)>maxW)sfs-=.5;if(tw(n.s,sfs,400)>maxW)sl=[]}}}
   const tot=tfs+(sl.length?4+sl.length*sfs*1.2:0);let y=cy-tot/2+tfs*.8;
-  o+=`<g data-nd="${n.id}" tabindex="0" role="button" aria-label="${esc(n.t)}" data-kind="${n.c}" class="k${n.c}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?3.5:1.75}"/>`;
+  o+=`<g data-nd="${n.id}" tabindex="0" role="button" aria-label="${esc(dn?n.t+': double-click, or click the › at its right edge, to zoom in':n.t)}" data-kind="${n.c}" class="k${n.c}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?3.5:1.75}"/>`;
   o+=`<text class="b c" x="${mx}" y="${y}"${tfs<14?` style="font-size:${tfs}px"`:''}>${esc(tt)}</text>`;y+=4+sfs*1.05;
   for(const t of sl){o+=`<text class="c m" x="${mx}" y="${y}"${sfs<13?` style="font-size:${sfs}px"`:''}>${esc(t)}</text>`;y+=sfs*1.2}
+  if(dn)o+=`<text class="dmk" x="${r.X+r.W-12}" y="${cy+6}" aria-hidden="true">›</text>`;
   if(on)o+=`<rect x="${r.X-5}" y="${r.Y-5}" width="${r.W+10}" height="${r.H+10}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
   o+='</g>'}
  zs.innerHTML=o;legend(L)}
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
- if(!n){panel.innerHTML=`<span class="tag" style="--c:${BK[L.c][1]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details. Block fills and line colours follow the key under the drawing. ${esc(L.ln)} Double-headed arrows carry traffic both ways.</p><div class="nav">${lv!=='path'?'<button class="btn" data-go="path">See the whole path</button>':''}<a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div>`;return}
- panel.innerHTML=`<span class="tag" style="--c:${BK[n.c][1]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)}</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${BK[L.c][1]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details; double-click a block with a ›, or click the ›, to zoom in. Block fills and line colours follow the key under the drawing. ${esc(L.ln)} Double-headed arrows carry traffic both ways.</p><div class="nav">${lv!=='path'?'<button class="btn" data-go="path">See the whole path</button>':''}<a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${BK[n.c][1]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)} ›</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block for its details, or use Up.</p>`}
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(l,keep,init){if(!LV[l])l='path';lv=l;sel=keep||null;drawZoom();renderPanel();if(!init)setURL()}
 function pick(id){sel=sel===id?null:id;drawZoom();renderPanel()}
-zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(g)pick(g.dataset.nd)});
+function inArrow(e,g){const r=g.querySelector('rect'),m=g.querySelector('.dmk');if(!r||!m)return false;const b=r.getBoundingClientRect();return e.clientX>=b.right-Math.min(32,b.width*.4)}
+zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(!g)return;const n=LV[lv].nodes.find(x=>x.id===g.dataset.nd);if(n&&n.go&&n.go!==lv&&(e.detail>=2||inArrow(e,g))){setLevel(n.go);return}pick(g.dataset.nd)});
 zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.nd);const f=zs.querySelector(`[data-nd="${g.dataset.nd}"]`);f&&f.focus()}});
 panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),c=e.target.closest('[data-clr]');if(g)setLevel(g.dataset.go);else if(c){sel=null;drawZoom();renderPanel()}});
 const roZ=new ResizeObserver(drawZoom);roZ.observe(zs);document.fonts&&document.fonts.ready.then(drawZoom);

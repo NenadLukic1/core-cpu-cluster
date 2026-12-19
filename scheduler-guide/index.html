@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
+.dmk{font-size:19px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#0e1116}
 /* VOICE everyday learning, clear technical explainer, same family as the XiangShan Kunminghu V2 Interactive Guide
    IDEA one diagram per level: Overview → four schedulers → inside one issue queue; a click goes down, Up goes back
    PICTURE one large live block drawing of the selected level; cycle charts and state cards for the steppers
@@ -190,7 +191,7 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
   <h1>The four schedulers</h1>
-  <p class="lead">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on a scheduler or a queue goes one level deeper; any other block shows its details.</p>
+  <p class="lead">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>
   <a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a>
  </div>
 </header>
@@ -534,12 +535,12 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  for(const l of L.links){const [a,b,,d,fr]=l,p=conn(R[a],R[b],fr),k=fk(l),s=WK[k];o+=`<line data-w="${k}" x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[1]}"${s[2]?` stroke-dasharray="${s[2]}"`:''} marker-end="url(#ah${k})"${d?` marker-start="url(#ah${k})"`:''}/>`}
  if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path data-w="C" d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}"/>`;
   for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line data-w="C" x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}" marker-end="url(#ahC)"/>`}}
- for(const n of L.nodes){const r=R[n.id],kd=bkd(n.id),[fc,sc]=BK[kd],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34&&r.H<60?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
+ for(const n of L.nodes){const r=R[n.id],kd=bkd(n.id),[fc,sc]=BK[kd],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
   const fitV=t=>t.length*cw+14<=r.H,rot=!fit(n.k)&&r.H>r.W*1.6&&fitV(n.k),lab=fit(n.t)?n.t:rot&&fitV(n.t)?n.t:n.k,lfs=rot||fit(lab)?fs:Math.max(9.5,(eW-8)/(lab.length*.6)),showS=!rot&&r.H>=48&&n.s&&n.s.length*fs*.5+12<=eW;
-  o+=`<g data-nd="${n.id}" data-kind="${kd}" class="k${kd}" tabindex="0" role="button" aria-label="${esc(n.go?(n.go==='iq'?'Look inside '+n.t:'Zoom into the '+n.t):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
+  o+=`<g data-nd="${n.id}" data-kind="${kd}" class="k${kd}" tabindex="0" role="button" aria-label="${esc(n.go?n.t+': double-click, or click the › at its right edge, to '+(n.go==='iq'?'look inside':'zoom in'):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
   o+=rot?`<text class="b c" x="${r.X+r.W/2}" y="${cy}" dy="5" transform="rotate(-90 ${r.X+r.W/2} ${cy})" style="font-size:${fs}px">${esc(lab)}</text>`:`<text class="b c" x="${lx}" y="${showS?cy-3:cy+5}" style="font-size:${lfs}px">${esc(lab)}</text>`;
   if(showS)o+=`<text class="c m" x="${lx}" y="${cy+15}" style="font-size:${fs-1.5}px">${esc(n.s)}</text>`;
-  if(n.go&&r.W>=44&&r.H>=34)o+=`<g aria-hidden="true"><circle cx="${r.X+r.W-12}" cy="${r.Y+12}" r="8" fill="${sc}"/><path d="M${r.X+r.W-16} ${r.Y+12}h8M${r.X+r.W-12} ${r.Y+8}v8" stroke="#fff" stroke-width="2"/></g>`;
+  if(bw)o+=`<text class="dmk" x="${r.X+r.W-12}" y="${cy+6}" aria-hidden="true">›</text>`;
   if(on)o+=`<rect x="${r.X-5}" y="${r.Y-5}" width="${r.W+10}" height="${r.H+10}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
   o+='</g>'}
  const fid=document.activeElement?.closest?.('#zoom [data-nd]')?.dataset.nd;
@@ -547,10 +548,12 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  if(fid){const f=zs.querySelector(`[data-nd="${fid}"]`);f&&f.focus({preventScroll:true})}}
 function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">See all four schedulers</button>'}
 const GUIDE='<a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a>';
-function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
+function goInfo(n){if(!n||n.p||!n.go)return n;if(n.go!=='iq'){const G=LV[n.go];return Object.assign({},n,{p:G.intro,f:G.f,src:G.src})}
+ const q=QS[n.q],S=SCH[q.s];return Object.assign({},n,{p:`${q.n} is one of the queues of the ${S[0].toLowerCase()} scheduler. Uops wait in its ${q.e} entries until their sources are ready, then issue to ${q.u.join(' or ')}. Open it to see its entry groups, wakeups, picks and replies.`,f:[['Entries',`${q.e}: ${q.q} enq, ${q.simp} simple, ${q.c} complex`],['Issue ports',`${q.u.length}: ${q.u.join(', ')}`]],src:[q.src]})}
+function renderPanel(){const L=LV[lv],n=goInfo(sel&&L.nodes.find(x=>x.id===sel));
  const qsel=lv==='iq'?`<div class="sel"><label for="iqsel">Showing queue</label><select id="iqsel">${Object.values(SCH).map((s,i)=>`<optgroup label="${s[0]}">${Object.values(QS).filter(q=>q.s===Object.keys(SCH)[i]).map(q=>`<option value="${q.id}"${q.id===ctx?' selected':''}>${q.n}</option>`).join('')}</optgroup>`).join('')}</select></div>`:'';
- if(!n){panel.innerHTML=`<span class="tag" style="--c:${BK[LKIND[lv]||'T'][1]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Blocks with a + zoom in on a single click. Thick blue arrows carry uops and results; thin orange lines carry wakeups, cancels, selects and replies. The key under the drawing gives the colour of each kind of block and line.</p>`;return}
- panel.innerHTML=`<span class="tag" style="--c:${BK[bkd(n.id)][1]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(n.src)}<div class="nav">${n.sec?`<a class="btn" href="#${n.sec[0]}">See: ${esc(n.sec[1])}</a>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button>${upBtns()}${GUIDE}</div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${BK[LKIND[lv]||'T'][1]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Double-click a block with a ›, or click the › itself, to zoom in. Thick blue arrows carry uops and results; thin orange lines carry wakeups, cancels, selects and replies. The key under the drawing gives the colour of each kind of block and line.</p>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${BK[bkd(n.id)][1]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(n.src)}<div class="nav">${n.go?`<button class="btn" data-go="${n.go}"${n.q?` data-q="${n.q}"`:''}>${n.go==='iq'?'Look inside':'Zoom into'}: ${esc(n.t)} ›</button>`:''}${n.sec?`<a class="btn" href="#${n.sec[0]}">See: ${esc(n.sec[1])}</a>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button>${upBtns()}${GUIDE}</div><p class="hint">${esc(L.name)} level. Click another block for its details, or use Up.</p>`}
 function setUp(){const a=$('#up');if(!a)return;let h='../index.html?l=core',t='Up to the core diagram';if(lv==='iq'){const q=QS[ctx];h='?s='+q.s;t='Up to the '+LV[q.s].name}a.href=h;a.setAttribute('aria-label',t);a.title=t}
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);if(lv==='iq')u.searchParams.set('q',ctx);else u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(l,o){o=o||{};if(!LV[l])l='overview';lv=l;sel=null;if(l==='iq')iqLevel();const L=LV[l];
@@ -559,12 +562,13 @@ function setLevel(l,o){o=o||{};if(!LV[l])l='overview';lv=l;sel=null;if(l==='iq')
  drawZoom();renderPanel();setUp();if(!o.init)setURL();
  if(o.focus){const f=zs.querySelector('[data-nd]');f&&f.focus({preventScroll:true})}}
 $('#up').addEventListener('click',e=>{if(lv==='iq'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();setLevel(QS[ctx].s,{focus:false})}});
+function descend(n,kb){if(n.q)ctx=n.q;setLevel(n.go,{focus:kb})}
+function inArrow(e,g){const r=g.querySelector('rect'),m=g.querySelector('.dmk');if(!r||!m)return false;const b=r.getBoundingClientRect();return e.clientX>=b.right-Math.min(32,b.width*.4)}
 function pick(id,kb){const n=LV[lv].nodes.find(x=>x.id===id);if(!n)return;
- if(n.go){if(n.q)ctx=n.q;setLevel(n.go,{focus:kb});return}
  sel=sel===id?null:id;drawZoom();renderPanel();if(kb){const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus()}}
-zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(g)pick(g.dataset.nd)});
+zs.addEventListener('click',e=>{const g=e.target.closest('[data-nd]');if(!g)return;const n=LV[lv].nodes.find(x=>x.id===g.dataset.nd);if(n&&n.go&&(e.detail>=2||inArrow(e,g))){descend(n);return}pick(g.dataset.nd)});
 zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.nd,true)}});
-panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),c=e.target.closest('[data-clr]');if(g)setLevel(g.dataset.go);else if(c){const id=sel;sel=null;drawZoom();renderPanel();const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus({preventScroll:true})}});
+panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),c=e.target.closest('[data-clr]');if(g){if(g.dataset.q)ctx=g.dataset.q;setLevel(g.dataset.go)}else if(c){const id=sel;sel=null;drawZoom();renderPanel();const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus({preventScroll:true})}});
 panel.addEventListener('change',e=>{if(e.target.id==='iqsel'){ctx=e.target.value;setLevel('iq');const s=$('#iqsel');s&&s.focus()}});
 let zSz='';const roZ=new ResizeObserver(()=>{const b=zs.getBoundingClientRect(),k=Math.round(b.width)+'x'+Math.round(b.height);if(k===zSz)return;zSz=k;drawZoom()});roZ.observe(zs);
 addEventListener('resize',()=>{const L=LV[lv];zfig.style.setProperty('--zh',(innerWidth<700?L.hn:L.h)+'px')});
