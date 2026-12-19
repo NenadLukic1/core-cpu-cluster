@@ -14,7 +14,7 @@
    COLOUR white / night ink; blue front end, red middle, amber execution, violet memory pipes, green caches
    TYPE Figtree 800 + Figtree
    LAYOUT mini-map on top, Up link, drawing left with a fact panel right; stacks below 900px */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--violet:light-dark(#7b3fe4,#a98bff);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513);--violetT:light-dark(#efe7fd,#241a3d)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--violet:light-dark(#7b3fe4,#a98bff);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513);--violetT:light-dark(#efe7fd,#241a3d);--kD:light-dark(#dbe8fb,#c3d6f2);--kDs:#4a7fd4;--kM:light-dark(#d4f1e6,#bfe5d5);--kMs:#2e9a78;--kC:light-dark(#ffe9c7,#f5d9ab);--kCs:#d9932b;--kI:light-dark(#ebe1fb,#d9cbf3);--kIs:#8a68d0;--kT:light-dark(#f3f4f6,#1b212b);--kTs:light-dark(#9aa3b0,#5d6675);--bink:#0e1116;--wD:light-dark(#1f3a93,#8fb0ff);--wA:light-dark(#0f766e,#3cc9b0);--wC:light-dark(#c25a0a,#fb923c);--wK:light-dark(#a21caf,#e879f9);--wR:light-dark(#be123c,#fb7185);--wG:light-dark(#8a7a6b,#a8a29e)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -52,8 +52,15 @@ svg .b{font-weight:800}
 svg .c{text-anchor:middle}
 svg .m{fill:var(--mute)}
 svg .fl{fill:var(--mute);font-weight:600;paint-order:stroke;stroke:var(--tint);stroke-width:4px;stroke-linejoin:round}
-svg .ar{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;transition:opacity .15s}
-svg .ar.on{stroke-width:3}
+svg .ar{fill:none;stroke:var(--wD);stroke-width:var(--w,2px);stroke-linejoin:round;transition:opacity .15s}
+svg .ar.on{stroke-width:calc(var(--w,2px) + 1.5px)}
+.klg{display:grid;gap:6px;padding:2px 16px 14px;font-size:13px;color:var(--mute)}
+.klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.klg b{color:var(--ink);font-weight:700;min-width:44px}
+.klg span{display:inline-flex;align-items:center;gap:6px}
+.klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
+#zoom g[data-nd] text{fill:var(--bink)}#zoom g[data-nd] text.m{fill:#3d4552}#zoom g[data-nd].kT text{fill:var(--ink)}#zoom g[data-nd].kT text.m{fill:var(--mute)}
+
 svg .dim{opacity:.22}
 svg .dimb{opacity:.6}
 svg [data-nd]{cursor:pointer}
@@ -100,7 +107,7 @@ button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
  <div class="wrap">
   <div class="uprow"><a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a><h2 id="lvt"></h2></div>
   <div class="zoom" id="explore">
-   <div class="fig" id="zfig"><svg id="zoom" role="group" aria-label="Block diagram"></svg></div>
+   <div class="fig" id="zfig"><svg id="zoom" role="group" aria-label="Block diagram"></svg><div class="klg" id="klg" aria-label="Colour key"></div></div>
    <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
  </div>
@@ -193,12 +200,20 @@ function route(ai,bi,G,done){const a=G.R[ai],b=G.R[bi],FR=[.5,.3,.7,.15,.85],F3=
 /* ---------- drawing ---------- */
 const zs=$('#zoom'),panel=$('#panel'),zfig=$('#zfig');let lv='bp',sel=null;
 const r1=v=>Math.round(v*10)/10;
+const KB={"bp":{"s0":"C","ghist":"M","ubtb":"M","ftb":"M","tage":"M","sc":"M","ittage":"M","ras":"M","ovr":"C","toftq":"I","upd":"C"},"ftq":{"enq":"I","pcmem":"M","predmem":"M","status":"M","ptrs":"C","send":"I","pdwb":"I","cstate":"M","redir":"C","tobe":"I","commit":"C"},"ic":{"req":"I","itlb":"M","ipf":"D","meta":"M","wl":"M","data":"M","mp":"D","miss":"C","ifu1":"D","ifu3":"D","mmio":"I","wb":"I"},"ibuf":{"in":"I","entry":"M","enqp":"C","store":"M","byp":"D","deq":"D","out":"M","flush":"C","todec":"I"},"dec":{"dbuf":"M","du":"C","uinfo":"C","split":"C","comp":"C","vtype":"C","merge":"C","rat":"M","fus":"C","toren":"I"},"ren":{"intRat":"M","fpRat":"M","vecRat":"M","v0vlRat":"M","intFl":"M","stdFl":"M","me":"C","byp":"C","cmp":"C","snpt":"M"},"rob":{"enq":"I","rab":"M","vtb":"M","ent":"M","wb":"I","exc":"C","snp":"M","cmt":"C","flush":"C","rgen":"C","walk":"C"},"intx":{"byp":"D","ALU0":"D","BJU0":"D","ALU1":"D","BJU1":"D","ALU2":"D","BJU2":"D","ALU3":"D","BJU3":"D","wb":"I"},"fpx":{"frf":"M","FEX0":"D","FEX1":"D","FEX2":"D","FEX3":"D","FEX4":"D","fwb":"I"},"vecx":{"vrf":"M","og2":"D","VFEX0":"D","VFEX1":"D","VFEX2":"D","VFEX3":"D","VFEX4":"D","vwb":"I"},"ld":{"s0":"D","mab":"M","s1":"D","fwd":"D","unc":"I","s2":"D","wake":"C","s3":"D","frep":"C","lrq":"M"},"st":{"staiq":"C","stdiq":"C","s0":"D","amo":"D","s1":"D","smab":"M","std":"D","s2":"D","s3":"D","sq":"M"},"vls":{"viq":"C","vlsplit":"D","vssplit":"D","seg":"D","ldu":"D","stu":"D","vlmb":"M","vsmb":"M","fof":"M","wb":"I"},"lsq":{"mdp":"M","vlq":"M","rar":"M","raw":"M","lrq":"M","luc":"M","sq":"M","sbuf":"M","ubuf":"M","rb":"C"},"dc":{"l1pf":"C","ldp":"D","mp":"D","tag":"M","meta":"M","data":"M","mq":"M","wbq":"M","pq":"M","sms":"C","bus":"I","ctrl":"C"},"tlb":{"itlb":"M","ldtlb":"M","sttlb":"M","pftlb":"M","pmp":"C","filt":"C","pcache":"M","l2pf":"C","l2mq":"M","ptw":"C","llptw":"C","hptw":"C"}},KF={"bp":{"s0>ubtb":"A","s0>ftb":"A","ittage>ovr":"A","ras>ovr":"A","ovr>s0":"C"},"ftq":{"ptrs>send":"A","pcmem>send":"A","pdwb>redir":"C","redir>ptrs":"C"},"ic":{"req>ipf":"A","itlb>ipf":"A","ipf>meta":"A","ipf>miss":"A","mp>miss":"A","req>ifu1":"A","itlb>mmio":"A"},"ibuf":{"in>enqp":"C","enqp>store":"A","flush>store":"C","flush>out":"C"},"dec":{},"ren":{"me>intFl":"C","snpt>intRat":"C","snpt>intFl":"C","snpt>stdFl":"C"},"rob":{"wb>ent":"C","wb>exc":"C","exc>flush":"C","flush>walk":"C","rgen>walk":"C","snp>walk":"A","cmt>rab":"C","cmt>vtb":"C","walk>rab":"C","walk>vtb":"C"},"intx":{},"fpx":{},"vecx":{},"ld":{"s1>fwd":"A","s0>wake":"C","s3>wake":"C","s3>frep":"C","frep>s0":"A","s3>lrq":"C","lrq>s0":"A","s3>mab":"C","mab>s0":"A"},"st":{"staiq>s0":"A","staiq>amo":"A","s0>s1":"A","s1>s2":"A","s2>s3":"A","s1>sq":"A","s2>sq":"C","s1>smab":"C","smab>s0":"A"},"vls":{"viq>vlsplit":"C","viq>vssplit":"C","viq>seg":"C","vlsplit>ldu":"A","vlsplit>vlmb":"C","vssplit>stu":"A","vssplit>vsmb":"C"},"lsq":{"mdp>vlq":"C","vlq>rar":"A","vlq>raw":"C","lrq>rar":"C","rar>rb":"C","raw>rb":"C","luc>rb":"C","rb>mdp":"C","sq>raw":"A","sq>lrq":"C"},"dc":{"l1pf>ldp":"A","ldp>tag":"A","ldp>meta":"A","ldp>data":"A","ldp>mq":"A","mp>mq":"A","pq>mp":"A","mp>sms":"A","mq>bus":"A","bus>pq":"A","bus>wbq":"C","ctrl>tag":"G","ctrl>data":"G"},"tlb":{"ldtlb>pmp":"A","sttlb>pmp":"A","pftlb>pmp":"A","itlb>filt":"A","ldtlb>filt":"A","sttlb>filt":"A","pftlb>filt":"A","filt>pcache":"A","pcache>l2mq":"A","l2mq>pcache":"A","l2pf>pcache":"A","pcache>ptw":"A","pcache>llptw":"A","ptw>llptw":"A","ptw>hptw":"A","llptw>hptw":"A"}};
+/* shared palette: block kinds (fill, stroke, name) and line kinds (colour, width, dash, name) */
+const BK={D:['var(--kD)','var(--kDs)','Datapath'],M:['var(--kM)','var(--kMs)','Storage'],C:['var(--kC)','var(--kCs)','Control'],I:['var(--kI)','var(--kIs)','Interface'],T:['var(--kT)','var(--kTs)','Top level']};
+const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(--wC)',1.5,'','Control'],K:['var(--wK)',1.5,'','Clock'],R:['var(--wR)',1.5,'5 3','Reset'],G:['var(--wG)',1.5,'2 3','Debug']};
+const bk=id=>KB[lv]?.[id]||'T',fk=f=>KF[lv]?.[f[0]+'>'+f[1]]||'D';
+const LKIND={bp:'C',ftq:'M',ic:'M',ibuf:'M',dec:'C',ren:'C',rob:'M',intx:'D',fpx:'D',vecx:'D',ld:'D',st:'D',vls:'D',lsq:'M',dc:'M',tlb:'M'};
+function legend(L){const b=[...new Set(L.blocks.map(x=>bk(x.id)))],w=[...new Set(L.flows.map(fk))],ob='DMCIT',ow='DACKRG';
+ $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
 function draw(){const W=zfig.clientWidth;if(!W)return;const L=LV[lv],G=layout(L,W),c=COL[LC[lv].c];zs.setAttribute('height',G.H);zs.setAttribute('viewBox',`0 0 ${W} ${G.H}`);
  const done=[],paths=L.flows.map(f=>{const P=route(f[0],f[1],G,done);done.push(P);return P});
- let o='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>';
- L.flows.forEach((f,i)=>{const on=sel&&(f[0]===sel||f[1]===sel);o+=`<path class="ar${on?' on':''}${sel&&!on?' dim':''}" data-f="${i}" d="M${paths[i].map(p=>r1(p[0])+' '+r1(p[1])).join('L')}" marker-end="url(#ah)"><title>${esc((L.blocks.find(b=>b.id===f[0]).label)+' → '+(L.blocks.find(b=>b.id===f[1]).label)+(f[2]?': '+f[2]:''))}</title></path>`});
+ let o='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>'+Object.keys(WK).map(k=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';
+ L.flows.forEach((f,i)=>{const on=sel&&(f[0]===sel||f[1]===sel);const k=fk(f);o+=`<path class="ar${on?' on':''}${sel&&!on?' dim':''}" data-f="${i}" data-w="${k}" style="stroke:${WK[k][0]};--w:${WK[k][1]}px${WK[k][2]?';stroke-dasharray:'+WK[k][2]:''}" d="M${paths[i].map(p=>r1(p[0])+' '+r1(p[1])).join('L')}" marker-end="url(#ah${k})"><title>${esc((L.blocks.find(b=>b.id===f[0]).label)+' → '+(L.blocks.find(b=>b.id===f[1]).label)+(f[2]?': '+f[2]:''))}</title></path>`});
  for(const b of L.blocks){const r=G.R[b.id],on=sel===b.id,base=G.nar?12.5:14,T=fitText(b.label,b.sub,r.W-(G.nar?8:14),r.H-10,base),lh=T.fs*1.18,sh=T.S.length?(T.sfs*1.18):0,tot=T.L.length*lh+T.S.length*sh+(T.S.length?2:0);let y=r.Y+r.H/2-tot/2+T.fs*.88;const mx=r.X+r.W/2;
-  o+=`<g data-nd="${b.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(b.label+(b.sub?', '+b.sub:''))}"${sel&&!on&&!L.flows.some(f=>(f[0]===sel&&f[1]===b.id)||(f[1]===sel&&f[0]===b.id))?' class="dimb"':''}><rect x="${r1(r.X)}" y="${r1(r.Y)}" width="${r1(r.W)}" height="${r1(r.H)}" rx="10" fill="${c[1]}" stroke="${c[0]}" stroke-width="${on?4:2}"/>`;
+  o+=`<g data-nd="${b.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(b.label+(b.sub?', '+b.sub:''))}" data-kind="${bk(b.id)}" class="k${bk(b.id)}${sel&&!on&&!L.flows.some(f=>(f[0]===sel&&f[1]===b.id)||(f[1]===sel&&f[0]===b.id))?' dimb':''}"><rect x="${r1(r.X)}" y="${r1(r.Y)}" width="${r1(r.W)}" height="${r1(r.H)}" rx="10" fill="${BK[bk(b.id)][0]}" stroke="${BK[bk(b.id)][1]}" stroke-width="${on?3.5:1.75}"/>`;
   for(const l of T.L){o+=`<text class="b c" x="${r1(mx)}" y="${r1(y)}" style="font-size:${T.fs}px">${esc(l)}</text>`;y+=lh}
   if(T.S.length){y+=2-lh+sh;for(const l of T.S){o+=`<text class="c m" x="${r1(mx)}" y="${r1(y)}" style="font-size:${T.sfs}px">${esc(l)}</text>`;y+=sh}}
   if(on)o+=`<rect x="${r1(r.X-5)}" y="${r1(r.Y-5)}" width="${r1(r.W+10)}" height="${r1(r.H+10)}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
@@ -212,13 +227,13 @@ function draw(){const W=zfig.clientWidth;if(!W)return;const L=LV[lv],G=layout(L,
    else{if(len<fs+16)continue;cand=[[mx+5,my-fs/2-2,'start',mx+6,my+fs*.36],[mx-5-w,my-fs/2-2,'end',mx-6,my+fs*.36]]}
    const k=cand.find(cn=>free([cn[0],cn[1],w,fs+4]));if(k){boxes.push([k[0],k[1],w,fs+4]);o+=`<text class="fl${sel&&!on?' dim':''}" x="${r1(k[3])}" y="${r1(k[4])}" text-anchor="${k[2]}" style="font-size:${fs}px" aria-hidden="true">${esc(f[2])}</text>`;return}}});
  const fid=document.activeElement?.closest?.('#zoom [data-nd]')?.dataset.nd;
- zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.title);
+ zs.innerHTML=o;legend(L);zs.setAttribute('aria-label','Block diagram: '+L.title);
  if(fid){const g=zs.querySelector(`[data-nd="${fid}"]`);g&&g.focus({preventScroll:true})}}
 /* ---------- panel ---------- */
 const lc=s=>/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
 const name=id=>LV[lv].blocks.find(b=>b.id===id).label;
-function renderPanel(){const L=LV[lv],c=COL[LC[lv].c][0],b=sel&&L.blocks.find(x=>x.id===sel);
- if(!b){panel.innerHTML=`<span class="tag" style="--c:${c}"><b></b>${esc(L.title)}</span><p>${esc(L.summary)}</p><dl>${L.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<p class="hint">Click a block for its details. Blue arrows show what flows from one part to the next.</p>`;return}
+function renderPanel(){const L=LV[lv],b=sel&&L.blocks.find(x=>x.id===sel),c=BK[b?bk(b.id):LKIND[lv]][1];
+ if(!b){panel.innerHTML=`<span class="tag" style="--c:${c}"><b></b>${esc(L.title)}</span><p>${esc(L.summary)}</p><dl>${L.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<p class="hint">Click a block for its details. Arrows show what flows from one part to the next; the key under the drawing gives the colour of each kind of block and line.</p>`;return}
  const out=L.flows.filter(f=>f[0]===b.id),inn=L.flows.filter(f=>f[1]===b.id),li=(a,k)=>a.map(f=>`<li><button type="button" data-pick="${f[k]}">${esc(name(f[k]))}${f[2]?` <small>${esc(f[2])}</small>`:''}</button></li>`).join('');
  panel.innerHTML=`<span class="tag" style="--c:${c}"><b></b>${esc(b.label)}</span>${b.sub?`<p class="kind">${esc(b.sub)} · part of the ${esc(lc(LC[lv].n))}</p>`:`<p class="kind">Part of the ${esc(lc(LC[lv].n))}</p>`}<p>${esc(b.desc)}</p><dl>${b.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(b.src)}${inn.length||out.length?`<div class="lk">${inn.length?`<b>Gets from</b><ul>${li(inn,0)}</ul>`:''}${out.length?`<b>Sends to</b><ul>${li(out,1)}</ul>`:''}</div>`:''}<div class="nav"><button class="btn" data-clr="1">Back to ${esc(LC[lv].n)}</button></div><p class="hint">Click another block, or pick another part of the core on the map above.</p>`}
 /* ---------- state and URL ---------- */

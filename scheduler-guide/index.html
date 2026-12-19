@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schedulers guide · XiangShan Kunminghu V2 Interactive Guide</title>
-<meta name="claude:search" content="An interactive guide to the four schedulers of the XiangShan Kunminghu V2 core: integer, floating point, vector and memory. Ride a metro line from the whole backend into each scheduler and inside one issue queue, then step through wakeup and select cycle by cycle, a load cancel and re-issue, how dispatch picks a queue, and how a store splits into address and data queues. A clickable block diagram with a fact panel and source links.">
+<meta name="claude:search" content="An interactive guide to the four schedulers of the XiangShan Kunminghu V2 core: integer, floating point, vector and memory. Click from the whole backend into each scheduler and inside one issue queue, then step through wakeup and select cycle by cycle, a load cancel and re-issue, how dispatch picks a queue, and how a store splits into address and data queues. A clickable block diagram with a fact panel and source links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 /* VOICE everyday learning, clear technical explainer, same family as the XiangShan Kunminghu V2 Interactive Guide
-   IDEA a metro line: Overview → four schedulers → inside one issue queue are stations you ride to zoom in
+   IDEA one diagram per level: Overview → four schedulers → inside one issue queue; a click goes down, Up goes back
    PICTURE one large live block drawing of the selected level; cycle charts and state cards for the steppers
-   COLOUR white / night ink; red overview, amber integer, blue floating point, green vector, violet memory
+   COLOUR white / night ink; shared diagram palette: pastel blocks by kind (datapath blue, storage green, control orange, interface lavender, top level grey), lines by kind (data navy, address teal, control orange)
    TYPE Figtree 800 + Figtree
    LAYOUT section sidebar left; station line on top, drawing left with a fact panel right; stacks below 900px */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--violet:light-dark(#7b3fe4,#a98bff);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513);--violetT:light-dark(#efe7fd,#241a3d)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--violet:light-dark(#7b3fe4,#a98bff);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513);--violetT:light-dark(#efe7fd,#241a3d);--kD:light-dark(#dbe8fb,#c3d6f2);--kDs:#4a7fd4;--kM:light-dark(#d4f1e6,#bfe5d5);--kMs:#2e9a78;--kC:light-dark(#ffe9c7,#f5d9ab);--kCs:#d9932b;--kI:light-dark(#ebe1fb,#d9cbf3);--kIs:#8a68d0;--kT:light-dark(#f3f4f6,#1b212b);--kTs:light-dark(#9aa3b0,#5d6675);--bink:#0e1116;--wD:light-dark(#1f3a93,#8fb0ff);--wA:light-dark(#0f766e,#3cc9b0);--wC:light-dark(#c25a0a,#fb923c);--wK:light-dark(#a21caf,#e879f9);--wR:light-dark(#be123c,#fb7185);--wG:light-dark(#8a7a6b,#a8a29e)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -28,17 +28,17 @@ h3{font-weight:800;font-size:17px;margin:0 0 6px;line-height:1.25}
 p{margin:0 0 12px;max-width:68ch}
 .lead{font-size:18px;color:var(--mute);max-width:66ch}
 code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
-.metro{position:relative;display:flex;justify-content:space-between;margin:28px 0 18px;padding:0 4px}
-.metro::before{content:"";position:absolute;left:22px;right:22px;top:21px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--red),var(--amber),var(--blue),var(--green),var(--violet),var(--mute))}
-.st{position:relative;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:44px;font-weight:600;text-align:center;line-height:1.2}
-.st i{display:block;width:50px;height:50px;border-radius:50%;background:var(--bg);border:7px solid var(--c);transition:transform .2s}
-.st[aria-pressed=true] i{background:var(--c);transform:scale(1.12)}
-.st[aria-pressed=true]{font-weight:800}
-.st:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:8px}
-.st small{font-weight:400;color:var(--mute);font-size:13px}
 .zoom{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:start}
 .fig{position:relative;min-height:460px;border:1px solid var(--line);border-radius:14px;background:var(--tint);overflow:hidden}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#zfig{min-height:0}
+#zfig>svg{position:relative;display:block;height:var(--zh,460px)}
+.klg{display:grid;gap:6px;padding:2px 16px 14px;font-size:13px;color:var(--mute)}
+.klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.klg b{color:var(--ink);font-weight:700;min-width:44px}
+.klg span{display:inline-flex;align-items:center;gap:6px}
+.klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
+#zoom g[data-nd] text{fill:var(--bink)}#zoom g[data-nd] text.m{fill:#3d4552}#zoom g[data-nd].kT text{fill:var(--ink)}#zoom g[data-nd].kT text.m{fill:var(--mute)}
 svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
 svg .b{font-weight:800}
 svg .c{text-anchor:middle}
@@ -171,8 +171,8 @@ td code{font-size:13px}
 @media(min-width:1100px){body{padding-left:248px}body.sidecol{padding-left:60px}.side.col{width:60px}.side.col .sidet,.side.col .sidel,.side.col .sides{display:none}.side.col .sidehd{justify-content:center;padding:12px 0;border:0}.side.col .sidetog svg{transform:rotate(180deg)}}
 @media(max-width:1099px){.side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}.side.open{transform:none;visibility:visible;transition:transform .22s,visibility 0s;box-shadow:0 0 40px rgba(0,0,0,.25)}.sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}body{padding-bottom:68px}.sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}}
 @media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.metro{padding:0}.metro .st small{display:none}.st{font-size:13px;gap:4px}.st{flex:1 1 0}.st i{width:36px;height:36px;border-width:6px}.metro::before{top:14px;left:16px;right:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cyc{font-size:11px;grid-template-columns:4.9em repeat(var(--n),minmax(0,1fr));gap:2px}.cyc>div{min-height:32px}.rf{padding:14px}.panel{padding:16px}.qrow{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.st i,.side,.card{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cyc{font-size:11px;grid-template-columns:4.9em repeat(var(--n),minmax(0,1fr));gap:2px}.cyc>div{min-height:32px}.rf{padding:14px}.panel{padding:16px}.qrow{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.side,.card{transition:none}}
 .crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;margin:0 0 4px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}a.up:hover{border-color:var(--ink)}a.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
@@ -190,15 +190,7 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
   <h1>The four schedulers</h1>
-  <p class="lead">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. Ride the line to zoom in. A single click on a scheduler or a queue goes one level deeper; any other block shows its details.</p>
-  <nav class="metro" aria-label="Zoom level" id="metro">
-   <button class="st" data-l="overview" style="--c:var(--red)"><i></i>Overview<small>the backend</small></button>
-   <button class="st" data-l="int" style="--c:var(--amber)"><i></i>Integer<small>4 queues</small></button>
-   <button class="st" data-l="fp" style="--c:var(--blue)"><i></i>FP<small>3 queues</small></button>
-   <button class="st" data-l="vec" style="--c:var(--green)"><i></i>Vector<small>3 queues</small></button>
-   <button class="st" data-l="mem" style="--c:var(--violet)"><i></i>Memory<small>9 queues</small></button>
-   <button class="st" data-l="iq" style="--c:var(--mute)"><i></i>Inside a queue<small>entries, select</small></button>
-  </nav>
+  <p class="lead">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on a scheduler or a queue goes one level deeper; any other block shows its details.</p>
   <a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a>
  </div>
 </header>
@@ -207,7 +199,7 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
 <section class="band" style="padding-top:8px">
  <div class="wrap">
   <div class="zoom" id="explore">
-   <div class="fig" id="zfig"><svg id="zoom" role="group" aria-label="Block diagram of the selected level"></svg></div>
+   <div class="fig" id="zfig"><svg id="zoom" role="group" aria-label="Block diagram of the selected level"></svg><div class="klg" id="klg" aria-label="Colour key"></div></div>
    <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
@@ -339,7 +331,6 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
 {
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const COL={red:['var(--red)','var(--redT)'],amber:['var(--amber)','var(--amberT)'],blue:['var(--blue)','var(--blueT)'],green:['var(--green)','var(--greenT)'],violet:['var(--violet)','var(--violetT)'],plain:['var(--mute)','var(--card)']};
 /* ---------- source links ---------- */
 const BASE='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/';
 const F={par:'xiangshan/Parameters.scala',be:'xiangshan/backend/Backend.scala',bp:'xiangshan/backend/BackendParams.scala',ctl:'xiangshan/backend/CtrlBlock.scala',bun:'xiangshan/backend/Bundles.scala',bdl:'xiangshan/Bundle.scala',
@@ -514,48 +505,59 @@ function iqLevel(){const q=QS[ctx],S=SCH[q.s],L=LV.iq,u=q.u,src=[q.src];
  L.links=[['enq','eenq','f'],['eenq','esimp','i'],['esimp','ecomp','i'],['ecomp','pay','i'],['wk','eenq','w'],['eenq','age','f'],['esimp','age','f'],['ecomp','age','f'],['fub','age','i'],['age','deq','f'],['cnc','deq','c'],['deq','out','f'],['deq','wq','w'],['out','resp','i']]}
 
 const zs=$('#zoom'),panel=$('#panel'),zfig=$('#zfig');
-function mk(id,c){return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`}
+function mk(id,c,z){z=z||9;return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${z}" markerHeight="${z}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`}
 function edge(r,tx,ty){const cx=r.X+r.W/2,cy=r.Y+r.H/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];const t=Math.min(dx?r.W/2/Math.abs(dx):1e9,dy?r.H/2/Math.abs(dy):1e9);return[cx+dx*t,cy+dy*t]}
 function conn(a,b,fr){const f=fr==null?.5:fr,ox0=Math.max(a.X,b.X),ox1=Math.min(a.X+a.W,b.X+b.W),oy0=Math.max(a.Y,b.Y),oy1=Math.min(a.Y+a.H,b.Y+b.H);
  if(oy1-oy0>8){const y=oy0+(oy1-oy0)*f;return a.X<b.X?[a.X+a.W,y,b.X,y]:[a.X,y,b.X+b.W,y]}
  if(ox1-ox0>8){const x=ox0+(ox1-ox0)*f;return a.Y<b.Y?[x,a.Y+a.H,x,b.Y]:[x,a.Y,x,b.Y+b.H]}
  return[...edge(a,b.X+b.W/2,b.Y+b.H/2),...edge(b,a.X+a.W/2,a.Y+a.H/2)]}
-const LK={f:['var(--blue)','zb',2.5,''],w:['var(--green)','zg',2.5,'6 4'],c:['var(--red)','zr',2.5,'6 4'],i:['var(--mute)','zm',2,''],cp:['var(--violet)','zv',2.5,'4 3']};
+/* shared palette: block kinds (fill, stroke, name) and line kinds (colour, width, dash, name) */
+const BK={D:['var(--kD)','var(--kDs)','Datapath'],M:['var(--kM)','var(--kMs)','Storage'],C:['var(--kC)','var(--kCs)','Control'],I:['var(--kI)','var(--kIs)','Interface'],T:['var(--kT)','var(--kTs)','Top level']};
+const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(--wC)',1.5,'','Control'],K:['var(--wK)',1.5,'','Clock'],R:['var(--wR)',1.5,'5 3','Reset'],G:['var(--wG)',1.5,'2 3','Debug']};
+const KQ=Object.fromEntries(Object.keys(QS).map(q=>[q,'C'])),KU={};['ALU0','BJU0','ALU1','BJU1','ALU2','BJU2','ALU3','BJU3','FEX0','FEX1','FEX2','FEX3','FEX4','VFEX0','VFEX1','VFEX2','VFEX3','VFEX4'].concat(['sta0','std0','sta1','std1','ldu0','ldu1','ldu2','vlsu0','vlsu1'].map(q=>'u_'+q)).forEach(u=>KU[u]='D');
+const KB={overview:{dsp:'I',int:'C',fp:'C',vec:'C',mem:'C',dp:'I',og2:'D',byp:'D',eint:'D',efp:'D',evf:'D',mb:'I',wb:'I',wk:'C'},
+ int:{dsp:'I',dp:'I',...KQ,...KU},fp:{dsp:'I',dp:'I',...KQ,...KU},vec:{dsp:'I',dp:'I',og2:'D',...KQ,...KU},mem:{dsp:'I',dp:'I',...KQ,...KU},
+ iq:{enq:'I',eenq:'M',esimp:'M',ecomp:'M',pay:'M',wk:'I',age:'C',fub:'M',cnc:'I',deq:'C',wq:'M',out:'I',resp:'I'}};
+/* line kind per link, keyed from>to; anything not listed carries uops, operands or results (data) */
+const KF={overview:{'wb>wk':'C'},iq:{'wk>eenq':'C','eenq>age':'C','esimp>age':'C','ecomp>age':'C','fub>age':'C','age>deq':'C','cnc>deq':'C','deq>wq':'C','out>resp':'C'}};
+const LKIND={overview:'T',int:'C',fp:'C',vec:'C',mem:'C',iq:'C'};
+const bkd=id=>KB[lv]?.[id]||'T',fk=l=>KF[lv]?.[l[0]+'>'+l[1]]||'D';
+function legend(L){const b=[...new Set(L.nodes.map(x=>bkd(x.id)))],w=[...new Set(L.links.map(fk).concat(lv==='overview'?['C']:[]))],ob='DMCIT',ow='DACKRG';
+ $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
 const sum=a=>a.reduce((s,v)=>s+v,0);
 function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=14,gap=nar?9:14,fs=nar?12.5:14;
  const cwv=(tr?L.rw:L.cw)||Array(cols).fill(1),rwv=(tr?L.cw:L.rw)||Array(rows).fill(1);
  const ux=(W-2*pad-(cols-1)*gap)/sum(cwv),uy=(H-2*pad-(rows-1)*gap)/sum(rwv),R={};
  const pX=i=>pad+sum(cwv.slice(0,i))*ux+i*gap,pY=i=>pad+sum(rwv.slice(0,i))*uy+i*gap;
  for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pX(x),Y:pY(y),W:pX(x+w)-gap-pX(x),H:pY(y+h)-gap-pY(y)}}
- let o='<defs>'+Object.values(LK).map(k=>mk(k[1],k[0])).join('')+'</defs>';
- for(const [a,b,k,d,fr] of L.links){const p=conn(R[a],R[b],fr),s=LK[k];o+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[2]}"${s[3]?` stroke-dasharray="${s[3]}"`:''} marker-end="url(#${s[1]})"${d?` marker-start="url(#${s[1]})"`:''}/>`}
- if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
-  for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="var(--green)" stroke-width="2.5" marker-end="url(#zg)"/>`}}
- for(const n of L.nodes){const r=R[n.id],[sc,fc]=COL[n.c],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34&&r.H<60?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
+ let o='<defs>'+Object.keys(WK).map(k=>mk('ah'+k,WK[k][0],WK[k][1]>2?10:8)).join('')+'</defs>';
+ for(const l of L.links){const [a,b,,d,fr]=l,p=conn(R[a],R[b],fr),k=fk(l),s=WK[k];o+=`<line data-w="${k}" x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[1]}"${s[2]?` stroke-dasharray="${s[2]}"`:''} marker-end="url(#ah${k})"${d?` marker-start="url(#ah${k})"`:''}/>`}
+ if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path data-w="C" d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}"/>`;
+  for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line data-w="C" x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}" marker-end="url(#ahC)"/>`}}
+ for(const n of L.nodes){const r=R[n.id],kd=bkd(n.id),[fc,sc]=BK[kd],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34&&r.H<60?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
   const fitV=t=>t.length*cw+14<=r.H,rot=!fit(n.k)&&r.H>r.W*1.6&&fitV(n.k),lab=fit(n.t)?n.t:rot&&fitV(n.t)?n.t:n.k,lfs=rot||fit(lab)?fs:Math.max(9.5,(eW-8)/(lab.length*.6)),showS=!rot&&r.H>=48&&n.s&&n.s.length*fs*.5+12<=eW;
-  o+=`<g data-nd="${n.id}" tabindex="0" role="button" aria-label="${esc(n.go?(n.go==='iq'?'Look inside '+n.t:'Zoom into the '+n.t):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
+  o+=`<g data-nd="${n.id}" data-kind="${kd}" class="k${kd}" tabindex="0" role="button" aria-label="${esc(n.go?(n.go==='iq'?'Look inside '+n.t:'Zoom into the '+n.t):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
   o+=rot?`<text class="b c" x="${r.X+r.W/2}" y="${cy}" dy="5" transform="rotate(-90 ${r.X+r.W/2} ${cy})" style="font-size:${fs}px">${esc(lab)}</text>`:`<text class="b c" x="${lx}" y="${showS?cy-3:cy+5}" style="font-size:${lfs}px">${esc(lab)}</text>`;
   if(showS)o+=`<text class="c m" x="${lx}" y="${cy+15}" style="font-size:${fs-1.5}px">${esc(n.s)}</text>`;
   if(n.go&&r.W>=44&&r.H>=34)o+=`<g aria-hidden="true"><circle cx="${r.X+r.W-12}" cy="${r.Y+12}" r="8" fill="${sc}"/><path d="M${r.X+r.W-16} ${r.Y+12}h8M${r.X+r.W-12} ${r.Y+8}v8" stroke="#fff" stroke-width="2"/></g>`;
   if(on)o+=`<rect x="${r.X-5}" y="${r.Y-5}" width="${r.W+10}" height="${r.H+10}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
   o+='</g>'}
  const fid=document.activeElement?.closest?.('#zoom [data-nd]')?.dataset.nd;
- zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.name);
+ zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.name);legend(L);
  if(fid){const f=zs.querySelector(`[data-nd="${fid}"]`);f&&f.focus({preventScroll:true})}}
 function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">See all four schedulers</button>'}
 const GUIDE='<a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a>';
 function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
  const qsel=lv==='iq'?`<div class="sel"><label for="iqsel">Showing queue</label><select id="iqsel">${Object.values(SCH).map((s,i)=>`<optgroup label="${s[0]}">${Object.values(QS).filter(q=>q.s===Object.keys(SCH)[i]).map(q=>`<option value="${q.id}"${q.id===ctx?' selected':''}>${q.n}</option>`).join('')}</optgroup>`).join('')}</select></div>`:'';
- if(!n){panel.innerHTML=`<span class="tag" style="--c:${COL[L.c][0]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Blocks with a + zoom in on a single click. Blue arrows carry uops, green dashed lines wakeups, red dashed lines cancels.</p>`;return}
- panel.innerHTML=`<span class="tag" style="--c:${COL[n.c][0]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(n.src)}<div class="nav">${n.sec?`<a class="btn" href="#${n.sec[0]}">See: ${esc(n.sec[1])}</a>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button>${upBtns()}${GUIDE}</div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
+ if(!n){panel.innerHTML=`<span class="tag" style="--c:${BK[LKIND[lv]||'T'][1]}"><b></b>${esc(L.name)}</span>${qsel}<p>${esc(L.intro)}</p><dl>${L.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(L.src)}<div class="nav">${upBtns()}${GUIDE}</div><p class="hint">Click a block for its details. Blocks with a + zoom in on a single click. Thick blue arrows carry uops and results; thin orange lines carry wakeups, cancels, selects and replies. The key under the drawing gives the colour of each kind of block and line.</p>`;return}
+ panel.innerHTML=`<span class="tag" style="--c:${BK[bkd(n.id)][1]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>${srcs(n.src)}<div class="nav">${n.sec?`<a class="btn" href="#${n.sec[0]}">See: ${esc(n.sec[1])}</a>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button>${upBtns()}${GUIDE}</div><p class="hint">${esc(L.name)} level. Click another block, or ride the line above.</p>`}
 function setUp(){const a=$('#up');if(!a)return;let h='../index.html?l=core',t='Up to the core diagram';if(lv==='iq'){const q=QS[ctx];h='?s='+q.s;t='Up to the '+LV[q.s].name}a.href=h;a.setAttribute('aria-label',t);a.title=t}
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);if(lv==='iq')u.searchParams.set('q',ctx);else u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(l,o){o=o||{};if(!LV[l])l='overview';lv=l;sel=null;if(l==='iq')iqLevel();const L=LV[l];
- $$('#metro .st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
- const nar=innerWidth<700;zfig.style.minHeight=(nar?L.hn:L.h)+'px';
+ 
+ const nar=innerWidth<700;zfig.style.setProperty('--zh',(nar?L.hn:L.h)+'px');
  drawZoom();renderPanel();setUp();if(!o.init)setURL();
  if(o.focus){const f=zs.querySelector('[data-nd]');f&&f.focus({preventScroll:true})}}
-$('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)setLevel(b.dataset.l)});
 $('#up').addEventListener('click',e=>{if(lv==='iq'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();setLevel(QS[ctx].s,{focus:false})}});
 function pick(id,kb){const n=LV[lv].nodes.find(x=>x.id===id);if(!n)return;
  if(n.go){if(n.q)ctx=n.q;setLevel(n.go,{focus:kb});return}
@@ -565,7 +567,7 @@ zs.addEventListener('keydown',e=>{const g=e.target.closest('[data-nd]');if(g&&(e
 panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),c=e.target.closest('[data-clr]');if(g)setLevel(g.dataset.go);else if(c){const id=sel;sel=null;drawZoom();renderPanel();const f=zs.querySelector(`[data-nd="${id}"]`);f&&f.focus({preventScroll:true})}});
 panel.addEventListener('change',e=>{if(e.target.id==='iqsel'){ctx=e.target.value;setLevel('iq');const s=$('#iqsel');s&&s.focus()}});
 let zSz='';const roZ=new ResizeObserver(()=>{const b=zs.getBoundingClientRect(),k=Math.round(b.width)+'x'+Math.round(b.height);if(k===zSz)return;zSz=k;drawZoom()});roZ.observe(zs);
-addEventListener('resize',()=>{const L=LV[lv];zfig.style.minHeight=(innerWidth<700?L.hn:L.h)+'px'});
+addEventListener('resize',()=>{const L=LV[lv];zfig.style.setProperty('--zh',(innerWidth<700?L.hn:L.h)+'px')});
 
 /* ---------- generic stepper ---------- */
 function stepper(p,count,render){let i=0;const bp=$('#'+p+'b'),bn=$('#'+p+'n'),br=$('#'+p+'r'),pos=$('#'+p+'pos');

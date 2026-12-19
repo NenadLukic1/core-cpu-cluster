@@ -11,10 +11,10 @@
 /* VOICE everyday learning, clear technical explainer
    IDEA one diagram per level: Core opens first; click a block to go down, Up to go out to CPU and Cluster
    PICTURE one large live drawing of the selected level, rebuilt from the machine you configure
-   COLOUR white / night ink; blue network, green node, amber CPU, red core
+   COLOUR white / night ink; diagrams use one palette on every page: pastel blocks by kind (datapath blue, storage green, control orange, interface purple, top level grey) and lines by kind (data navy, address teal, control amber)
    TYPE Figtree 800 + Figtree
    LAYOUT station line across the top, drawing left with a fact panel right; stacks below 900px */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#555d6b,#a3acba);--line:light-dark(#dde2ea,#2a313d);--card:light-dark(#fff,#151a22);--tint:light-dark(#f4f6f9,#131820);--blue:light-dark(#0a5cff,#5a92ff);--green:light-dark(#00a05a,#2fc07c);--amber:#ffb400;--red:light-dark(#e6261f,#ff5a4f);--blueT:light-dark(#e4edff,#122042);--greenT:light-dark(#e1f5ea,#0f2a1d);--amberT:light-dark(#fff2cc,#3b2e08);--redT:light-dark(#fde4e2,#3a1513);--kD:light-dark(#dbe8fb,#c3d6f2);--kDs:#4a7fd4;--kM:light-dark(#d4f1e6,#bfe5d5);--kMs:#2e9a78;--kC:light-dark(#ffe9c7,#f5d9ab);--kCs:#d9932b;--kI:light-dark(#ebe1fb,#d9cbf3);--kIs:#8a68d0;--kT:light-dark(#f3f4f6,#1b212b);--kTs:light-dark(#9aa3b0,#5d6675);--bink:#0e1116;--wD:light-dark(#1f3a93,#8fb0ff);--wA:light-dark(#0f766e,#3cc9b0);--wC:light-dark(#c25a0a,#fb923c);--wK:light-dark(#a21caf,#e879f9);--wR:light-dark(#be123c,#fb7185);--wG:light-dark(#8a7a6b,#a8a29e)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -42,6 +42,12 @@ svg .c{text-anchor:middle}
 svg .inv{fill:var(--bg)}
 svg .dk{fill:#1a1300}
 svg .wt{fill:#fff}
+.pk text,text.bk{fill:var(--bink)}
+.klg{display:grid;gap:6px;padding:10px 4px 0;font-size:13px;color:var(--mute)}
+.klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.klg b{color:var(--ink);font-weight:700;min-width:44px}
+.klg span{display:inline-flex;align-items:center;gap:6px}
+.klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
 svg [data-go]{cursor:pointer}
 svg [data-go]:hover>rect:first-child{stroke-width:4}
@@ -161,7 +167,7 @@ svg .bn{font-size:13px;font-weight:800;pointer-events:none}
 .rf{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
 .rf[hidden]{display:none}
 .rfg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:12px}
-.rob{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;padding:10px;border:3px solid var(--red);border-radius:12px;background:var(--redT)}
+.rob{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;padding:10px;border:2px solid var(--kMs);border-radius:12px;background:var(--kM)}
 .rob i{aspect-ratio:1;border-radius:3px;background:var(--card);border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
 .rob i.a{background:var(--red);border-color:var(--red)}
 .rob i.l{background:var(--amber);border-color:#8a6200}
@@ -381,8 +387,8 @@ svg [data-c]:focus{outline:none}
 .cbr{font-size:11px;opacity:.85}
 .cbits.dev .cbg.b,.cbits.dev .cbg.s{opacity:.35}
 .cbanks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.cbk{border:1.5px solid var(--amber);background:var(--amberT);border-radius:8px;padding:8px 10px;display:grid}
-.cbk small{color:var(--mute);font-size:12px}
+.cbk{border:1.5px solid var(--kMs);background:var(--kM);color:var(--bink);border-radius:8px;padding:8px 10px;display:grid}
+.cbk small{color:#3d4552;font-size:12px}
 .cbk.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .cbk.on small{color:#fff}
 .cbanks.dev{opacity:.45}
@@ -571,7 +577,7 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
  <div class="wrap">
   <button type="button" class="up" id="lvUp"><span aria-hidden="true">↑</span> Up</button>
   <div class="zoom" id="explore">
-   <div class="fig"><svg id="zoom" role="img" aria-label="Diagram of the selected level"></svg></div>
+   <div class="figw"><div class="fig"><svg id="zoom" role="img" aria-label="Diagram of the selected level"></svg></div><div class="klg" id="klg" aria-label="Colour key"></div></div>
    <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
@@ -1266,6 +1272,15 @@ const fmt=n=>n.toLocaleString('en-US');
 const R=(x,y,w,h,a)=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" ${a||''}/>`;
 const T=(x,y,t,a)=>`<text x="${x}" y="${y}" ${a||''}>${t}</text>`;
 const Ln=(x1,y1,x2,y2,a)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a||''}/>`;
+/* shared palette: block kinds and line kinds, the same on every page of the guide */
+const BK={D:['var(--kD)','var(--kDs)','Datapath'],M:['var(--kM)','var(--kMs)','Storage'],C:['var(--kC)','var(--kCs)','Control'],I:['var(--kI)','var(--kIs)','Interface'],T:['var(--kT)','var(--kTs)','Top level']};
+const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(--wC)',1.5,'','Control'],K:['var(--wK)',1.5,'','Clock'],R:['var(--wR)',1.5,'5 3','Reset'],G:['var(--wG)',1.5,'2 3','Debug']};
+const KR=(k,rx,sw,x)=>`rx="${rx}" fill="${BK[k][0]}" stroke="${BK[k][1]}" stroke-width="${sw||1.5}"${x?' '+x:''}`;
+const WL=(k,w)=>`stroke="${WK[k][0]}" stroke-width="${w||WK[k][1]}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}`;
+const KEYS={cluster:['DMCIT','D'],cpu:['DMCIT','D'],core:['DMCIT','D']};
+function legend(l){const [b,w]=KEYS[l];document.getElementById('klg').innerHTML='<div><b>Blocks</b>'+[...b].map(k=>`<span><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+[...w].map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
+/* block kind of each block on the core drawing */
+const KK={bp:'C',ftq:'M',ic:'M',ibuf:'M',dec:'C',ren:'C',rob:'M',sInt:'C',sFp:'C',sVec:'C',sMem:'C',ld:'D',st:'D',vls:'D',lsq:'M',dc:'M',tlb:'M',l2:'M',chi:'I'};
 function grid(x,y,w,h,n,fill){
  if(w<4||h<4)return '';
  const c=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*w/h)))),r=Math.ceil(n/c),cw=w/c,ch=h/r,d=Math.max(1.5,Math.min(cw,ch)*.74);
@@ -1276,28 +1291,28 @@ function grid(x,y,w,h,n,fill){
 const NSEL={sel:null};
 function cluster(W,H){
  const m=16,hw=Math.min(260,W-2*m),hx=(W-hw)/2,sy=m+46+40;
- let o=Ln(W/2,m+46,W/2,sy,'stroke="var(--blue)" stroke-width="4"');
- o+=R(hx,m,hw,46,'rx="10" fill="var(--ink)"')+T(W/2,m+28,'Head node (job scheduler)','class="c b inv"');
- o+=Ln(m+4,sy,W-m-4,sy,'stroke="var(--blue)" stroke-width="10" stroke-linecap="round"');
- o+=T(m,sy-12,'Network switch','class="b halo" fill="var(--blue)" style="fill:var(--blue)"');
+ let o=Ln(W/2,m+46,W/2,sy,WL('D',4));
+ o+=R(hx,m,hw,46,KR('C',10,2))+T(W/2,m+28,'Head node (job scheduler)','class="c b bk"');
+ o+=Ln(m+4,sy,W-m-4,sy,WL('D',10)+' stroke-linecap="round"');
+ o+=T(m,sy-12,'Network switch','class="b halo" style="fill:var(--wD)"');
  const n=S.nodes,cols=W<520?Math.min(n,2):Math.min(n,4),rows=Math.ceil(n/cols),g=14,rg=30,top=sy+30;
  const nw=(W-2*m-g*(cols-1))/cols,nh=Math.min((H-top-m-rg*(rows-1))/rows,Math.max(150,nw*1.1+70),320),sm=nw<170;
  let hl='';const oy=Math.max(0,(H-m-(top+rows*nh+(rows-1)*rg))/2);o='<g transform="translate(0,'+oy.toFixed(1)+')">'+o;
  /* one branch of the network per row of nodes, fed by a trunk down the left edge */
- if(rows>1)o+=Ln(m/2,sy,m/2,top+(rows-1)*(nh+rg)-17,'stroke="var(--blue)" stroke-width="4"')+Ln(m/2,sy,m+4,sy,'stroke="var(--blue)" stroke-width="4"');
- for(let rr=1;rr<rows;rr++){const by=top+rr*(nh+rg)-17;o+=Ln(m/2,by,W-m-4,by,'stroke="var(--blue)" stroke-width="5" stroke-linecap="round"')}
+ if(rows>1)o+=Ln(m/2,sy,m/2,top+(rows-1)*(nh+rg)-17,WL('D',4))+Ln(m/2,sy,m+4,sy,WL('D',4));
+ for(let rr=1;rr<rows;rr++){const by=top+rr*(nh+rg)-17;o+=Ln(m/2,by,W-m-4,by,WL('D',5)+' stroke-linecap="round"')}
  for(let i=0;i<n;i++){
   const x=m+(i%cols)*(nw+g),rr=Math.floor(i/cols),y=top+rr*(nh+rg);
-  o+=Ln(x+nw/2,rr?y-17:sy,x+nw/2,y,'stroke="var(--blue)" stroke-width="3"');
-  o+=`<g data-nd="${i}" tabindex="0" role="button" aria-label="Node ${i+1}: one server">`+R(x,y,nw,nh,'rx="10" fill="var(--greenT)" stroke="var(--green)" stroke-width="2.5"')+T(x+10,y+21,'Node '+(i+1),'class="b"')+'</g>';
-  const nicW=sm?34:44;o+='<g style="pointer-events:none">'+R(x+nw/2-nicW/2,y-8,nicW,18,'rx="9" fill="var(--blue)"')+T(x+nw/2,y+5,'NIC','class="c b wt" style="font-size:11px"')+'</g>';
+  o+=Ln(x+nw/2,rr?y-17:sy,x+nw/2,y,WL('D'));
+  o+=`<g data-nd="${i}" tabindex="0" role="button" aria-label="Node ${i+1}: one server">`+R(x,y,nw,nh,KR('T',10,2.5))+T(x+10,y+21,'Node '+(i+1),'class="b"')+'</g>';
+  const nicW=sm?34:44;o+='<g style="pointer-events:none">'+R(x+nw/2-nicW/2,y-8,nicW,18,KR('I',9))+T(x+nw/2,y+5,'NIC','class="c b bk" style="font-size:11px"')+'</g>';
   const pad=8,gap=S.cpus>1?Math.max(6,Math.min(16,nw*.06)):0,ramH=Math.max(10,Math.min(18,nh*.12)),iy=y+30,ih=nh-30-pad-ramH-4,cw=(nw-2*pad-gap*(S.cpus-1))/S.cpus;
   for(let j=0;j<S.cpus;j++){
    const cx=x+pad+j*(cw+gap);
-   if(j>0)o+=Ln(cx-gap,iy+ih/2,cx,iy+ih/2,'stroke="var(--ink)" stroke-width="3" style="pointer-events:none"');
+   if(j>0)o+=Ln(cx-gap,iy+ih/2,cx,iy+ih/2,WL('D')+' style="pointer-events:none"');
    const lab=cw>=56&&ih>=60,gy=lab?iy+22:iy+4;
-   o+=`<g data-go="cpu" tabindex="0" role="button" aria-label="CPU ${j+1} of node ${i+1}: open the CPU level">`+R(cx,iy,cw,ih,'rx="5" fill="var(--amber)" stroke="#8a6200" stroke-width="1.5"')+(lab?T(cx+6,iy+16,'CPU '+(j+1),'class="b dk" style="font-size:12px"'):'')+grid(cx+4,gy,cw-8,iy+ih-4-gy,S.cores,'var(--red)')+'</g>';
-   const ry=iy+ih+4;o+='<g style="pointer-events:none">'+R(cx,ry,cw,ramH,'rx="3" fill="var(--card)" stroke="var(--green)" stroke-width="1.5"')+(cw>=44&&ramH>=14?T(cx+cw/2,ry+ramH-4,'RAM','class="c" style="font-size:11px"'):'')+'</g>';
+   o+=`<g data-go="cpu" tabindex="0" role="button" aria-label="CPU ${j+1} of node ${i+1}: open the CPU level">`+R(cx,iy,cw,ih,'rx="5" fill="var(--card)" stroke="var(--kTs)" stroke-width="1.5"')+(lab?T(cx+6,iy+16,'CPU '+(j+1),'class="b" style="font-size:12px"'):'')+grid(cx+4,gy,cw-8,iy+ih-4-gy,S.cores,'var(--kD)" stroke="var(--kDs)" stroke-width="1')+'</g>';
+   const ry=iy+ih+4;o+='<g style="pointer-events:none">'+R(cx,ry,cw,ramH,KR('M',3))+(cw>=44&&ramH>=14?T(cx+cw/2,ry+ramH-4,'RAM','class="c bk" style="font-size:11px"'):'')+'</g>';
   }
   if(NSEL.sel===i)hl=R(x-3,y-3,nw+6,nh+6,'rx="12" class="hl"');
  }
@@ -1314,13 +1329,13 @@ function core(W,H){
  const fit=(t,bw)=>t.length*7.8+14<=bw;
  const pick=(b,bw)=>b.find(t=>fit(t,bw))??b[b.length-1];
  for(const k in BOX)delete BOX[k];
- const blk=(k,bx,by,bw,bh,rect,txt)=>{BOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC[k];return `<g data-k="${k}" tabindex="0" role="button" aria-label="${DET[k].name}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d&&!d[2]?(cm(k,bh)?`<text x="${bx+bw-8}" y="${by+14}" class="dmk${rect.includes('fill="var(--red)"')?' wt':''}" style="font-size:16px" aria-hidden="true">›</text>`:descMark(bx,by,bw,CLU[k]?28:bh,k==='chi'||rect.includes('fill="var(--red)"')?'wt':'')):'')+'</g>'};
+ const blk=(k,bx,by,bw,bh,rect,txt)=>{BOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC[k];return `<g data-k="${k}" tabindex="0" role="button" aria-label="${DET[k].name}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d&&!d[2]?(cm(k,bh)?`<text x="${bx+bw-8}" y="${by+14}" class="dmk${/var\(--k[DMCI]\)/.test(rect)?' bk':''}" style="font-size:16px" aria-hidden="true">›</text>`:descMark(bx,by,bw,CLU[k]?28:bh,/var\(--k[DMCI]\)/.test(rect)?'bk':'')):'')+'</g>'};
  /* on a narrow screen a tall block puts its › in the top-right corner, so it never runs into the label */
  const cm=(k,bh)=>sm&&bh>=38&&!CLU[k]&&k!=='chi';
  const pw=sm?92:110,cap=sm?'Kunminghu V2 core':'XiangShan Kunminghu V2 core (RISC-V)';
- let o=T(x,tY+20,cap,'class="b halo"')+R(W-m-pw,tY,pw,tH,'rx="15" fill="var(--blue)"')+T(W-m-pw/2,tY+20,'1 thread','class="c b wt"')+Ln(W-m-pw/2,tY+tH,W-m-pw/2,cY,'stroke="var(--blue)" stroke-width="3"');
- o+=R(x,cY,w,cH,'rx="14" fill="var(--redT)" stroke="var(--red)" stroke-width="4"');
- const solid='rx="6" fill="var(--red)" stroke="var(--red)" stroke-width="1.5"',plain='rx="6" fill="var(--card)" stroke="var(--red)" stroke-width="1.5"',sched='rx="6" fill="var(--amberT)" stroke="var(--amber)" stroke-width="2.5"';
+ let o=T(x,tY+20,cap,'class="b halo"')+R(W-m-pw,tY,pw,tH,'rx="15" fill="var(--card)" stroke="var(--kTs)" stroke-width="1.5"')+T(W-m-pw/2,tY+20,'1 thread','class="c b"')+Ln(W-m-pw/2,tY+tH,W-m-pw/2,cY,'stroke="var(--kTs)" stroke-width="2"');
+ o+=R(x,cY,w,cH,'rx="14" fill="var(--card)" stroke="var(--kTs)" stroke-width="3"');
+ const plain=KR('T',6);
  const rows=[
   {w:1,k:'s',it:[[['Branch predictor: uBTB 32, FTB 2K, TAGE-SC, ITTAGE, RAS','Branch predictor: TAGE-SC, ITTAGE, RAS','Branch predictor','Predictor'],2.4,'bp'],[['Fetch target queue 64','FTQ 64'],1.1,'ftq'],[['L1 I-cache 64 KB, 4-way','L1I 64 KB'],1.5,'ic']]},
   {w:1,k:'s',it:[[['Instr. buffer 48','IBuf 48'],1,'ibuf'],[['Decode 6-wide','Decode 6'],1,'dec'],[['Rename 6-wide','Rename 6'],1,'ren'],[['ROB 160, commit 8','ROB 160'],1.2,'rob']]},
@@ -1338,7 +1353,7 @@ function core(W,H){
   let s=blk(c.k,bx,by,bw,bh,plain,T(bx+8,by+19,pick(c.n,bw-(DESC[c.k]?14:0)),'class="b"'));
   const top=by+28,ah=bh-34,n=c.u.length,rr=(ah>=58||n>6)&&bw/n<60?2:1,cc=Math.ceil(n/rr),cw=(bw-12)/cc,ch=ah/rr;
   c.u.forEach((u,i)=>{const ux=bx+6+(i%cc)*cw,uy=top+Math.floor(i/cc)*ch;const ok=t=>t.length*9+12<=cw-4,t=ok(u[0])?u[0]:ok(u[1])?u[1]:'';
-   s+=blk(c.ks[i],ux+2,uy+2,cw-4,ch-4,'rx="4" fill="var(--red)"',t&&ch>=18?T(ux+cw/2,uy+ch/2+5,t,'class="c wt"'):'')});
+   s+=blk(c.ks[i],ux+2,uy+2,cw-4,ch-4,KR('D',4,1.25),t&&ch>=18?T(ux+cw/2,uy+ch/2+5,t,'class="c bk"'):'')});
   return s;
  }
  let y=cY+p;
@@ -1350,12 +1365,12 @@ function core(W,H){
    const tf=r.it.reduce((a,b)=>a+b[1],0),aw=iw-g*(r.it.length-1);let bx=ix;
    /* scheduler row: one label tier for all four blocks, the longest that fits the narrowest */
    const ti=r.k==='q'?Math.max(...r.it.map(([b,f,k])=>{const i=b.findIndex(t=>fit(t,aw*f/tf-(DESC[k]?14:0)));return i<0?b.length-1:i})):-1;
-   r.it.forEach(([b,f,k])=>{const bw=aw*f/tf,dk=DESC[k]&&!cm(k,h)?14:0;o+=blk(k,bx,y,bw,h,r.k==='s'?solid:r.k==='q'?sched:plain,T(bx+(bw-dk)/2,y+h/2+5,ti>=0?b[Math.min(ti,b.length-1)]:pick(b,bw-dk),`class="c ${r.k==='s'?'wt':r.k==='q'?'b':''}"`));bx+=bw+g});
+   r.it.forEach(([b,f,k])=>{const bw=aw*f/tf,dk=DESC[k]&&!cm(k,h)?14:0;o+=blk(k,bx,y,bw,h,KR(KK[k],6,r.k==='q'?2:1.5),T(bx+(bw-dk)/2,y+h/2+5,ti>=0?b[Math.min(ti,b.length-1)]:pick(b,bw-dk),`class="c bk${r.k==='q'?' b':''}"`));bx+=bw+g});
   }
   y+=h+g});
  {const b=BOX.l2,qY=cY+cH+12,qH=30,qw=w-24,qx=W/2-qw/2;
-  o+=Ln(W/2,b.y+b.h,W/2,qY,'stroke="var(--blue)" stroke-width="3"');
-  o+=blk('chi',qx,qY,qw,qH,'rx="15" fill="var(--blue)"',T(W/2,qY+20,pick(['CHI port → shared L3 cache, 16 MB','CHI port → shared L3','CHI port → L3','CHI'],qw),'class="c b wt"'))}
+  o+=Ln(W/2,b.y+b.h,W/2,qY,WL('D'));
+  o+=blk('chi',qx,qY,qw,qH,KR('I',15),T(W/2,qY+20,pick(['CHI port → shared L3 cache, 16 MB','CHI port → shared L3','CHI port → L3','CHI'],qw),'class="c b bk"'))}
  if(TR.extOn){const lit=new Set(COMMON);for(const e of EXT)if(TR.ext.has(e.k))for(const k of e.ks)lit.add(k);
   const inDim=k=>Object.entries(CLU).some(([c,ks])=>ks.includes(k)&&!lit.has(c));
   for(const k in BOX){if(lit.has(k)||inDim(k))continue;const b=BOX[k];o+=R(b.x-1,b.y-1,b.w+2,b.h+2,'rx="6" class="dim"')}}
@@ -1371,23 +1386,23 @@ function core(W,H){
 const DRAW={cluster,cpu,core};
 const draw=()=>{svg.parentNode.classList.toggle('clu',S.lvl==='cluster'&&S.nodes>4);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const fe=document.activeElement,fg=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c]'),fsel=fg&&(fg.dataset.k!=null?`[data-k="${fg.dataset.k}"]`:`[data-c="${fg.dataset.c}"]`);
- svg.innerHTML=DRAW[S.lvl](W,H);
+ svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);
  if(fsel){const f=svg.querySelector(fsel);f&&f.focus({preventScroll:true})}};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const INFO={
- cluster:{c:'var(--blue)',h:'Cluster',p:'Many separate computers (nodes) joined by a network. Each green box is one node: a server with its own CPU chips, RAM and network card (NIC). Software such as Slurm, Kubernetes or Spark spreads work across the nodes so they act as one system.',
-  f:()=>[['In this build',S.nodes+' node'+(S.nodes>1?'s':'')+', '+S.cpus+' CPU'+(S.cpus>1?'s':'')+' each'],['Memory','Shared inside a node, not between nodes'],['CPUs in one node talk via','A socket link, about 140 ns'],['Nodes talk via','The network, 2 to 50 µs'],['If a node fails','The others keep running']],hint:'Click a node\'s green box for what one server holds, or click a CPU chip to zoom into it.'}
+ cluster:{c:'var(--blue)',h:'Cluster',p:'Many separate computers (nodes) joined by a network. Each grey box is one node: a server with its own CPU chips, RAM and network card (NIC). Software such as Slurm, Kubernetes or Spark spreads work across the nodes so they act as one system.',
+  f:()=>[['In this build',S.nodes+' node'+(S.nodes>1?'s':'')+', '+S.cpus+' CPU'+(S.cpus>1?'s':'')+' each'],['Memory','Shared inside a node, not between nodes'],['CPUs in one node talk via','A socket link, about 140 ns'],['Nodes talk via','The network, 2 to 50 µs'],['If a node fails','The others keep running']],hint:'Click a node\'s grey box for what one server holds, or click a CPU chip to zoom into it.'}
 };
 const NODEINFO={c:'var(--green)',h:'Node (server)',p:'One computer: a motherboard with one or more CPU sockets, RAM, disks and a network card, running one operating system.',
   f:()=>S.cpus>1?[['CPU sockets',S.cpus],['Cores in this node',fmt(S.cpus*S.cores)],['Memory','Shared by all its CPUs, each closer to its own RAM (NUMA)'],['CPUs talk via','A socket link, about 140 ns'],['Operating system','One, running across all its CPUs']]
    :[['CPU sockets','1'],['Cores in this node',fmt(S.cores)],['Memory','All of it attached to the one CPU'],['Operating system','One']]};
 Object.assign(INFO,{
- cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: click the dark CHI bar to open the CHI guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
+ cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: click the purple CHI bar to open the CHI guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
   f:()=>[['Core tiles',S.cores+' (a build setting)'],['Hardware threads',S.cores+' (one per core, no SMT)'],['Private to each tile','Core, 64 KB L1I, 64 KB L1D, 1 MB L2'],['Shared by all cores','16 MB L3 (OpenLLC), 4 banks, 16-way'],['Cores talk via','The shared L3 and its directory'],['L3 holds','Exclusive with 1 core, non-inclusive with more'],['Off the chip','DRAM, through a 256-bit AXI4 memory port']],
   hint:'Click any block for its details, or follow a memory request or an interrupt from the bar below the drawing. Click a core to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
  core:{c:'var(--red)',h:'Core: XiangShan Kunminghu V2',p:'An open-source, out-of-order RISC-V core (RV64 with vector and hypervisor extensions). Like any core, it fetches, predicts, decodes and executes instructions by itself, with its own registers and private caches.',
   f:()=>[['Width','6-wide decode and rename, 8-wide commit'],['In flight','160-entry reorder buffer'],['Execution units','8 integer, 5 floating point, 5 vector'],['Memory pipes','3 load, 2 store-address, 2 store-data, 2 vector'],['Private caches','64 KB L1I, 64 KB L1D, 1 MB L2'],['Threads','1 (no SMT)']],
-  hint:'Click any block to go one level down into it. Most blocks open the core blocks page, which draws the parts inside them; a unit opens its cluster with that unit picked. The L2 and the blue CHI port open the CHI guide, and the amber schedulers open the Schedulers guide. Or pick an instruction below the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The blue CHI port under the L2 is the core’s link to the rest of the chip. The amber row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
+  hint:'Click any block to go one level down into it. Most blocks open the core blocks page, which draws the parts inside them; a unit opens its cluster with that unit picked. The L2 and the purple CHI port open the CHI guide, and the orange schedulers open the Schedulers guide. Or pick an instruction below the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The purple CHI port under the L2 is the core’s link to the rest of the chip. The orange row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
 });
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const srcHtml=d=>'Source: '+d.src.map(([f,l])=>{const [path,nm,base]=FILES[f],q=l.split('-');return `<a href="${base||SRC}${path}#L${q[0]}${q[1]?'-L'+q[1]:''}">${nm}, line${q[1]?'s':''} ${l}</a>`}).join('; ');
@@ -1840,40 +1855,40 @@ function cpu(W,H){
  const m=16,x=m,w=W-2*m,n=S.cores,ix=x+12,iw=w-24,g=8,sm=W<640;
  const fit=(t,bw)=>t.length*7.8+14<=bw,pick=(b,bw)=>b.find(t=>fit(t,bw))??b[b.length-1];
  for(const k in CBOX)delete CBOX[k];
- const blk=(k,bx,by,bw,bh,rect,txt,lab)=>{CBOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC['c:'+k];return `<g data-c="${k}" tabindex="0" role="button" aria-label="${lab}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d?descMark(bx,by,bw,bh,'inv'):'')+'</g>'};
+ const blk=(k,bx,by,bw,bh,rect,txt,lab)=>{CBOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC['c:'+k];return `<g data-c="${k}" tabindex="0" role="button" aria-label="${lab}${d?': opens '+d[1]:''}" class="${d?'desc ':''}${/var\(--k[DMCI]\)/.test(rect)?'pk':''}">`+R(bx,by,bw,bh,rect)+txt+(d?descMark(bx,by,bw,bh,'bk'):'')+'</g>'};
  const offH=42,offY=H-m-offH,chipB=offY-26;
- let o=R(x,m,w,chipB-m,'rx="14" fill="var(--amberT)" stroke="var(--amber)" stroke-width="4"')+T(x+16,m+28,pick(['Kunminghu V2 chip: '+n+' core tiles, 1 thread each','Kunminghu V2 chip: '+n+' core tiles','KMH V2 chip, '+n+' cores'],w-20),'class="b"');
+ let o=R(x,m,w,chipB-m,'rx="14" fill="var(--card)" stroke="var(--kTs)" stroke-width="3"')+T(x+16,m+28,pick(['Kunminghu V2 chip: '+n+' core tiles, 1 thread each','Kunminghu V2 chip: '+n+' core tiles','KMH V2 chip, '+n+' cores'],w-20),'class="b"');
  const rH=36,rBY=chipB-12-rH,rAY=rBY-g-rH,l3H=94,l3Y=rAY-g-l3H,xbH=26,xbY=l3Y-g-xbH,gt=m+42,gh=xbY-10-gt;
  const c0=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*iw/gh*.75)))),c=[0,1,-1,2,-2].map(d=>c0+d).find(v=>v>0&&v<=n&&n%v===0)??c0,r=Math.ceil(n/c),cw=iw/c,ch=gh/r;
  for(let i=0;i<n;i++){
   const tx=ix+(i%c)*cw+2,ty=gt+Math.floor(i/c)*ch+2,tw=cw-4,th=ch-4,kh=th*.6,lh=th-kh;
   CBOX['c'+i]={x:tx,y:ty,w:tw,h:kh};
-  o+=`<g data-go="core">`+R(tx,ty,tw,kh,'rx="5" fill="var(--red)"');
+  o+=`<g data-go="core" class="pk">`+R(tx,ty,tw,kh,KR('D',5));
   const kl=tw>70?'Core '+i:tw>30?'C'+i:'';
-  if(kl&&kh>=20)o+=T(tx+tw/2,ty+kh/2+5,kl,'class="c wt"');
+  if(kl&&kh>=20)o+=T(tx+tw/2,ty+kh/2+5,kl,'class="c"');
   o+='</g>';
   const ll=tw>78?'L2 1 MB':tw>30?'L2':'';
-  o+=blk('l2:'+i,tx,ty+kh,tw,lh,'rx="4" fill="var(--card)" stroke="var(--red)" stroke-width="1.5"',ll&&lh>=20?T(tx+tw/2,ty+kh+lh/2+5,ll,'class="c"'):'','L2 cache of core '+i);
+  o+=blk('l2:'+i,tx,ty+kh,tw,lh,KR('M',4),ll&&lh>=20?T(tx+tw/2,ty+kh+lh/2+5,ll,'class="c"'):'','L2 cache of core '+i);
  }
- o+=blk('xbar',ix,xbY,iw,xbH,'rx="6" fill="var(--ink)"',T(W/2,xbY+18,pick(['A CHI link from each core into the L3 crossbar','CHI links into the L3 crossbar','CHI links → L3','CHI'],iw),'class="c b inv"'),'CHI links and the L3 crossbar');
- o+=blk('l3',ix,l3Y,iw,l3H,'rx="8" fill="var(--card)" stroke="var(--amber)" stroke-width="2.5"',T(ix+10,l3Y+18,pick(['Shared L3 (OpenLLC): 16 MB, 16-way, '+(n>1?'non-inclusive':'exclusive'),'Shared L3 (OpenLLC), 16 MB','Shared L3, 16 MB','L3 16 MB'],iw-20),'class="b"'),'Shared L3 cache');
+ o+=blk('xbar',ix,xbY,iw,xbH,KR('I',6),T(W/2,xbY+18,pick(['A CHI link from each core into the L3 crossbar','CHI links into the L3 crossbar','CHI links → L3','CHI'],iw),'class="c b"'),'CHI links and the L3 crossbar');
+ o+=blk('l3',ix,l3Y,iw,l3H,KR('T',8,2),T(ix+10,l3Y+18,pick(['Shared L3 (OpenLLC): 16 MB, 16-way, '+(n>1?'non-inclusive':'exclusive'),'Shared L3 (OpenLLC), 16 MB','Shared L3, 16 MB','L3 16 MB'],iw-20),'class="b"'),'Shared L3 cache');
  const bY=l3Y+26,bH=l3H-26-8-20-6,bw=(iw-16-3*6)/4;
- for(let i=0;i<4;i++){const bx=ix+8+i*(bw+6);o+=blk('b'+i,bx,bY,bw,bH,'rx="5" fill="var(--amberT)" stroke="var(--amber)" stroke-width="1.5"',T(bx+bw/2,bY+bH/2+5,pick(['Bank '+i+' · 4 MB','Bank '+i,'B'+i],bw),'class="c"'),'L3 bank '+i)}
+ for(let i=0;i<4;i++){const bx=ix+8+i*(bw+6);o+=blk('b'+i,bx,bY,bw,bH,KR('M',5),T(bx+bw/2,bY+bH/2+5,pick(['Bank '+i+' · 4 MB','Bank '+i,'B'+i],bw),'class="c"'),'L3 bank '+i)}
  const dY=l3Y+l3H-8-20;
- o+=blk('dir',ix+8,dY,iw-16,20,'rx="4" fill="var(--tint)" stroke="var(--line)"',T(W/2,dY+14.5,pick(["Directory: which cores' L2s hold each line",'Directory of L2 copies','Directory'],iw-16),'class="c" style="font-size:12.5px"'),'Directory');
+ o+=blk('dir',ix+8,dY,iw-16,20,KR('M',4,1.25),T(W/2,dY+14.5,pick(["Directory: which cores' L2s hold each line",'Directory of L2 copies','Directory'],iw-16),'class="c" style="font-size:12.5px"'),'Directory');
  const rowA=[['tmr',['Timer','Tmr'],1],['plic',['PLIC'],1],['aplic',['APLIC'],1],['imsic',['IMSIC ×'+n,'IMSIC','IMS'],1.1],['dbg',['Debug (JTAG)','Debug','Dbg'],1.1]],tf=rowA.reduce((a,v)=>a+v[2],0),aw=iw-g*(rowA.length-1);
  let bx=ix;
  const AL={tmr:'Timer',plic:'PLIC',aplic:'APLIC',imsic:'IMSICs',dbg:'Debug module'};
- rowA.forEach(([k,t,f])=>{const bw2=aw*f/tf;o+=blk(k,bx,rAY,bw2,rH,'rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"',T(bx+bw2/2,rAY+23,pick(t,bw2),'class="c"'),AL[k]);bx+=bw2+g});
+ rowA.forEach(([k,t,f])=>{const bw2=aw*f/tf;o+=blk(k,bx,rAY,bw2,rH,KR(k==='dbg'?'I':'C',6),T(bx+bw2/2,rAY+23,pick(t,bw2),'class="c"'),AL[k]);bx+=bw2+g});
  const hw=(iw-g)/2;
- o+=blk('ncb',ix,rBY,hw,rH,'rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"',T(ix+hw/2,rBY+23,pick(['Memory bridge: CHI → AXI4','Memory bridge','Mem. bridge','Mem'],hw),'class="c"'),'Memory bridge');
- o+=blk('mmio',ix+hw+g,rBY,hw,rH,'rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"',T(ix+hw+g+hw/2,rBY+23,pick(['Device bridges, one per core','Device bridges','Dev. bridges','Dev'],hw),'class="c"'),'Device bridges');
+ o+=blk('ncb',ix,rBY,hw,rH,KR('I',6),T(ix+hw/2,rBY+23,pick(['Memory bridge: CHI → AXI4','Memory bridge','Mem. bridge','Mem'],hw),'class="c"'),'Memory bridge');
+ o+=blk('mmio',ix+hw+g,rBY,hw,rH,KR('I',6),T(ix+hw+g+hw/2,rBY+23,pick(['Device bridges, one per core','Device bridges','Dev. bridges','Dev'],hw),'class="c"'),'Device bridges');
  const mx=ix+hw/2,dx=ix+hw+g+hw/2;
- o+=`<line x1="${mx}" y1="${rBY+rH}" x2="${mx}" y2="${offY}" stroke="var(--ink)" stroke-width="2"/><line x1="${dx}" y1="${rBY+rH}" x2="${dx}" y2="${offY}" stroke="var(--ink)" stroke-width="2"/>`;
+ o+=Ln(mx,rBY+rH,mx,offY,WL('D'))+Ln(dx,rBY+rH,dx,offY,WL('D'));
  const pw=Math.min(hw-10,sm?84:150);
- o+=blk('mem',mx-pw/2,chipB-10,pw,20,'rx="4" fill="var(--ink)"',T(mx,chipB+4.5,pick(['AXI4 256-bit port','AXI4 port','AXI4'],pw),'class="c inv" style="font-size:12.5px"'),'Memory port');
- o+=blk('dram',ix,offY,hw,offH,'rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"',T(ix+hw/2,offY+26,pick(['DRAM, off the chip','DRAM'],hw),'class="c b"'),'DRAM, off the chip');
- o+=blk('dev',ix+hw+g,offY,hw,offH,'rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"',T(dx,offY+26,pick(['Devices, off the chip','Devices'],hw),'class="c b"'),'Devices, off the chip');
+ o+=blk('mem',mx-pw/2,chipB-10,pw,20,KR('I',4),T(mx,chipB+4.5,pick(['AXI4 256-bit port','AXI4 port','AXI4'],pw),'class="c" style="font-size:12.5px"'),'Memory port');
+ o+=blk('dram',ix,offY,hw,offH,KR('M',8,1.5,'stroke-dasharray="6 4"'),T(ix+hw/2,offY+26,pick(['DRAM, off the chip','DRAM'],hw),'class="c b"'),'DRAM, off the chip');
+ o+=blk('dev',ix+hw+g,offY,hw,offH,KR('I',8,1.5,'stroke-dasharray="6 4"'),T(dx,offY+26,pick(['Devices, off the chip','Devices'],hw),'class="c b"'),'Devices, off the chip');
  return o+cpuOverlay();
 }
 function cpuOverlay(){
@@ -2371,11 +2386,11 @@ function lyRender(){
  const n=+$('clyk').value;$('o-clyk').textContent=n;
  const ring=n/4,side=Math.ceil(Math.sqrt(n)),mesh=2*(side*side-1)/(3*side);/* mean Manhattan distance on a side×side grid ≈ 2(s²−1)/(3s) */
  const W=220,H=160;
- const v2=()=>{let o='';const k=Math.min(n,16),cw=(W-20)/k;for(let i=0;i<k;i++){const x=10+i*cw;o+=`<rect x="${x+1}" y="10" width="${cw-2}" height="22" rx="3" fill="var(--red)"/>`;for(let b=0;b<4;b++)o+=`<line x1="${x+cw/2}" y1="32" x2="${10+b*(W-60)/3+20}" y2="120" stroke="var(--blue)" stroke-width="${k>8?.5:1}" opacity=".7"/>`}
-  for(let b=0;b<4;b++)o+=`<rect x="${10+b*(W-60)/3}" y="120" width="40" height="26" rx="4" fill="var(--amber)"/>`;return o};
- const rg=()=>{let o=`<circle cx="${W/2}" cy="${H/2}" r="60" fill="none" stroke="var(--blue)" stroke-width="3"/>`;const k=Math.min(n,32);for(let i=0;i<k;i++){const a=i/k*2*Math.PI,x=W/2+60*Math.cos(a),y=H/2+60*Math.sin(a);o+=`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="var(--red)" stroke="var(--amber)" stroke-width="2"/>`}return o};
- const ms=()=>{let o='';const s=side,cs=Math.min((W-20)/s,(H-10)/s),ox=(W-cs*s)/2;for(let i=0;i<s;i++){o+=`<line x1="${ox+cs/2}" y1="${5+i*cs+cs/2}" x2="${ox+cs*(s-.5)}" y2="${5+i*cs+cs/2}" stroke="var(--blue)" stroke-width="1.5"/><line x1="${ox+i*cs+cs/2}" y1="${5+cs/2}" x2="${ox+i*cs+cs/2}" y2="${5+cs*(s-.5)}" stroke="var(--blue)" stroke-width="1.5"/>`}
-  for(let i=0;i<Math.min(n,s*s);i++){const x=ox+(i%s)*cs+cs/2,y=5+Math.floor(i/s)*cs+cs/2,d=Math.max(4,cs*.4);o+=`<rect x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" rx="2" fill="var(--red)" stroke="var(--amber)" stroke-width="2"/>`}return o};
+ const v2=()=>{let o='';const k=Math.min(n,16),cw=(W-20)/k;for(let i=0;i<k;i++){const x=10+i*cw;o+=`<rect x="${x+1}" y="10" width="${cw-2}" height="22" rx="3" fill="var(--kD)" stroke="var(--kDs)" stroke-width="1"/>`;for(let b=0;b<4;b++)o+=`<line x1="${x+cw/2}" y1="32" x2="${10+b*(W-60)/3+20}" y2="120" stroke="var(--wD)" stroke-width="${k>8?.5:1}" opacity=".7"/>`}
+  for(let b=0;b<4;b++)o+=`<rect x="${10+b*(W-60)/3}" y="120" width="40" height="26" rx="4" fill="var(--kM)" stroke="var(--kMs)" stroke-width="1.5"/>`;return o};
+ const rg=()=>{let o=`<circle cx="${W/2}" cy="${H/2}" r="60" fill="none" stroke="var(--wD)" stroke-width="3"/>`;const k=Math.min(n,32);for(let i=0;i<k;i++){const a=i/k*2*Math.PI,x=W/2+60*Math.cos(a),y=H/2+60*Math.sin(a);o+=`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="var(--kD)" stroke="var(--kDs)" stroke-width="1.5"/>`}return o};
+ const ms=()=>{let o='';const s=side,cs=Math.min((W-20)/s,(H-10)/s),ox=(W-cs*s)/2;for(let i=0;i<s;i++){o+=`<line x1="${ox+cs/2}" y1="${5+i*cs+cs/2}" x2="${ox+cs*(s-.5)}" y2="${5+i*cs+cs/2}" stroke="var(--wD)" stroke-width="1.5"/><line x1="${ox+i*cs+cs/2}" y1="${5+cs/2}" x2="${ox+i*cs+cs/2}" y2="${5+cs*(s-.5)}" stroke="var(--wD)" stroke-width="1.5"/>`}
+  for(let i=0;i<Math.min(n,s*s);i++){const x=ox+(i%s)*cs+cs/2,y=5+Math.floor(i/s)*cs+cs/2,d=Math.max(4,cs*.4);o+=`<rect x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" rx="2" fill="var(--kD)" stroke="var(--kDs)" stroke-width="1.5"/>`}return o};
  const card=(t,svg,h,p)=>`<figure class="clyc"><figcaption><b>${t}</b><span>${h}</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}">${svg}</svg><p>${p}</p></figure>`;
  $('clyg').innerHTML=card('V2: crossbar',v2(),'1 hop',`${n} links × 4 banks = ${n*4} paths${n>16?' (16 cores drawn)':''}`)
   +card('Ring',rg(),`about ${ring.toFixed(ring<10?1:0)} hops`,`${n} stops; a request travels the shorter way round${n>32?' (32 drawn)':''}`)
