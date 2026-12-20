@@ -49,6 +49,7 @@ a.up:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .fig>svg{display:block;width:100%}
 svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
 svg .b{font-weight:800}
+svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
 svg .c{text-anchor:middle}
 svg .m{fill:var(--mute)}
 svg .fl{fill:var(--mute);font-weight:600;paint-order:stroke;stroke:var(--tint);stroke-width:4px;stroke-linejoin:round}
@@ -168,7 +169,7 @@ button.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <main>
 <section class="band" style="padding-top:0">
  <div class="wrap">
-  <div class="uprow"><a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a><h2 id="lvt"></h2></div>
+  <div class="uprow"><a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a></div>
   <div class="zoom" id="explore">
    <div class="fig" id="zfig"><svg id="zoom" role="group" aria-label="Block diagram"></svg><div class="klg" id="klg" aria-label="Colour key"></div></div>
    <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -224,10 +225,10 @@ function layout(L,W){const nar=W<560,C0=Math.max(...L.blocks.map(b=>b.col+(b.spa
  if(nar&&C0>4){ncol=C0===8?4:3;cells=[];let line=-1;const rows=[...new Set(L.blocks.map(b=>b.row))].sort((a,b)=>a-b);
   for(const r of rows){line++;let cur=0,wrapped=false;for(const b of L.blocks.filter(x=>x.row===r).sort((a,b)=>a.col-b.col)){const ns=Math.min(ncol,Math.max(1,Math.round((b.span||1)*ncol/C0)));let nc=wrapped?cur:Math.max(cur,Math.floor(b.col*ncol/C0));if(nc+ns>ncol){line++;nc=0;wrapped=true}cells.push({id:b.id,row:line,col:nc,span:ns});cur=nc+ns}}}
  else cells=L.blocks.map(b=>({id:b.id,row:b.row,col:b.col,span:b.span||1}));
- const nrow=Math.max(...cells.map(c=>c.row))+1,pad=nar?12:20,gx=nar?10:26,gy=nar?28:36,rh=nar?78:68,cw=(W-2*pad-(ncol-1)*gx)/ncol,R={};
- for(const c of cells)R[c.id]={X:pad+c.col*(cw+gx),Y:pad+c.row*(rh+gy),W:c.span*cw+(c.span-1)*gx,H:rh};
- const H=2*pad+nrow*rh+(nrow-1)*gy,vx=[pad/2,W-pad/2],hy=[pad/2,H-pad/2];
- const lx=nar?3:7,ly=nar?6:9;for(let i=1;i<ncol;i++){const g=pad+i*(cw+gx)-gx/2;vx.push(g,g-lx,g+lx)}for(let i=1;i<nrow;i++){const g=pad+i*(rh+gy)-gy/2;hy.push(g,g-ly,g+ly)}
+ const nrow=Math.max(...cells.map(c=>c.row))+1,pad=nar?12:20,gx=nar?10:26,gy=nar?28:36,rh=nar?78:68,cw=(W-2*pad-(ncol-1)*gx)/ncol,TT=44+pad/2,R={};
+ for(const c of cells)R[c.id]={X:pad+c.col*(cw+gx),Y:TT+c.row*(rh+gy),W:c.span*cw+(c.span-1)*gx,H:rh};
+ const H=TT+pad+nrow*rh+(nrow-1)*gy,vx=[pad/2,W-pad/2],hy=[TT-pad/2,H-pad/2];
+ const lx=nar?3:7,ly=nar?6:9;for(let i=1;i<ncol;i++){const g=pad+i*(cw+gx)-gx/2;vx.push(g,g-lx,g+lx)}for(let i=1;i<nrow;i++){const g=TT+i*(rh+gy)-gy/2;hy.push(g,g-ly,g+ly)}
  return{R,H,vx,hy,nar}}
 /* ---------- orthogonal arrow routing ---------- */
 const M=3;
@@ -276,7 +277,8 @@ function legend(L){const b=[...new Set(L.blocks.map(x=>bk(x.id)))],w=[...new Set
  $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span data-lw="${k}"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';klgOn(sel&&L.blocks.some(b=>b.id===sel)?bk(sel):null,sel?[...new Set(L.flows.filter(f=>f[0]===sel||f[1]===sel).map(fk))]:[])}
 function draw(){const W=zfig.clientWidth;if(!W)return;const L=LV[lv],G=layout(L,W),c=COL[LC[lv].c];zs.setAttribute('height',G.H);zs.setAttribute('viewBox',`0 0 ${W} ${G.H}`);
  const done=[],paths=L.flows.map(f=>{const P=route(f[0],f[1],G,done);done.push(P);return P});
- let o='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>'+Object.keys(WK).map(k=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';
+/* the level's title, in the same place and type as on every page of the guide */
+ const zt=L.title.length*7.8+14<=W-32?L.title:L.title.replace(/ \(.*\)$/,'');let o=`<text class="b halo" x="16" y="36">${esc(zt)}</text>`+'<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>'+Object.keys(WK).map(k=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';
  L.flows.forEach((f,i)=>{const on=sel&&(f[0]===sel||f[1]===sel);const k=fk(f);o+=`<path class="ar${on?' on':''}${sel&&!on?' dim':''}" data-f="${i}" data-w="${k}" style="stroke:${WK[k][0]};--w:${WK[k][1]}px${WK[k][2]?';stroke-dasharray:'+WK[k][2]:''}" d="M${paths[i].map(p=>r1(p[0])+' '+r1(p[1])).join('L')}" marker-end="url(#ah${k})"><title>${esc((L.blocks.find(b=>b.id===f[0]).label)+' → '+(L.blocks.find(b=>b.id===f[1]).label)+(f[2]?': '+f[2]:''))}</title></path>`});
  for(const b of L.blocks){const r=G.R[b.id],on=sel===b.id,base=G.nar?12.5:14,T=fitText(b.label,b.sub,r.W-(G.nar?8:14),r.H-10,base),lh=T.fs*1.18,sh=T.S.length?(T.sfs*1.18):0,tot=T.L.length*lh+T.S.length*sh+(T.S.length?2:0);let y=r.Y+r.H/2-tot/2+T.fs*.88;const mx=r.X+r.W/2;
   o+=`<g data-nd="${b.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(b.label+(b.sub?', '+b.sub:''))}" data-kind="${bk(b.id)}" class="k${bk(b.id)}${sel&&!on&&!L.flows.some(f=>(f[0]===sel&&f[1]===b.id)||(f[1]===sel&&f[0]===b.id))?' dimb':''}"><rect x="${r1(r.X)}" y="${r1(r.Y)}" width="${r1(r.W)}" height="${r1(r.H)}" rx="10" fill="${BK[bk(b.id)][0]}" stroke="${BK[bk(b.id)][1]}" stroke-width="${on?3.5:1.75}"/>`;
@@ -306,7 +308,7 @@ function renderPanel(){const L=LV[lv],b=sel&&L.blocks.find(x=>x.id===sel),c=BK[b
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('b',lv);if(sel)u.searchParams.set('u',sel);else u.searchParams.delete('u');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 function setLevel(id,o){o=o||{};if(!LV[id])id='bp';lv=id;sel=o.u&&LV[id].blocks.some(b=>b.id===o.u)?o.u:null;
  $$('#sideL a[data-b]').forEach(a=>a.setAttribute('aria-current',String(a.dataset.b===id)));
- $('#lvt').textContent=LV[id].title;document.title=LC[id].n+' · Core blocks · XiangShan Kunminghu V2 Interactive Guide';
+ document.title=LC[id].n+' · Core blocks · XiangShan Kunminghu V2 Interactive Guide';
  draw();renderPanel();if(!o.init)setURL()}
 function pick(id,kb){if(!LV[lv].blocks.some(b=>b.id===id))return;sel=sel===id?null:id;draw();renderPanel();setURL();
  const g=zs.querySelector(`[data-nd="${id}"]`);if(kb&&g)g.focus({preventScroll:true});

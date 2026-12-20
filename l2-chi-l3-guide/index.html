@@ -38,7 +38,7 @@ p{margin:0 0 12px;max-width:68ch}
 .lead{font-size:18px;color:var(--mute);max-width:66ch}
 code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
 .zoom{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:start}
-.fig{position:relative;height:460px;border:1px solid var(--line);border-radius:14px;background:var(--tint);overflow:hidden}
+.fig{position:relative;height:494px;border:1px solid var(--line);border-radius:14px;background:var(--tint);overflow:hidden}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig.tall{min-height:560px}
 svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
@@ -46,7 +46,7 @@ svg .b{font-weight:800}
 svg .c{text-anchor:middle}
 svg .m{fill:var(--mute);font-size:13px}
 svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
-.fig.zf{display:flex;flex-direction:column}.fig.zf>svg{position:static;flex:1 1 0;height:auto;min-height:340px}
+.fig.zf{display:flex;flex-direction:column}.fig.zf>svg{position:static;flex:1 1 0;height:auto;min-height:374px}
 .klg{display:grid;gap:6px;padding:2px 16px 14px;font-size:13px;color:var(--mute)}
 .klg>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
@@ -163,7 +163,7 @@ td code{font-size:13px}
 .sidefab,.sidebk{display:none}
 @media(min-width:1100px){body{padding-left:248px}body.sidecol{padding-left:60px}.side.col{width:60px}.side.col .sidet,.side.col .sidel,.side.col .sides{display:none}.side.col .sidehd{justify-content:center;padding:12px 0;border:0}.side.col .sidetog svg{transform:rotate(180deg)}}
 @media(max-width:1099px){.side{width:min(300px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .22s,visibility .22s}.side.open{transform:none;visibility:visible;box-shadow:0 0 40px rgba(0,0,0,.25)}.sidefab{position:fixed;left:12px;bottom:12px;z-index:35;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}body{padding-bottom:68px}.sidebk:not([hidden]){display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:39}}
-@media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}.fig{height:400px}}
+@media(max-width:900px){.zoom,.rfg,.two{grid-template-columns:minmax(0,1fr)}.fig{height:434px}}
 @media(max-width:600px){.fig.tall{min-height:560px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}.cbg code{display:none}.bitr span b{font-size:14px}.bitr span small{display:none}}
 @media(prefers-reduced-motion:reduce){.side{transition:none}}
 .crumb{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--blue);text-decoration:none}.crumb:hover{text-decoration:underline}.crumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -388,9 +388,11 @@ function lineSel(svg,key){const ws=new Set();svg.querySelectorAll('[data-e]').fo
 function legend(L){const b=[...new Set(L.nodes.map(n=>n.c))],w=[...new Set(L.links.map(wkOf))],ob='DMCIT',ow='DACKRG';
  $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span data-lw="${k}"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';const sn=sel&&L.nodes.find(n=>n.id===sel);klgOn(sn?sn.c:null,lineSel(zs,sn?sel:null))}
 function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=16,gap=nar?10:16;
- const cw=(W-2*pad-(cols-1)*gap)/cols,rh=(H-2*pad-(rows-1)*gap)/rows,R={};
- for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pad+x*(cw+gap),Y:pad+y*(rh+gap),W:w*cw+(w-1)*gap,H:h*rh+(h-1)*gap}}
- let o='<defs>'+Object.keys(WK).map(k=>`<marker id="zah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';
+ const TT=50,cw=(W-2*pad-(cols-1)*gap)/cols,rh=(H-TT-pad-(rows-1)*gap)/rows,R={};
+ for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pad+x*(cw+gap),Y:TT+y*(rh+gap),W:w*cw+(w-1)*gap,H:h*rh+(h-1)*gap}}
+/* the level's title, in the same place and type as on every page of the guide */
+ const ZT={path:['From the core to DRAM'],l2:['L2 cache (CoupledL2)','L2 cache'],chi:['CHI link between L2 and L3','CHI link'],l3:['L3 cache (OpenLLC)','L3 cache']},zc=CHAN.find(c=>c[0].toLowerCase()===lv),zl=ZT[lv]||(zc?[zc[0]+' channel, '+(zc[2]?'L2 to L3':'L3 to L2'),zc[0]+' channel']:[L.name]),zt=zl.find(t=>tw(t,14,800)+2<=W-32)||zl[zl.length-1];
+ let o=`<text class="b halo" x="16" y="36">${esc(zt)}</text>`+'<defs>'+Object.keys(WK).map(k=>`<marker id="zah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';
  for(const l of L.links){const [a,b,,d]=l,p=conn(R[a],R[b]),k=wkOf(l);o+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" data-w="${k}" data-e="${a} ${b}" stroke="${WK[k][0]}" stroke-width="${WK[k][1]}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''} marker-end="url(#zah${k})"${d===2?` marker-start="url(#zah${k})"`:''}/>`}
  for(const n of L.nodes){const r=R[n.id],[fc,sc]=BK[n.c],on=sel===n.id,big=r.W>=130,cy=r.Y+r.H/2,dn=n.go&&n.go!==lv&&r.W>=44,mx=r.X+(r.W-(dn?20:0))/2,maxW=r.W-12-(dn?20:0);
   let tt=big?n.t:n.k,tfs=14;if(tt!==n.k&&tw(tt,14,800)>maxW)tt=n.k;while(tfs>11&&tw(tt,tfs,800)>maxW)tfs-=.5;
