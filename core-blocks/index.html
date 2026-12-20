@@ -59,8 +59,10 @@ svg .ar.on{stroke-width:calc(var(--w,2px) + 1.5px)}
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
 .klg span{display:inline-flex;align-items:center;gap:6px}
 .klg span[data-lk]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
-.klg.sel span[data-lk]:not(.on){opacity:.4}
-.klg span[data-lk].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
+.klg span[data-lw]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
+.klg.sel span[data-lk]:not(.on),.klg.sel span[data-lw]:not(.on){opacity:.4}
+.klg span[data-lk].on,.klg span[data-lw].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
+#zoom .loff{opacity:.18;transition:opacity .15s}
 .klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 #zoom g[data-nd] text{fill:var(--bink)}#zoom g[data-nd] text.m{fill:#3d4552}#zoom g[data-nd].kT text{fill:var(--ink)}#zoom g[data-nd].kT text.m{fill:var(--mute)}
 
@@ -267,9 +269,11 @@ const BK={D:['var(--kD)','var(--kDs)','Datapath'],M:['var(--kM)','var(--kMs)','S
 const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(--wC)',1.5,'','Control'],K:['var(--wK)',1.5,'','Clock'],R:['var(--wR)',1.5,'5 3','Reset'],G:['var(--wG)',1.5,'2 3','Debug']};
 const bk=id=>KB[lv]?.[id]||'T',fk=f=>KF[lv]?.[f[0]+'>'+f[1]]||'D';
 const LKIND={bp:'C',ftq:'M',ic:'M',ibuf:'M',dec:'C',ren:'C',rob:'M',intx:'D',fpx:'D',vecx:'D',ld:'D',st:'D',vls:'D',lsq:'M',dc:'M',tlb:'M'};
-function klgOn(ks){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)))}
+function klgOn(ks,ws){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);ws=ws||[];el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)));el.querySelectorAll('span[data-lw]').forEach(s=>s.classList.toggle('on',ws.includes(s.dataset.lw)))}
+/* lines tagged data-e="a b" with the blocks they join: those of the selected block stay, the rest fade; returns their kinds for the key */
+function lineSel(svg,key){const ws=new Set();svg.querySelectorAll('[data-e]').forEach(l=>{const on=!!key&&l.dataset.e.split(' ').includes(String(key));l.classList.toggle('loff',!!key&&!on);if(on){const w=l.dataset.w||((l.getAttribute('stroke')||'').match(/--w([A-Z])/)||[])[1];if(w)ws.add(w)}});return [...ws]}
 function legend(L){const b=[...new Set(L.blocks.map(x=>bk(x.id)))],w=[...new Set(L.flows.map(fk))],ob='DMCIT',ow='DACKRG';
- $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';klgOn(sel&&L.blocks.some(b=>b.id===sel)?bk(sel):null)}
+ $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span data-lw="${k}"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';klgOn(sel&&L.blocks.some(b=>b.id===sel)?bk(sel):null,sel?[...new Set(L.flows.filter(f=>f[0]===sel||f[1]===sel).map(fk))]:[])}
 function draw(){const W=zfig.clientWidth;if(!W)return;const L=LV[lv],G=layout(L,W),c=COL[LC[lv].c];zs.setAttribute('height',G.H);zs.setAttribute('viewBox',`0 0 ${W} ${G.H}`);
  const done=[],paths=L.flows.map(f=>{const P=route(f[0],f[1],G,done);done.push(P);return P});
  let o='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>'+Object.keys(WK).map(k=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${WK[k][1]>2?10:8}" markerHeight="${WK[k][1]>2?10:8}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${WK[k][0]}"/></marker>`).join('')+'</defs>';

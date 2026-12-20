@@ -40,8 +40,10 @@ code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:any
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
 .klg span{display:inline-flex;align-items:center;gap:6px}
 .klg span[data-lk]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
-.klg.sel span[data-lk]:not(.on){opacity:.4}
-.klg span[data-lk].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
+.klg span[data-lw]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
+.klg.sel span[data-lk]:not(.on),.klg.sel span[data-lw]:not(.on){opacity:.4}
+.klg span[data-lk].on,.klg span[data-lw].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
+#zoom .loff{opacity:.18;transition:opacity .15s}
 .klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 #zoom g[data-nd] text{fill:var(--bink)}#zoom g[data-nd] text.m{fill:#3d4552}#zoom g[data-nd].kT text{fill:var(--ink)}#zoom g[data-nd].kT text.m{fill:var(--mute)}
 svg text{font:14px Figtree,system-ui,sans-serif;fill:var(--ink)}
@@ -527,9 +529,11 @@ const KB={overview:{dsp:'I',int:'C',fp:'C',vec:'C',mem:'C',dp:'I',og2:'D',byp:'D
 const KF={overview:{'wb>wk':'C'},iq:{'wk>eenq':'C','eenq>age':'C','esimp>age':'C','ecomp>age':'C','fub>age':'C','age>deq':'C','cnc>deq':'C','deq>wq':'C','out>resp':'C'}};
 const LKIND={overview:'T',int:'C',fp:'C',vec:'C',mem:'C',iq:'C'};
 const bkd=id=>KB[lv]?.[id]||'T',fk=l=>KF[lv]?.[l[0]+'>'+l[1]]||'D';
-function klgOn(ks){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)))}
+function klgOn(ks,ws){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);ws=ws||[];el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)));el.querySelectorAll('span[data-lw]').forEach(s=>s.classList.toggle('on',ws.includes(s.dataset.lw)))}
+/* lines tagged data-e="a b" with the blocks they join: those of the selected block stay, the rest fade; returns their kinds for the key */
+function lineSel(svg,key){const ws=new Set();svg.querySelectorAll('[data-e]').forEach(l=>{const on=!!key&&l.dataset.e.split(' ').includes(String(key));l.classList.toggle('loff',!!key&&!on);if(on){const w=l.dataset.w||((l.getAttribute('stroke')||'').match(/--w([A-Z])/)||[])[1];if(w)ws.add(w)}});return [...ws]}
 function legend(L){const b=[...new Set(L.nodes.map(x=>bkd(x.id)))],w=[...new Set(L.links.map(fk).concat(lv==='overview'?['C']:[]))],ob='DMCIT',ow='DACKRG';
- $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';klgOn(sel&&L.nodes.some(n=>n.id===sel)?bkd(sel):null)}
+ $('#klg').innerHTML='<div><b>Blocks</b>'+b.sort((x,y)=>ob.indexOf(x)-ob.indexOf(y)).map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+w.sort((x,y)=>ow.indexOf(x)-ow.indexOf(y)).map(k=>`<span data-lw="${k}"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>';const sk=sel&&L.nodes.some(n=>n.id===sel)?sel:null;klgOn(sk?bkd(sk):null,lineSel(zs,sk))}
 const sum=a=>a.reduce((s,v)=>s+v,0);
 function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const L=LV[lv],nar=W<560,tr=nar&&L.tr,cols=tr?L.rows:L.cols,rows=tr?L.cols:L.rows,pad=14,gap=nar?9:14,fs=nar?12.5:14;
  const cwv=(tr?L.rw:L.cw)||Array(cols).fill(1),rwv=(tr?L.cw:L.rw)||Array(rows).fill(1);
@@ -537,9 +541,9 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  const pX=i=>pad+sum(cwv.slice(0,i))*ux+i*gap,pY=i=>pad+sum(rwv.slice(0,i))*uy+i*gap;
  for(const n of L.nodes){const x=tr?n.y:n.x,y=tr?n.x:n.y,w=tr?n.h:n.w,h=tr?n.w:n.h;R[n.id]={X:pX(x),Y:pY(y),W:pX(x+w)-gap-pX(x),H:pY(y+h)-gap-pY(y)}}
  let o='<defs>'+Object.keys(WK).map(k=>mk('ah'+k,WK[k][0],WK[k][1]>2?10:8)).join('')+'</defs>';
- for(const l of L.links){const [a,b,,d,fr]=l,p=conn(R[a],R[b],fr),k=fk(l),s=WK[k];o+=`<line data-w="${k}" x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[1]}"${s[2]?` stroke-dasharray="${s[2]}"`:''} marker-end="url(#ah${k})"${d?` marker-start="url(#ah${k})"`:''}/>`}
- if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path data-w="C" d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}"/>`;
-  for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line data-w="C" x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}" marker-end="url(#ahC)"/>`}}
+ for(const l of L.links){const [a,b,,d,fr]=l,p=conn(R[a],R[b],fr),k=fk(l),s=WK[k];o+=`<line data-w="${k}" data-e="${a} ${b}" x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[1]}"${s[2]?` stroke-dasharray="${s[2]}"`:''} marker-end="url(#ah${k})"${d?` marker-start="url(#ah${k})"`:''}/>`}
+ if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path data-w="C" data-e="wk int fp vec mem" d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}"/>`;
+  for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line data-w="C" data-e="wk ${s}" x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}" marker-end="url(#ahC)"/>`}}
  for(const n of L.nodes){const r=R[n.id],kd=bkd(n.id),[fc,sc]=BK[kd],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
   const fitV=t=>t.length*cw+14<=r.H,rot=!fit(n.k)&&r.H>r.W*1.6&&fitV(n.k),lab=fit(n.t)?n.t:rot&&fitV(n.t)?n.t:n.k,lfs=rot||fit(lab)?fs:Math.max(9.5,(eW-8)/(lab.length*.6)),showS=!rot&&r.H>=48&&n.s&&n.s.length*fs*.5+12<=eW;
   o+=`<g data-nd="${n.id}" data-kind="${kd}" class="k${kd}" tabindex="0" role="button" aria-label="${esc(n.go?n.t+': double-click, or click the › at its right edge, to '+(n.go==='iq'?'look inside':'zoom in'):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;

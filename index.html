@@ -48,8 +48,10 @@ svg .wt{fill:#fff}
 .klg b{color:var(--ink);font-weight:700;min-width:44px}
 .klg span{display:inline-flex;align-items:center;gap:6px}
 .klg span[data-lk]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
-.klg.sel span[data-lk]:not(.on){opacity:.4}
-.klg span[data-lk].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
+.klg span[data-lw]{padding:1px 6px;margin:-1px -6px;border-radius:7px;border:1.5px solid transparent;transition:opacity .15s,border-color .15s}
+.klg.sel span[data-lk]:not(.on),.klg.sel span[data-lw]:not(.on){opacity:.4}
+.klg span[data-lk].on,.klg span[data-lw].on{color:var(--ink);border-color:var(--ink);background:var(--card)}
+#zoom .loff{opacity:.18;transition:opacity .15s}
 .klg i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1.5px solid}
 svg .halo{paint-order:stroke;stroke:var(--tint);stroke-width:4px}
 svg [data-go]{cursor:pointer}
@@ -1283,13 +1285,15 @@ const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(
 const KR=(k,rx,sw,x)=>`rx="${rx}" fill="${BK[k][0]}" stroke="${BK[k][1]}" stroke-width="${sw||1.5}"${x?' '+x:''}`;
 const WL=(k,w)=>`stroke="${WK[k][0]}" stroke-width="${w||WK[k][1]}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}`;
 const KEYS={cluster:['DMCIT','D'],cpu:['DMCIT','D'],core:['DMCIT','D']};
-function klgOn(ks){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)))}
+function klgOn(ks,ws){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);ws=ws||[];el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)));el.querySelectorAll('span[data-lw]').forEach(s=>s.classList.toggle('on',ws.includes(s.dataset.lw)))}
+/* lines tagged data-e="a b" with the blocks they join: those of the selected block stay, the rest fade; returns their kinds for the key */
+function lineSel(svg,key){const ws=new Set();svg.querySelectorAll('[data-e]').forEach(l=>{const on=!!key&&l.dataset.e.split(' ').includes(String(key));l.classList.toggle('loff',!!key&&!on);if(on){const w=l.dataset.w||((l.getAttribute('stroke')||'').match(/--w([A-Z])/)||[])[1];if(w)ws.add(w)}});return [...ws]}
 const kOf=g=>{const r=g&&g.querySelector('rect');if(!r)return null;const m=((r.getAttribute('fill')||'')+' '+(r.getAttribute('stroke')||'')).match(/--k([DMCIT])/);return m&&m[1]};
 function selKinds(){const q=s=>svg.querySelector(s),cg=k=>/^c\d+$/.test(k)?q(`[data-go="core"][data-n="${k.slice(1)}"]`):k.startsWith('core:')?q(`[data-go="core"][data-n="${k.slice(5)}"]`):q(`[data-c="${CSS.escape(k)}"]`);
  if(S.lvl==='core'){const k=TR.ins?TRACES[TR.ins].s[TR.i][0]:TR.sel;return k?[kOf(q(`[data-k="${CSS.escape(k)}"]`))]:[]}
  if(S.lvl==='cpu'){if(CT.sc)return CTS[CT.sc].s[CT.i][0].map(k=>kOf(cg(k)));return CP.sel?[kOf(cg(CP.sel))]:[]}
  if(S.lvl==='cluster'&&NSEL.sel!==null)return [kOf(q(`[data-nd="${NSEL.sel}"]`))];return []}
-function legend(l){const [b,w]=KEYS[l];document.getElementById('klg').innerHTML='<div><b>Blocks</b>'+[...b].map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+[...w].map(k=>`<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
+function legend(l){const [b,w]=KEYS[l];document.getElementById('klg').innerHTML='<div><b>Blocks</b>'+[...b].map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+[...w].map(k=>`<span data-lw="${k}"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
 /* block kind of each block on the core drawing */
 const KK={bp:'C',ftq:'M',ic:'M',ibuf:'M',dec:'C',ren:'C',rob:'M',sInt:'C',sFp:'C',sVec:'C',sMem:'C',ld:'D',st:'D',vls:'D',lsq:'M',dc:'M',tlb:'M',l2:'M',chi:'I'};
 function grid(x,y,w,h,n,fill){
@@ -1314,13 +1318,13 @@ function cluster(W,H){
  for(let rr=1;rr<rows;rr++){const by=top+rr*(nh+rg)-17;o+=Ln(m/2,by,W-m-4,by,WL('D',5)+' stroke-linecap="round"')}
  for(let i=0;i<n;i++){
   const x=m+(i%cols)*(nw+g),rr=Math.floor(i/cols),y=top+rr*(nh+rg);
-  o+=Ln(x+nw/2,rr?y-17:sy,x+nw/2,y,WL('D'));
+  o+=Ln(x+nw/2,rr?y-17:sy,x+nw/2,y,WL('D')+` data-e="n${i}"`);
   o+=`<g data-nd="${i}" tabindex="0" role="button" aria-label="Node ${i+1}: one server">`+R(x,y,nw,nh,KR('T',10,2.5))+T(x+10,y+21,'Node '+(i+1),'class="b"')+'</g>';
   const nicW=sm?34:44;o+='<g style="pointer-events:none">'+R(x+nw/2-nicW/2,y-8,nicW,18,KR('I',9))+T(x+nw/2,y+5,'NIC','class="c b bk" style="font-size:11px"')+'</g>';
   const pad=8,gap=S.cpus>1?Math.max(6,Math.min(16,nw*.06)):0,ramH=Math.max(10,Math.min(18,nh*.12)),iy=y+30,ih=nh-30-pad-ramH-4,cw=(nw-2*pad-gap*(S.cpus-1))/S.cpus;
   for(let j=0;j<S.cpus;j++){
    const cx=x+pad+j*(cw+gap);
-   if(j>0)o+=Ln(cx-gap,iy+ih/2,cx,iy+ih/2,WL('D')+' style="pointer-events:none"');
+   if(j>0)o+=Ln(cx-gap,iy+ih/2,cx,iy+ih/2,WL('D')+` data-e="n${i}" style="pointer-events:none"`);
    const lab=cw>=56&&ih>=60,gy=lab?iy+22:iy+4;
    o+=`<g data-go="cpu" data-n="${i}" tabindex="0" role="button" aria-label="CPU ${j+1} of node ${i+1}: double-click to open the CPU level">`+R(cx,iy,cw,ih,'rx="5" fill="var(--card)" stroke="var(--kTs)" stroke-width="1.5"')+(lab?T(cx+6,iy+16,'CPU '+(j+1),'class="b" style="font-size:12px"')+`<text x="${cx+cw-8}" y="${iy+16}" class="dmk" style="font-size:16px" aria-hidden="true">›</text>`:'')+grid(cx+4,gy,cw-8,iy+ih-4-gy,S.cores,'var(--kD)" stroke="var(--kDs)" stroke-width="1')+'</g>';
    const ry=iy+ih+4;o+='<g style="pointer-events:none">'+R(cx,ry,cw,ramH,KR('M',3))+(cw>=44&&ramH>=14?T(cx+cw/2,ry+ramH-4,'RAM','class="c bk" style="font-size:11px"'):'')+'</g>';
@@ -1380,7 +1384,7 @@ function core(W,H){
   }
   y+=h+g});
  {const b=BOX.l2,qY=cY+cH+12,qH=30,qw=w-24,qx=W/2-qw/2;
-  o+=Ln(W/2,b.y+b.h,W/2,qY,WL('D'));
+  o+=Ln(W/2,b.y+b.h,W/2,qY,WL('D')+' data-e="l2 chi"');
   o+=blk('chi',qx,qY,qw,qH,KR('I',15),T(W/2,qY+20,pick(['CHI port → shared L3 cache, 16 MB','CHI port → shared L3','CHI port → L3','CHI'],qw),'class="c b bk"'))}
  if(TR.extOn){const lit=new Set(COMMON);for(const e of EXT)if(TR.ext.has(e.k))for(const k of e.ks)lit.add(k);
   const inDim=k=>Object.entries(CLU).some(([c,ks])=>ks.includes(k)&&!lit.has(c));
@@ -1397,7 +1401,7 @@ function core(W,H){
 const DRAW={cluster,cpu,core};
 const draw=()=>{svg.parentNode.classList.toggle('clu',S.lvl==='cluster'&&S.nodes>4);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const fe=document.activeElement,fg=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c]'),fsel=fg&&(fg.dataset.k!=null?`[data-k="${fg.dataset.k}"]`:`[data-c="${fg.dataset.c}"]`);
- svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);klgOn(selKinds());
+ svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);klgOn(selKinds(),lineSel(svg,S.lvl==='core'?(TR.ins?TRACES[TR.ins].s[TR.i][0]:TR.sel):S.lvl==='cpu'?(CT.sc?null:CP.sel):NSEL.sel!==null?'n'+NSEL.sel:null));
  if(fsel){const f=svg.querySelector(fsel);f&&f.focus({preventScroll:true})}};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const INFO={
@@ -1911,7 +1915,7 @@ function cpu(W,H){
  o+=blk('ncb',ix,rBY,hw,rH,KR('I',6),T(ix+hw/2,rBY+23,pick(['Memory bridge: CHI → AXI4','Memory bridge','Mem. bridge','Mem'],hw),'class="c"'),'Memory bridge');
  o+=blk('mmio',ix+hw+g,rBY,hw,rH,KR('I',6),T(ix+hw+g+hw/2,rBY+23,pick(['Device bridges, one per core','Device bridges','Dev. bridges','Dev'],hw),'class="c"'),'Device bridges');
  const mx=ix+hw/2,dx=ix+hw+g+hw/2;
- o+=Ln(mx,rBY+rH,mx,offY,WL('D'))+Ln(dx,rBY+rH,dx,offY,WL('D'));
+ o+=Ln(mx,rBY+rH,mx,offY,WL('D')+' data-e="ncb mem"')+Ln(dx,rBY+rH,dx,offY,WL('D')+' data-e="mmio dev"');
  const pw=Math.min(hw-10,sm?84:150);
  o+=blk('mem',mx-pw/2,chipB-10,pw,20,KR('I',4),T(mx,chipB+4.5,pick(['AXI4 256-bit port','AXI4 port','AXI4'],pw),'class="c" style="font-size:12.5px"'),'Memory port');
  o+=blk('dram',ix,offY,hw,offH,KR('M',8,1.5,'stroke-dasharray="6 4"'),T(ix+hw/2,offY+26,pick(['DRAM, off the chip','DRAM'],hw),'class="c b"'),'DRAM, off the chip');
