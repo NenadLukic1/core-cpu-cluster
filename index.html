@@ -1345,7 +1345,7 @@ function core(W,H){
  const fit=(t,bw)=>t.length*7.8+14<=bw;
  const pick=(b,bw)=>b.find(t=>fit(t,bw))??b[b.length-1];
  for(const k in BOX)delete BOX[k];
- const blk=(k,bx,by,bw,bh,rect,txt)=>{BOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC[k];return `<g data-k="${k}" tabindex="0" role="button" aria-label="${DET[k].name}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d&&!d[2]?(cm(k,bh)?`<text x="${bx+bw-8}" y="${by+14}" class="dmk${/var\(--k[DMCI]\)/.test(rect)?' bk':''}" style="font-size:16px" aria-hidden="true">›</text>`:descMark(bx,by,bw,CLU[k]?28:bh,/var\(--k[DMCI]\)/.test(rect)?'bk':'')):'')+'</g>'};
+ const blk=(k,bx,by,bw,bh,rect,txt)=>{BOX[k]={x:bx,y:by,w:bw,h:bh};const d=DESC[k];return `<g data-k="${k}" tabindex="0" role="button" aria-label="${DET[k].name}${d?': opens '+d[1]:''}"${d?' class="desc"':''}>`+R(bx,by,bw,bh,rect)+txt+(d?(d[2]?`<text x="${bx+bw-8}" y="${by+bh/2+5.5}" class="dmk bk" style="font-size:16px" aria-hidden="true">›</text>`:cm(k,bh)?`<text x="${bx+bw-8}" y="${by+14}" class="dmk${/var\(--k[DMCI]\)/.test(rect)?' bk':''}" style="font-size:16px" aria-hidden="true">›</text>`:descMark(bx,by,bw,CLU[k]?28:bh,/var\(--k[DMCI]\)/.test(rect)?'bk':'')):'')+'</g>'};
  /* on a narrow screen a tall block puts its › in the top-right corner, so it never runs into the label */
  const cm=(k,bh)=>sm&&bh>=38&&!CLU[k]&&k!=='chi';
  const pw=sm?92:110,cap=sm?'Kunminghu V2 core':'XiangShan Kunminghu V2 core (RISC-V)';
@@ -1368,8 +1368,8 @@ function core(W,H){
  function cl(c,bx,by,bw,bh){
   let s=blk(c.k,bx,by,bw,bh,plain,T(bx+8,by+19,pick(c.n,bw-(DESC[c.k]?14:0)),'class="b"'));
   const top=by+28,ah=bh-34,n=c.u.length,rr=(ah>=58||n>6)&&bw/n<60?2:1,cc=Math.ceil(n/rr),cw=(bw-12)/cc,ch=ah/rr;
-  c.u.forEach((u,i)=>{const ux=bx+6+(i%cc)*cw,uy=top+Math.floor(i/cc)*ch;const ok=t=>t.length*9+12<=cw-4,t=ok(u[0])?u[0]:ok(u[1])?u[1]:'';
-   s+=blk(c.ks[i],ux+2,uy+2,cw-4,ch-4,KR('D',4,1.25),t&&ch>=18?T(ux+cw/2,uy+ch/2+5,t,'class="c bk"'):'')});
+  c.u.forEach((u,i)=>{const ux=bx+6+(i%cc)*cw,uy=top+Math.floor(i/cc)*ch;const ok=t=>t.length*9+12<=cw-16,t=ok(u[0])?u[0]:ok(u[1])?u[1]:'',sm2=!t&&u[1].length*7.6+8<=cw-16;
+   s+=blk(c.ks[i],ux+2,uy+2,cw-4,ch-4,KR('D',4,1.25),(t||sm2)&&ch>=18?T(ux+cw/2-6,uy+ch/2+(t?5:4),t||u[1],'class="c bk"'+(t?'':' style="font-size:11.5px"')):'')});
   return s;
  }
  let y=cY+p;

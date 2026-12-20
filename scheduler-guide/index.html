@@ -546,12 +546,12 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  for(const l of L.links){const [a,b,,d,fr]=l,p=conn(R[a],R[b],fr),k=fk(l),s=WK[k];o+=`<line data-w="${k}" data-e="${a} ${b}" x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${s[0]}" stroke-width="${s[1]}"${s[2]?` stroke-dasharray="${s[2]}"`:''} marker-end="url(#ah${k})"${d?` marker-start="url(#ah${k})"`:''}/>`}
  if(lv==='overview'){const by=(R.int.Y+R.int.H+R.dp.Y)/2;o+=`<path data-w="C" data-e="wk int fp vec mem" d="M${R.wk.X} ${by}H${R.int.X+R.int.W*.28}" fill="none" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}"/>`;
   for(const s of ['int','fp','vec','mem']){const x=R[s].X+R[s].W*.28;o+=`<line data-w="C" data-e="wk ${s}" x1="${x}" y1="${by}" x2="${x}" y2="${R[s].Y+R[s].H}" stroke="${WK.C[0]}" stroke-width="${WK.C[1]}" marker-end="url(#ahC)"/>`}}
- for(const n of L.nodes){const r=R[n.id],kd=bkd(n.id),[fc,sc]=BK[kd],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go&&r.W>=44&&r.H>=34?24:0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
+ for(const n of L.nodes){const r=R[n.id],kd=bkd(n.id),[fc,sc]=BK[kd],on=sel===n.id,cy=r.Y+r.H/2,cw=fs*.6,bw=n.go?(r.W>=44?24:16):0,eW=r.W-bw,lx=r.X+eW/2,fit=t=>t.length*cw+14<=eW;
   const fitV=t=>t.length*cw+14<=r.H,rot=!fit(n.k)&&r.H>r.W*1.6&&fitV(n.k),lab=fit(n.t)?n.t:rot&&fitV(n.t)?n.t:n.k,lfs=rot||fit(lab)?fs:Math.max(9.5,(eW-8)/(lab.length*.6)),showS=!rot&&r.H>=48&&n.s&&n.s.length*fs*.5+12<=eW;
   o+=`<g data-nd="${n.id}" data-kind="${kd}" class="k${kd}" tabindex="0" role="button" aria-label="${esc(n.go?n.t+': double-click, or click the › at its right edge, to '+(n.go==='iq'?'look inside':'zoom in'):n.t)}"><rect x="${r.X}" y="${r.Y}" width="${r.W}" height="${r.H}" rx="10" fill="${fc}" stroke="${sc}" stroke-width="${on?4:2}"/>`;
   o+=rot?`<text class="b c" x="${r.X+r.W/2}" y="${cy}" dy="5" transform="rotate(-90 ${r.X+r.W/2} ${cy})" style="font-size:${fs}px">${esc(lab)}</text>`:`<text class="b c" x="${lx}" y="${showS?cy-3:cy+5}" style="font-size:${lfs}px">${esc(lab)}</text>`;
   if(showS)o+=`<text class="c m" x="${lx}" y="${cy+15}" style="font-size:${fs-1.5}px">${esc(n.s)}</text>`;
-  if(bw)o+=`<text class="dmk" x="${r.X+r.W-12}" y="${cy+6}" aria-hidden="true">›</text>`;
+  if(bw)o+=`<text class="dmk" x="${r.X+r.W-bw/2}" y="${cy+6}"${bw<24?' style="font-size:16px"':''} aria-hidden="true">›</text>`;
   if(on)o+=`<rect x="${r.X-5}" y="${r.Y-5}" width="${r.W+10}" height="${r.H+10}" rx="14" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`;
   o+='</g>'}
  const fid=document.activeElement?.closest?.('#zoom [data-nd]')?.dataset.nd;
