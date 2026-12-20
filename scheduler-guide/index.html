@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
+.kick{margin:2px 0 10px;font-size:20px;font-weight:600;line-height:1.3;color:var(--mute)}
 .dmk{font-size:19px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#0e1116}
 /* VOICE everyday learning, clear technical explainer, same family as the XiangShan Kunminghu V2 Interactive Guide
    IDEA one diagram per level: Overview → four schedulers → inside one issue queue; a click goes down, Up goes back
@@ -716,7 +717,7 @@ const SIDE=[
  {g:'The diagram',it:[['explore','Explore the schedulers']]},
  {g:'How a scheduler works',it:[['wake','Wakeup and select, cycle by cycle'],['cancel','When a load misses: cancel and re-issue'],['entry','An entry’s journey through a queue']]},
  {g:'Getting uops into the queues',it:[['dsp','Which queue gets it: dispatch'],['store','Store: two queues, one instruction'],['queues','All 19 issue queues'],['codes','Data sources and replies']]},
- {g:'Related guides',ln:[['../index.html','XiangShan Kunminghu V2 Interactive Guide'],['../l2-chi-l3-guide/index.html','L2–CHI–L3 guide']]},
+ {g:'Related guides',ln:[['../index.html','XiangShan Kunminghu V2 Interactive Guide'],['../l2-chi-l3-guide/index.html','CHI Link']]},
  {g:'Reference',it:[['sources','Sources']]}];
 const side=$('#side'),sl=$('#sideL');
 sl.innerHTML=SIDE.map((g,gi)=>`<div class="sideg" data-gi="${gi}">${esc(g.g)}</div>`+(g.ln?g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}">${esc(t)}</a>`):g.it.map(([id,t])=>`<a href="#${id}" data-t="${id}" data-gi="${gi}">${esc(t)}</a>`)).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
@@ -744,6 +745,15 @@ if(Q0&&QS[Q0])ctx=Q0;
 setLevel(S0&&LV[S0]?S0:'overview',{init:true});
 wkS.up();cnS.up();enS.up();renderDsp();stS.up();
 }
+/* reserve the same header height on every guide page, so titles and the Up button line up across pages:
+   each page measures all four headers (title, subtitle, intro, plus the fixed gap to its Up) and pads its intro to the tallest */
+const XS_HEAD=["<h1>XiangShan Kunminghu V2 Interactive Guide</h1><p class=\"kick\">Core, CPU and cluster, one inside the other</p><p class=\"lead\">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU and the cluster.</p>", "<h1>Core blocks</h1><p class=\"lead\">One level below the core diagram of the XiangShan Kunminghu V2 Interactive Guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>", "<h1>The four schedulers</h1><p class=\"lead\">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>", "<h1>CHI Link</h1><p class=\"lead\">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>"],XS_TAIL=[20, 12, 12, 12];
+function xsHead(){try{const lead=document.querySelector('header .lead');if(!lead)return;const host=lead.parentNode;lead.style.minHeight='';
+ const m=document.createElement('div');m.setAttribute('aria-hidden','true');m.style.cssText='height:0;overflow:hidden;visibility:hidden';
+ m.innerHTML=XS_HEAD.map(h=>'<div style="display:flow-root">'+h+'</div>').join('');host.appendChild(m);
+ const hs=[...m.children].map((d,i)=>d.querySelector('.lead').getBoundingClientRect().bottom-d.querySelector('h1').getBoundingClientRect().top+XS_TAIL[i]),own=hs[2],mx=Math.max(...hs);m.remove();
+ if(mx>own+.5)lead.style.minHeight=(lead.getBoundingClientRect().height+mx-own)+'px'}catch(e){}}
+xsHead();{let xw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==xw){xw=innerWidth;xsHead()}})}document.fonts&&document.fonts.ready.then(xsHead);
 /* keep the Up button in the same place on screen when moving between guide pages */
 function xsMark(){try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}}
 function xsAlign(done){try{const y=sessionStorage.getItem('xsUpY');if(y==null)return;if(done)sessionStorage.removeItem('xsUpY');const u=document.getElementById('lvUp')||document.getElementById('up');const t=Math.min(Math.max(+y,16),innerHeight-140),bs=document.body.style;let at=u.getBoundingClientRect().top+scrollY;if(at<t){bs.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+t-at)+'px';at=t}scrollTo(0,at-t)}catch(e){}}

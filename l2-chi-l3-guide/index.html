@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L2–CHI–L3 guide · XiangShan Kunminghu V2 Interactive Guide</title>
+<title>CHI Link · XiangShan Kunminghu V2 Interactive Guide</title>
 <meta name="claude:search" content="An interactive guide to how the XiangShan Kunminghu V2 L2 cache connects to the L3 over AMBA CHI. Click from the whole path into the L2 slices, the six CHI channels and the OpenLLC home node, step through real transactions message by message, decode TxnIDs and explore snoop responses. A clickable block diagram with a fact panel, in the style of a technical explainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
+.kick{margin:2px 0 10px;font-size:20px;font-weight:600;line-height:1.3;color:var(--mute)}
 .dmk{font-size:19px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#0e1116}
 /* VOICE everyday learning, clear technical explainer, same family as "Core, CPU and Cluster"
    IDEA one diagram per level: Whole path → L2, CHI link, L3; the panel buttons move between them
@@ -179,9 +180,9 @@ a.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18
 
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
-  <h1 data-sec="Explore the path">From L2 to L3 over CHI</h1>
+  <h1 data-sec="Explore the path">CHI Link</h1>
   <p class="lead">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>
-  <a class="up" id="up" href="../index.html?l=core" aria-label="Up to the core diagram" title="Up to the core diagram"><span aria-hidden="true">↑</span> Up</a>
+  <a class="up" id="up" href="../index.html?l=cpu" aria-label="Up to the CPU diagram" title="Up to the CPU diagram"><span aria-hidden="true">↑</span> Up</a>
  </div>
 </header>
 
@@ -389,7 +390,10 @@ function renderPanel(){const L=LV[lv],n=sel&&L.nodes.find(x=>x.id===sel);
  if(!n){panel.innerHTML=`<span class="tag" style="--c:${BK[L.c][1]}"><b></b>${esc(L.name)}</span><p>${esc(L.intro)}</p><p class="hint">Click a block for its details; double-click a block with a ›, or click the ›, to zoom in. Block fills and line colours follow the key under the drawing. ${esc(L.ln)} Double-headed arrows carry traffic both ways.</p><div class="nav">${lv!=='path'?'<button class="btn" data-go="path">See the whole path</button>':''}<a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div>`;return}
  panel.innerHTML=`<span class="tag" style="--c:${BK[n.c][1]}"><b></b>${esc(n.t)}</span><p>${esc(n.p)}</p><dl>${n.f.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl><div class="nav">${n.go&&n.go!==lv?`<button class="btn" data-go="${n.go}">Zoom into ${esc(LV[n.go].name)} ›</button>`:''}<button class="btn" data-clr="1">Back to ${esc(L.name)}</button><a class="btn" href="../index.html">← XiangShan Kunminghu V2 Interactive Guide</a></div><p class="hint">${esc(L.name)} level. Click another block for its details, or use Up.</p>`}
 function setURL(){try{const u=new URL(location.href);u.searchParams.set('s',lv);history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
-function setLevel(l,keep,init){if(!LV[l])l='path';lv=l;sel=keep||null;drawZoom();renderPanel();if(!init)setURL()}
+/* Up is always one step up: an inner level goes back to the whole path; the whole path goes up to the CPU level, where the CHI links sit */
+function setUp(){const a=$('#up'),t=lv==='path'?'Up to the CPU diagram':'Up to the whole path';a.href=lv==='path'?'../index.html?l=cpu':'?s=path';a.setAttribute('aria-label',t);a.title=t}
+function setLevel(l,keep,init){if(!LV[l])l='path';lv=l;sel=keep||null;drawZoom();renderPanel();setUp();if(!init)setURL()}
+$('#up').addEventListener('click',e=>{if(lv!=='path'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();setLevel('path')}});
 function pick(id){sel=sel===id?null:id;drawZoom();renderPanel()}
 const isBlank=e=>{if(e.button!==0||e.defaultPrevented)return false;const t=e.target;if(!t||!t.closest)return false;
  if(t.closest('a,button,input,select,textarea,label,summary,option,[tabindex],[role=button],[contenteditable],.panel,.side,.sidefab,.sidebk,dialog'))return false;
@@ -547,10 +551,18 @@ const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){
 $$('#sideL a').forEach(a=>{const t=document.getElementById(a.dataset.t);t&&io.observe(t)});
 
 {const P0=new URLSearchParams(location.search),S0=P0.get('s'),up=$('#up');
- if(P0.get('from')==='cpu'){up.href='../index.html?l=cpu';up.setAttribute('aria-label','Up to the CPU diagram');up.title='Up to the CPU diagram'}
  setLevel(S0&&LV[S0]?S0:'path',null,true)}
 renderTrace();renderTxn();renderSnoop();
 }
+/* reserve the same header height on every guide page, so titles and the Up button line up across pages:
+   each page measures all four headers (title, subtitle, intro, plus the fixed gap to its Up) and pads its intro to the tallest */
+const XS_HEAD=["<h1>XiangShan Kunminghu V2 Interactive Guide</h1><p class=\"kick\">Core, CPU and cluster, one inside the other</p><p class=\"lead\">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU and the cluster.</p>", "<h1>Core blocks</h1><p class=\"lead\">One level below the core diagram of the XiangShan Kunminghu V2 Interactive Guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>", "<h1>The four schedulers</h1><p class=\"lead\">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>", "<h1>CHI Link</h1><p class=\"lead\">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>"],XS_TAIL=[20, 12, 12, 12];
+function xsHead(){try{const lead=document.querySelector('header .lead');if(!lead)return;const host=lead.parentNode;lead.style.minHeight='';
+ const m=document.createElement('div');m.setAttribute('aria-hidden','true');m.style.cssText='height:0;overflow:hidden;visibility:hidden';
+ m.innerHTML=XS_HEAD.map(h=>'<div style="display:flow-root">'+h+'</div>').join('');host.appendChild(m);
+ const hs=[...m.children].map((d,i)=>d.querySelector('.lead').getBoundingClientRect().bottom-d.querySelector('h1').getBoundingClientRect().top+XS_TAIL[i]),own=hs[3],mx=Math.max(...hs);m.remove();
+ if(mx>own+.5)lead.style.minHeight=(lead.getBoundingClientRect().height+mx-own)+'px'}catch(e){}}
+xsHead();{let xw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==xw){xw=innerWidth;xsHead()}})}document.fonts&&document.fonts.ready.then(xsHead);
 /* keep the Up button in the same place on screen when moving between guide pages */
 function xsMark(){try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}}
 function xsAlign(done){try{const y=sessionStorage.getItem('xsUpY');if(y==null)return;if(done)sessionStorage.removeItem('xsUpY');const u=document.getElementById('lvUp')||document.getElementById('up');const t=Math.min(Math.max(+y,16),innerHeight-140),bs=document.body.style;let at=u.getBoundingClientRect().top+scrollY;if(at<t){bs.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+t-at)+'px';at=t}scrollTo(0,at-t)}catch(e){}}
