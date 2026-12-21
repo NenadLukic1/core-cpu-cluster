@@ -2921,7 +2921,9 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
  place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
  if(window.ResizeObserver)new ResizeObserver(place).observe(document.body);
  sel.addEventListener('change',()=>{const to=sel.value;if(to===BR)return;try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}
-  location.href=root+(to==='v3'?'v3/':'')+rel.map(s=>s+'/').join('')+file+location.search+location.hash});
+  /* the main page keeps its current level (cluster, CPU or core), which is not in the URL once you move between levels */
+  let q=location.search;if(!rel.length){try{const up=document.getElementById('lvUp');if(up){const l=up.style.visibility==='hidden'?'cluster':{cpu:'core',cluster:'cpu'}[up.dataset.to];if(l){const u=new URLSearchParams(location.search);u.set('l',l);q='?'+u}}}catch(e){}}
+  location.href=root+(to==='v3'?'v3/':'')+rel.map(s=>s+'/').join('')+file+q+location.hash});
 })();
 </script>
 </body>
