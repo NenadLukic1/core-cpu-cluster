@@ -75,6 +75,8 @@ function levelKey(){const q=new URLSearchParams(location.search);
  if(PAGE==='cb'){const a=document.querySelector('#sideL a[data-b][aria-current="true"]');return a?a.dataset.b:(q.get('b')||'bp')}
  if(PAGE==='sched'){const s=q.get('s')||'overview';if(s!=='iq')return s;const sel=document.getElementById('iqsel');return 'iq:'+(sel&&sel.value||q.get('q')||'int0')}
  return (q.get('s')||'path').toLowerCase()}
+/* shared with help.js (drawing-change detection for the help button's shine): the page type and this level's key */
+window.XS_PAGE=PAGE;window.XS_LEVELKEY=levelKey;
 function entryFor(P,k){const E=P[k];if(E&&(E[BR]===undefined||E[BR]===k))return E;
  for(const K in P){const F=P[K];if(F&&F[BR]===k)return F}
  return null}
