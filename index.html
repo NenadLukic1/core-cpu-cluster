@@ -2060,6 +2060,72 @@ const descGo=d=>{xsMark();location.href=d[0]};
 svg.addEventListener('click',e=>{const d=descOf(e);if(d&&(inArrow(e)||e.detail>=2)){e.preventDefault();e.stopImmediatePropagation();descGo(d);return}const g=e.target.closest('[data-go]');if(g&&e.detail>=2){e.preventDefault();e.stopImmediatePropagation();go(g.dataset.go)}},true);
 svg.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){e.stopImmediatePropagation();cpSelect(c.dataset.c)}},true);
 svg.addEventListener('keydown',e=>{const c=e.target.closest('[data-c]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();cpSelect(c.dataset.c,true)}},true);
+/* Keyboard moves in the main drawing, while a block of this level is selected (TR.sel, CP.sel, NSEL.sel; not during a trace or scenario):
+   arrows or W A S D select the nearest block in that direction, as a click would, and focus it; Enter goes one level
+   down into the selected block, as a double-click does (a cluster node: the CPU level); Backspace goes up, as the Up button.
+   Where: a block is in that direction when its box starts at or past the current box's far edge (2 px slack). Blocks
+   that overlap the current one across the move win; among them the smallest gap, then the one nearest the anchor line.
+   With none overlapping, the smallest gap + 2 x the sideways gap. A container (the Integer, FP, Vector groups, the L3,
+   a cluster node) takes part with its title strip only: its box cut above its first nested block, so its nested blocks
+   sit under it like any other row. The anchor is the column (or row) the moves started from, kept while it stays
+   inside the blocks passed through, so Down from the Int scheduler into the Integer group and on lands on ALU0.
+   During an instruction trace or a CPU scenario, Left/Right (and A/D) step it, Up/Down/W/S do nothing.
+   Never with Ctrl/Alt/Meta/Shift, in a text field, or while the sidebar drawer, a dialog or the help menu/list/tour is open */
+const KN={id:null,ax:null,ay:null};
+const knSel=e=>e.dataset.k!=null?e.dataset.k:e.dataset.c!=null?e.dataset.c:e.dataset.go==='core'?'core:'+e.dataset.n:e.dataset.go==='cpu'?+e.dataset.n:+e.dataset.nd;
+const knCur=()=>S.lvl==='core'?(TR.ins||TR.meter||TR.extOn?null:TR.sel||null):S.lvl==='cpu'?(CT.sc?null:CP.sel||null):NSEL.sel;
+const knKey=e=>e.dataset.k!=null?'k:'+e.dataset.k:e.dataset.c!=null?'c:'+e.dataset.c:e.dataset.go?'g:'+e.dataset.go+':'+e.dataset.n:'n:'+e.dataset.nd;
+function knBlocks(){
+ const L=[],occ={};
+ for(const e of svg.querySelectorAll('[data-k],[data-c],[data-go],[data-nd]')){const k=knKey(e);occ[k]=(occ[k]||0)+1;const r=e.getBoundingClientRect();
+  if(r.width>0&&r.height>0)L.push({e,id:k+'#'+occ[k],l:r.left,t:r.top,r:r.right,b:r.bottom})}
+ for(const o of L){let top=Infinity;for(const c of L)if(c!==o&&c.l>=o.l-1&&c.r<=o.r+1&&c.t>=o.t-1&&c.b<=o.b+1&&(c.r-c.l)*(c.b-c.t)<(o.r-o.l)*(o.b-o.t))top=Math.min(top,c.t);
+  o.hb=top<o.b&&top-o.t>=4?top:o.b}
+ return L}
+const knLess=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]<b[i];return false};
+function knMove(dir){
+ const cur=knCur();if(cur==null)return false;const L=knBlocks();
+ const fe=document.activeElement,fb=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c],[data-go],[data-nd]');
+ const o=L.find(x=>x.e===fb&&knSel(x.e)===cur)||L.find(x=>x.id===KN.id&&knSel(x.e)===cur)||L.find(x=>knSel(x.e)===cur);if(!o)return true;
+ const v=dir==='u'||dir==='d',ot=o.t,ob=o.hb,cx=(o.l+o.r)/2,cy=(ot+ob)/2;
+ const ref=v?(KN.id===o.id&&KN.ax!=null&&KN.ax>=o.l&&KN.ax<=o.r?KN.ax:cx):(KN.id===o.id&&KN.ay!=null&&KN.ay>=ot&&KN.ay<=ob?KN.ay:cy);
+ let best=null,bs=null;
+ for(const c of L){if(c===o)continue;const ct=c.t,cb=c.hb;
+  const gap=dir==='d'?ct-ob:dir==='u'?ot-cb:dir==='r'?c.l-o.r:o.l-c.r;if(gap<-2)continue;
+  const lo=v?c.l:ct,hi=v?c.r:cb,ov=v?Math.min(c.r,o.r)-Math.max(c.l,o.l):Math.min(cb,ob)-Math.max(ct,ot);
+  const side=ref<lo?lo-ref:ref>hi?ref-hi:0,mid=Math.abs((lo+hi)/2-ref),g=Math.max(0,gap);
+  const s=ov>1?[0,Math.round(g/3),side,mid]:[1,g+2*side,mid,0];
+  if(!bs||knLess(s,bs)){best=c;bs=s}}
+ if(!best)return true;
+ const nr=v?ref:cy,lo=v?best.l:best.t,hi=v?best.r:best.hb,keep=nr>=lo&&nr<=hi?nr:(lo+hi)/2;
+ KN.id=best.id;KN.ax=v?keep:null;KN.ay=v?null:keep;
+ const e=best.e;
+ if(e.dataset.k!=null)selectBlock(e.dataset.k);else if(e.dataset.c!=null)cpSelect(e.dataset.c);else if(e.dataset.go)goSel(e);else{NSEL.sel=+e.dataset.nd;refresh()}
+ const n=knBlocks().find(x=>x.id===best.id);
+ if(n){n.e.focus({preventScroll:true});const r=n.e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)n.e.scrollIntoView({block:'nearest',inline:'nearest'})}
+ return true}
+function knDown(){
+ const cur=knCur();if(cur==null)return false;
+ const fe=document.activeElement,fb=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c],[data-go],[data-nd]');
+ const L=knBlocks(),e=(fb&&knSel(fb)===cur?fb:null)||(L.find(x=>x.id===KN.id&&knSel(x.e)===cur)||L.find(x=>knSel(x.e)===cur)||{}).e;if(!e)return false;
+ if(e.dataset.k!=null||e.dataset.c!=null){const d=DESC[e.dataset.k!=null?e.dataset.k:'c:'+e.dataset.c];if(!d)return false;descGo(d);return true}
+ go(e.dataset.go||'cpu');return true}
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
+ const t=e.target;if(t&&t.closest&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable||t.closest('[contenteditable=""],[contenteditable="true"],[role=listbox],[role=menu],[role=slider],[role=tablist],[role=radiogroup],[role=combobox],[role=spinbutton],[role=grid],[role=dialog],[aria-modal="true"],dialog')))return;
+ if(document.getElementById('xsh-tour')||document.querySelector('.xsh-back,#xsh-menu,dialog[open],[aria-modal="true"]')||sideEl.classList.contains('open'))return;
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(k==='Backspace'){e.preventDefault();if(S.lvl!=='cluster')document.getElementById('lvUp').click();return}
+ const dir={ArrowUp:'u',w:'u',ArrowDown:'d',s:'d',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r'}[k];
+ if(dir){
+  const tr=S.lvl==='core'&&TR.ins?1:S.lvl==='cpu'&&CT.sc?2:0;
+  if(tr){if(k==='a'||k==='d'){e.preventDefault();const st=k==='d'?1:-1;if(tr===1){stopTimer();step(st)}else{ctStop();ctStep(st)}}return}
+  if(knCur()==null)return;e.preventDefault();e.stopImmediatePropagation();knMove(dir);return}
+ if(k==='Enter'){if(t!==document.body&&t!==document.documentElement&&!(svg.contains(t)))return;
+  const fb=svg.contains(t)&&t.closest('[data-k],[data-c],[data-go],[data-nd]'),cur=knCur();
+  if(cur==null||(fb&&knSel(fb)!==cur))return;
+  if(knDown()){e.preventDefault();e.stopImmediatePropagation()}}
+},true);
 function cpuPanel(){
  if(CT.sc){panel.innerHTML=ctPanel();panel.querySelector('#ctstop').onclick=ctEnd;return true}
  if(CP.sel){const d=cdet(CP.sel);
@@ -2873,7 +2939,7 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
 .xsbr span{color:var(--mute);font-weight:600}
 .xsbr select{min-height:44px;padding:0 38px 0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;-webkit-appearance:none;appearance:none;cursor:pointer}
 .xsbr select:hover{border-color:var(--ink)}.xsbr select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.xsbr{flex-wrap:wrap;justify-content:flex-end;row-gap:8px}.xsbrl{display:flex;align-items:center;gap:8px}
+.xsbr{flex-wrap:nowrap}.xsbrl{display:flex;align-items:center;gap:8px}
 .xsbr.xsn .xsbrl>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .xscmp{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .xscmp i{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
@@ -2885,20 +2951,24 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
 .xsbr.xsn2{column-gap:4px}.xsbr.xsn2 .xscmp{padding:0 8px}.xsbr.xsn2 select{padding:0 27px 0 11px;background-position:right 10px center;font-size:14px}
 .xsbr.xsn3 .xshelp{width:40px;height:40px;font-size:17px}.xsbr.xsn3{column-gap:3px}.xsbr.xsn3 .xscmp{padding:0 6px;font-size:12.5px}.xsbr.xsn3 select{padding:0 22px 0 9px;background-position:right 8px center;font-size:13px}
 </style>
-<div class="xsbr" id="xsbr"><button type="button" class="xshelp" id="xshelp" aria-label="Help: tour and button list" aria-haspopup="menu" aria-expanded="false" title="Help: tour and button list">?</button><button type="button" class="xscmp" id="xscmp" aria-pressed="false" title="Mark what differs from the other branch on every drawing"><i aria-hidden="true"></i>Compare</button><label class="xsbrl"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label></div>
+<div class="xsbr" id="xsbr"><label class="xsbrl"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label><button type="button" class="xscmp" id="xscmp" aria-pressed="false" title="Mark what differs from the other branch on every drawing"><i aria-hidden="true"></i>Compare</button></div><div class="xsbr xshw" id="xshw"><button type="button" class="xshelp" id="xshelp" aria-label="Help: tour and button list" aria-haspopup="menu" aria-expanded="false" title="Help: tour and button list">?</button></div>
 <script>
 (function(){const BR='v2',DEPTH=0,box=document.getElementById('xsbr'),sel=document.getElementById('xsbrs');sel.value=BR;
  /* the branch root: this page's folder, DEPTH folders up */
  const parts=location.pathname.split('/');parts.pop();const rel=parts.splice(parts.length-DEPTH,DEPTH),root=parts.join('/')+'/';
  if(BR==='v3')rel.shift();
  const file=location.pathname.split('/').pop();
- function place(){try{const u=document.getElementById('lvUp')||document.getElementById('up'),z=document.getElementById('zoom'),f=z&&(z.closest('.fig')||z);if(!u||!f)return;
-  const ur=u.getBoundingClientRect(),fr=f.getBoundingClientRect();box.style.display='flex';
-  /* one row if it fits between Up and the figure's right edge; else the Branch caption is hidden (the select keeps its label); else the pills get tighter; else ? and Compare wrap below the Branch select (wrap-reverse keeps the select on Up's row) */
-  box.classList.remove('xsn','xsn2','xsn3');box.style.width='';box.style.flexWrap='';box.style.left='0px';const room=fr.right-ur.right-12;let bw=box.offsetWidth;
-  if(bw>room){box.classList.add('xsn');bw=box.offsetWidth;if(bw>room){box.classList.add('xsn2');bw=box.offsetWidth;if(bw>room){box.classList.add('xsn3');bw=box.offsetWidth;if(bw>room){bw=Math.max(room,sel.offsetWidth);box.style.width=bw+'px';box.style.flexWrap='wrap-reverse'}}}}
-  const bh=sel.offsetHeight;
-  box.style.left=Math.max(ur.right+12,fr.right-bw)+scrollX+'px';box.style.top=(ur.top+scrollY+(ur.height-bh)/2)+'px'}catch(e){}}
+ function place(){try{const u=document.getElementById('lvUp')||document.getElementById('up'),z=document.getElementById('zoom'),f=z&&(z.closest('.fig')||z),hw=document.getElementById('xshw');if(!u||!f)return;
+  /* one row on Up's line: Branch and Compare start where Up sits, Up moves right after them, ? sits at the figure's right edge. If it does not fit, the Branch caption is hidden (the select keeps its label), then the controls get tighter */
+  u.style.position='relative';u.style.left='0px';const ur=u.getBoundingClientRect(),fr=f.getBoundingClientRect();box.style.display='flex';hw.style.display='flex';
+  const cl=['xsn','xsn2','xsn3'];for(const b of [box,hw])b.classList.remove(...cl);
+  const room=fr.right-ur.left,G=()=>box.classList.contains('xsn')?8:12,need=()=>box.offsetWidth+G()+ur.width+G()+hw.offsetWidth;
+  for(const o of sel.options)o.textContent='kunminghu-'+o.value;for(let i=0;i<cl.length&&need()>room;i++)for(const b of [box,hw])b.classList.add(cl[i]);
+  /* very narrow screens: the select shows just v2 / v3 (its label still names the branch) */
+  if(need()>room)for(const o of sel.options)o.textContent=o.value;
+  const bh=sel.offsetHeight,g=G(),top=ur.top+scrollY+(ur.height-bh)/2;
+  box.style.left=ur.left+scrollX+'px';box.style.top=top+'px';u.style.left=(box.offsetWidth+g)+'px';
+  hw.style.left=Math.max(ur.left+box.offsetWidth+g+ur.width+g,fr.right-hw.offsetWidth)+scrollX+'px';hw.style.top=(ur.top+scrollY+(ur.height-hw.offsetHeight)/2)+'px'}catch(e){}}
  place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
  if(window.ResizeObserver)new ResizeObserver(place).observe(document.body);
  sel.addEventListener('change',()=>{const to=sel.value;if(to===BR)return;try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}

@@ -139,7 +139,9 @@ sheets:{
   ['<b>Build a machine</b>','Sliders and presets set the cluster that is drawn',''],
   ['Keyboard','desk'],
   ['<kbd>Tab</kbd>, <kbd>Enter</kbd> / <kbd>Space</kbd>','Move to a block and select it',''],
-  ['<kbd>←</kbd> <kbd>→</kbd>','Step a running trace or request (not while typing)',''],
+  ['<kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>','With a block selected: select the nearest block that way',''],
+  ['<kbd>Enter</kbd> · <kbd>Backspace</kbd>','Into the selected block, as a double-click · Up one level',''],
+  ['<kbd>←</kbd> <kbd>→</kbd> (or <kbd>A</kbd> <kbd>D</kbd>)','Step a running trace or request (not while typing)',''],
   ['<kbd>Esc</kbd>','Close this list, the tour, a list box or the sections drawer','']
  ],
  cb:[

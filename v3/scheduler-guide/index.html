@@ -815,7 +815,7 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
 .xsbr span{color:var(--mute);font-weight:600}
 .xsbr select{min-height:44px;padding:0 38px 0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;-webkit-appearance:none;appearance:none;cursor:pointer}
 .xsbr select:hover{border-color:var(--ink)}.xsbr select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.xsbr{flex-wrap:wrap;justify-content:flex-end;row-gap:8px}.xsbrl{display:flex;align-items:center;gap:8px}
+.xsbr{flex-wrap:nowrap}.xsbrl{display:flex;align-items:center;gap:8px}
 .xsbr.xsn .xsbrl>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .xscmp{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .xscmp i{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
@@ -827,20 +827,24 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
 .xsbr.xsn2{column-gap:4px}.xsbr.xsn2 .xscmp{padding:0 8px}.xsbr.xsn2 select{padding:0 27px 0 11px;background-position:right 10px center;font-size:14px}
 .xsbr.xsn3 .xshelp{width:40px;height:40px;font-size:17px}.xsbr.xsn3{column-gap:3px}.xsbr.xsn3 .xscmp{padding:0 6px;font-size:12.5px}.xsbr.xsn3 select{padding:0 22px 0 9px;background-position:right 8px center;font-size:13px}
 </style>
-<div class="xsbr" id="xsbr"><button type="button" class="xshelp" id="xshelp" aria-label="Help: tour and button list" aria-haspopup="menu" aria-expanded="false" title="Help: tour and button list">?</button><button type="button" class="xscmp" id="xscmp" aria-pressed="false" title="Mark what differs from the other branch on every drawing"><i aria-hidden="true"></i>Compare</button><label class="xsbrl"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label></div>
+<div class="xsbr" id="xsbr"><label class="xsbrl"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label><button type="button" class="xscmp" id="xscmp" aria-pressed="false" title="Mark what differs from the other branch on every drawing"><i aria-hidden="true"></i>Compare</button></div><div class="xsbr xshw" id="xshw"><button type="button" class="xshelp" id="xshelp" aria-label="Help: tour and button list" aria-haspopup="menu" aria-expanded="false" title="Help: tour and button list">?</button></div>
 <script>
 (function(){const BR='v3',DEPTH=2,box=document.getElementById('xsbr'),sel=document.getElementById('xsbrs');sel.value=BR;
  /* the branch root: this page's folder, DEPTH folders up */
  const parts=location.pathname.split('/');parts.pop();const rel=parts.splice(parts.length-DEPTH,DEPTH),root=parts.join('/')+'/';
  if(BR==='v3')rel.shift();
  const file=location.pathname.split('/').pop();
- function place(){try{const u=document.getElementById('lvUp')||document.getElementById('up'),z=document.getElementById('zoom'),f=z&&(z.closest('.fig')||z);if(!u||!f)return;
-  const ur=u.getBoundingClientRect(),fr=f.getBoundingClientRect();box.style.display='flex';
-  /* one row if it fits between Up and the figure's right edge; else the Branch caption is hidden (the select keeps its label); else the pills get tighter; else ? and Compare wrap below the Branch select (wrap-reverse keeps the select on Up's row) */
-  box.classList.remove('xsn','xsn2','xsn3');box.style.width='';box.style.flexWrap='';box.style.left='0px';const room=fr.right-ur.right-12;let bw=box.offsetWidth;
-  if(bw>room){box.classList.add('xsn');bw=box.offsetWidth;if(bw>room){box.classList.add('xsn2');bw=box.offsetWidth;if(bw>room){box.classList.add('xsn3');bw=box.offsetWidth;if(bw>room){bw=Math.max(room,sel.offsetWidth);box.style.width=bw+'px';box.style.flexWrap='wrap-reverse'}}}}
-  const bh=sel.offsetHeight;
-  box.style.left=Math.max(ur.right+12,fr.right-bw)+scrollX+'px';box.style.top=(ur.top+scrollY+(ur.height-bh)/2)+'px'}catch(e){}}
+ function place(){try{const u=document.getElementById('lvUp')||document.getElementById('up'),z=document.getElementById('zoom'),f=z&&(z.closest('.fig')||z),hw=document.getElementById('xshw');if(!u||!f)return;
+  /* one row on Up's line: Branch and Compare start where Up sits, Up moves right after them, ? sits at the figure's right edge. If it does not fit, the Branch caption is hidden (the select keeps its label), then the controls get tighter */
+  u.style.position='relative';u.style.left='0px';const ur=u.getBoundingClientRect(),fr=f.getBoundingClientRect();box.style.display='flex';hw.style.display='flex';
+  const cl=['xsn','xsn2','xsn3'];for(const b of [box,hw])b.classList.remove(...cl);
+  const room=fr.right-ur.left,G=()=>box.classList.contains('xsn')?8:12,need=()=>box.offsetWidth+G()+ur.width+G()+hw.offsetWidth;
+  for(const o of sel.options)o.textContent='kunminghu-'+o.value;for(let i=0;i<cl.length&&need()>room;i++)for(const b of [box,hw])b.classList.add(cl[i]);
+  /* very narrow screens: the select shows just v2 / v3 (its label still names the branch) */
+  if(need()>room)for(const o of sel.options)o.textContent=o.value;
+  const bh=sel.offsetHeight,g=G(),top=ur.top+scrollY+(ur.height-bh)/2;
+  box.style.left=ur.left+scrollX+'px';box.style.top=top+'px';u.style.left=(box.offsetWidth+g)+'px';
+  hw.style.left=Math.max(ur.left+box.offsetWidth+g+ur.width+g,fr.right-hw.offsetWidth)+scrollX+'px';hw.style.top=(ur.top+scrollY+(ur.height-hw.offsetHeight)/2)+'px'}catch(e){}}
  place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
  if(window.ResizeObserver)new ResizeObserver(place).observe(document.body);
  sel.addEventListener('change',()=>{const to=sel.value;if(to===BR)return;try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}
