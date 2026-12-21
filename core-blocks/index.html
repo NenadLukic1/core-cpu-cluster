@@ -390,7 +390,7 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
 .xscmp[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--card))}.xscmp[aria-pressed=true] i{background:var(--blue);border-color:var(--blue)}
 .xsbr.xsn{column-gap:6px}.xsbr.xsn .xscmp{padding:0 10px;font-size:13px}.xsbr.xsn .xscmp i{display:none}
 </style>
-<div class="xsbr" id="xsbr"><label class="xsbrl"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label><button type="button" class="xscmp" id="xscmp" aria-pressed="false" title="Mark what differs from the other branch on every drawing"><i aria-hidden="true"></i>Compare</button></div>
+<div class="xsbr" id="xsbr"><button type="button" class="xscmp" id="xscmp" aria-pressed="false" title="Mark what differs from the other branch on every drawing"><i aria-hidden="true"></i>Compare</button><label class="xsbrl"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label></div>
 <script>
 (function(){const BR='v2',DEPTH=1,box=document.getElementById('xsbr'),sel=document.getElementById('xsbrs');sel.value=BR;
  /* the branch root: this page's folder, DEPTH folders up */
@@ -399,9 +399,9 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
  const file=location.pathname.split('/').pop();
  function place(){try{const u=document.getElementById('lvUp')||document.getElementById('up'),z=document.getElementById('zoom'),f=z&&(z.closest('.fig')||z);if(!u||!f)return;
   const ur=u.getBoundingClientRect(),fr=f.getBoundingClientRect();box.style.display='flex';
-  /* one row if it fits between Up and the figure's right edge; else the Branch caption is hidden (the select keeps its label); else Compare wraps below */
-  box.classList.remove('xsn');box.style.width='';box.style.left='0px';const room=fr.right-ur.right-12;let bw=box.offsetWidth;
-  if(bw>room){box.classList.add('xsn');bw=box.offsetWidth;if(bw>room){bw=Math.max(room,sel.offsetWidth);box.style.width=bw+'px'}}
+  /* one row if it fits between Up and the figure's right edge; else the Branch caption is hidden (the select keeps its label); else Compare wraps below the Branch select (wrap-reverse keeps the select on Up's row) */
+  box.classList.remove('xsn');box.style.width='';box.style.flexWrap='';box.style.left='0px';const room=fr.right-ur.right-12;let bw=box.offsetWidth;
+  if(bw>room){box.classList.add('xsn');bw=box.offsetWidth;if(bw>room){bw=Math.max(room,sel.offsetWidth);box.style.width=bw+'px';box.style.flexWrap='wrap-reverse'}}
   const bh=box.firstElementChild.offsetHeight;
   box.style.left=Math.max(ur.right+12,fr.right-bw)+scrollX+'px';box.style.top=(ur.top+scrollY+(ur.height-bh)/2)+'px'}catch(e){}}
  place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
