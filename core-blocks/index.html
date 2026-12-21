@@ -376,5 +376,28 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 if('scrollRestoration' in history&&sessionStorage.getItem('xsUpY')!=null)history.scrollRestoration='manual';
 xsAlign(false);addEventListener('load',()=>xsAlign(true));
 </script>
+<!-- Branch picker: the same guide for each XiangShan branch; the V3 pages live in v3/ with the same layout -->
+<style>
+.xsbr{position:absolute;z-index:30;display:none;align-items:center;gap:8px;font:700 15px Figtree,system-ui,sans-serif;color:var(--ink)}
+.xsbr span{color:var(--mute);font-weight:600}
+.xsbr select{min-height:44px;padding:0 38px 0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);font:700 15px Figtree,system-ui,sans-serif;-webkit-appearance:none;appearance:none;cursor:pointer}
+.xsbr select:hover{border-color:var(--ink)}.xsbr select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+<label class="xsbr" id="xsbr"><span>Branch</span><select id="xsbrs" aria-label="XiangShan branch"><option value="v2">kunminghu-v2</option><option value="v3">kunminghu-v3</option></select></label>
+<script>
+(function(){const BR='v2',DEPTH=1,box=document.getElementById('xsbr'),sel=document.getElementById('xsbrs');sel.value=BR;
+ /* the branch root: this page's folder, DEPTH folders up */
+ const parts=location.pathname.split('/');parts.pop();const rel=parts.splice(parts.length-DEPTH,DEPTH),root=parts.join('/')+'/';
+ if(BR==='v3')rel.shift();
+ const file=location.pathname.split('/').pop();
+ function place(){try{const u=document.getElementById('lvUp')||document.getElementById('up'),z=document.getElementById('zoom'),f=z&&(z.closest('.fig')||z);if(!u||!f)return;
+  const ur=u.getBoundingClientRect(),fr=f.getBoundingClientRect();box.style.display='flex';const bw=box.offsetWidth,bh=box.offsetHeight;
+  box.style.left=Math.max(ur.right+12,fr.right-bw)+scrollX+'px';box.style.top=(ur.top+scrollY+(ur.height-bh)/2)+'px'}catch(e){}}
+ place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
+ if(window.ResizeObserver)new ResizeObserver(place).observe(document.body);
+ sel.addEventListener('change',()=>{const to=sel.value;if(to===BR)return;try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}
+  location.href=root+(to==='v3'?'v3/':'')+rel.map(s=>s+'/').join('')+file+location.search+location.hash});
+})();
+</script>
 </body>
 </html>
