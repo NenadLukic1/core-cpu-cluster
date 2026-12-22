@@ -15,17 +15,17 @@
     vars: {v2:{branch:'kunminghu-v2', config:'KunminghuV2Config', commit:'f2145ad6', ...},
            v3:{...}},                // {name} in any title / text / prompt / sheet cell is replaced by vars[branch][name]
     tour: [Step, ...],
-    sheets: {main:[Row...], cb:[Row...], sched:[Row...], chi:[Row...]},
-    sheetTitles: {main:'...', cb:'...', sched:'...', chi:'...'},   // optional subtitle of the button list
+    sheets: {main:[Row...], cb:[Row...], sched:[Row...], chi:[Row...], pipe:[Row...]},
+    sheetTitles: {main:'...', cb:'...', sched:'...', chi:'...', pipe:'...'},   // optional subtitle of the button list
     fn: {name: function(api){...}, ...}                            // optional helpers, referenced as 'fn:name'
    }
    Any string field below may instead be {v2:..., v3:...}: the value for the branch the reader is on is used.
    Step = {
     id:     'rob',                                // unique name (tests, debugging)
-    page:   'main' | 'cb' | 'sched' | 'chi' | '*',// the page type the step is shown on ('*': any)
+    page:   'main' | 'cb' | 'sched' | 'chi' | 'pipe' | '*',// the page type the step is shown on ('*': any)
     level:  'core' | 'int' | 'iq:*' | '*',        // the level key as compare.js's XS_LEVELKEY() returns it:
                                                   //   main: cluster|cpu|core; cb: the block (bp, ftq, rob...);
-                                                  //   sched: overview|int|fp|vec|mem|iq:<queue>; chi: path|l2|chi|l3|tx..|rx..
+                                                  //   sched: overview|int|fp|vec|mem|iq:<queue>; chi: path|l2|chi|l3|tx..|rx..; pipe: warm|cold
                                                   //   '*' or omitted: any level; a trailing '*' matches a prefix
                                                   // If the reader is elsewhere when the step is opened (Back / Next / start),
                                                   // the tour goes there: in-page on the main page, else by URL.
@@ -67,7 +67,7 @@ if(window.XSHelp)return;
 const btn=document.getElementById('xshelp');if(!btn)return;
 const CFG=window.XS_BRCFG||{},BR=CFG.br||(/\/v3\//.test(location.pathname)?'v3':'v2'),DEPTH=+CFG.depth||0;
 const SITE=DEPTH?'../'.repeat(DEPTH):'./',BROOT=SITE+(BR==='v3'?'v3/':'');
-const PATH=location.pathname,PAGE=window.XS_PAGE||(/\/core-blocks\//.test(PATH)?'cb':/\/scheduler-guide\//.test(PATH)?'sched':/\/l2-chi-l3-guide\//.test(PATH)?'chi':'main');
+const PATH=location.pathname,PAGE=window.XS_PAGE||(/\/core-blocks\//.test(PATH)?'cb':/\/scheduler-guide\//.test(PATH)?'sched':/\/l2-chi-l3-guide\//.test(PATH)?'chi':/\/pipeline-chart\//.test(PATH)?'pipe':'main');
 const RM=matchMedia('(prefers-reduced-motion: reduce)'),TM=matchMedia('(pointer: coarse)');
 const touch=()=>TM.matches;
 /* {click} {Click} {dbl} {Dbl} in any text: the verbs for a mouse or a touch screen */
@@ -75,7 +75,7 @@ const verbs=()=>touch()?{click:'tap',Click:'Tap',dbl:'double-tap',Dbl:'Double-ta
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function levelKey(){try{if(window.XS_LEVELKEY)return String(window.XS_LEVELKEY())}catch(e){}return location.search}
 const drawKey=()=>PAGE+':'+levelKey();
-const PAGES={main:'the main page',cb:'the core blocks page',sched:'the Schedulers guide',chi:'the CHI Link guide'};
+const PAGES={main:'the main page',cb:'the core blocks page',sched:'the Schedulers guide',chi:'the CHI Link guide',pipe:'the pipeline timeline page'};
 
 /* ---------- styles ---------- */
 const css=`
@@ -205,8 +205,8 @@ const isLevelExpect=x=>{x=pick(x);return !!(x&&typeof x==='object'&&x.level)};
 /* ---------- where a step lives ---------- */
 function stepHere(s){const p=pick(s.page)||'*';if(p!=='*'&&p!==PAGE)return false;const l=pick(s.level);return !l||l==='*'||levelOK(PAGE+':'+l)}
 function urlFor(page,level){level=level&&level!=='*'?String(level).replace(/:?\*$/,''):'';
- const f={main:'index.html',cb:'core-blocks/index.html',sched:'scheduler-guide/index.html',chi:'l2-chi-l3-guide/index.html'}[page]||'index.html';
- let q='';if(level){if(page==='main')q='?l='+level;else if(page==='cb')q='?b='+encodeURIComponent(level);
+ const f={main:'index.html',cb:'core-blocks/index.html',sched:'scheduler-guide/index.html',chi:'l2-chi-l3-guide/index.html',pipe:'pipeline-chart/index.html'}[page]||'index.html';
+ let q='';if(level){if(page==='main')q='?l='+level;else if(page==='cb')q='?b='+encodeURIComponent(level);else if(page==='pipe')q=level==='cold'?'?run=cold':'';
   else if(page==='sched'&&level.startsWith('iq'))q='?s=iq'+(level.length>3?'&q='+encodeURIComponent(level.slice(3)):'');else q='?s='+encodeURIComponent(level)}
  return BROOT+f+q}
 /* go to page:level; in the page when the main page can switch level itself; returns true if the page will unload */

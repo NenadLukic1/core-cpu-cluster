@@ -98,7 +98,8 @@ sheetTitles:{
  main:'Main page (cluster, CPU and core levels) on {branch}',
  cb:'Core blocks page on {branch}',
  sched:'Schedulers guide on {branch}',
- chi:'CHI Link guide (L2, CHI, L3) on {branch}'
+ chi:'CHI Link guide (L2, CHI, L3) on {branch}',
+ pipe:'Pipeline timeline page on {branch}'
 },
 
 /* one-string rows start a group; [control, what it does, keys] */
@@ -127,7 +128,7 @@ sheets:{
   ['<b>Cluster · CPU · Core</b>','Jump to that level',''],
   ['Section links','Scroll to a section; one of another level switches level first',''],
   ['<b>Sections for … · Show all</b>','With a block selected, only its sections; Show all lists them all',''],
-  ['Related guides','Open the CHI Link, Schedulers or Core blocks page',''],
+  ['Related guides','Open the CHI Link, Schedulers, Core blocks or Pipeline timeline page',''],
   ['Scenarios'],
   ['<b>Follow an instruction</b>','Pick an example and step it through the core','<kbd>←</kbd> <kbd>→</kbd>'],
   ['<b>or any instruction</b> box','Type a mnemonic, pick it to trace it','<kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>'],
@@ -237,6 +238,39 @@ sheets:{
   ['<kbd>Tab</kbd>, <kbd>Enter</kbd> / <kbd>Space</kbd>','Move to a block and select it',''],
   ['<kbd>→</kbd> <kbd>←</kbd>','Zoom in / out from the focused block',''],
   ['<kbd>Esc</kbd>','Close this list, the tour or the sections drawer','']
+ ],
+ pipe:[
+  ['Top controls'],
+  ['<b>?</b>','This list, and the 6-min tour','<kbd>?</kbd>'],
+  ['<b>Compare</b>','Show the V2 and V3 charts together on one cycle scale; they scroll and zoom together. Stays on across pages',''],
+  ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; the copy, view, zoom and selection stay',''],
+  ['<b>↑ Up</b>','Back to the core drawing on the main page',''],
+  ['Above the chart'],
+  ['<b>Warm / Cold</b>','The 4th copy (loop branches already learned) or the 1st copy (loop branches mispredicted)',''],
+  ['<b>Whole loop / Every piece</b>','All 4 trips, with the 8 pieces of a vle8 or vse8 as thin lanes in one row; or each piece on its own row, with letters',''],
+  ['<b>−</b> <b>+</b> <b>Fit</b>','Cycle width; Fit shows every cycle','<kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd>'],
+  ['<b>Konata log</b>','The trace of this chart as a Kanata log file',''],
+  ['Chart'],
+  ['Hover','Name the row, cycle and stage above the chart','','desk'],
+  ['{Click} a cell','Its micro-op, every stage with its cycles, and links to the matching blocks in the panel',''],
+  ['{Click} a row label','Select the whole row',''],
+  ['A vle8 or vse8 piece','A line joins the load piece to the store piece that stores its data; the panel links to it',''],
+  ['{Click} a stage name','(above the chart) Fade the other stages; links for every kind of instruction',''],
+  ['{Click} a program line','Go to its first row; again: the next loop trip',''],
+  ['{Click} empty space','Clear the selection','<kbd>Esc</kbd> on the chart'],
+  ['Panel'],
+  ['Stage in the table','Select that stage and get its links',''],
+  ['<b>Row above / Row below</b>','Move the selection; <b>Clear</b> ends it',''],
+  ['Below the chart'],
+  ['<b>What to look for</b>','{Click} a note to mark its rows and cycles',''],
+  ['Sidebar'],
+  ['Sidebar toggle','Collapse or expand the sections sidebar','','desk'],
+  ['<b>Sections</b> (narrow screens)','Open the sidebar as a drawer','<kbd>Esc</kbd> closes'],
+  ['<b>Search</b>','Filter the list; Enter opens the first match','<kbd>Enter</kbd>'],
+  ['Keyboard, with the chart focused','desk'],
+  ['<kbd>↑</kbd> <kbd>↓</kbd> · <kbd>←</kbd> <kbd>→</kbd>','One row · one cycle',''],
+  ['<kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd>','Previous or next stage',''],
+  ['<kbd>Page Up</kbd> <kbd>Page Down</kbd> · <kbd>Home</kbd> <kbd>End</kbd>','Ten rows · first or last stage of the row','']
  ]
 }
 };

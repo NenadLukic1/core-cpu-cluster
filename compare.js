@@ -3,6 +3,8 @@
    (kunminghu-v2 against kunminghu-v3). Data: compare-data.js (window.XS_DIFF), large, so it is fetched only the first
    time the switch is on (or on load when the stored state is on); until it arrives nothing is marked. The switch state is kept in
    localStorage 'xs-compare', so it survives page and branch changes.
+   The pipeline timeline page ('pipe') has no blocks to mark: there the switch only sends the event 'xs-compare'
+   {detail:{on}}, and the page itself shows the other branch's chart too; compare-data.js is not fetched.
    Everything here works on the rendered page: after each re-render of the drawing (#zoom) or the panel, a
    MutationObserver re-applies the marks. With the switch off, nothing on the page is changed. */
 (function(){
@@ -11,7 +13,7 @@ const svg=document.getElementById('zoom'),btn=document.getElementById('xscmp'),p
 if(!svg||!btn)return;
 const fig=svg.closest('.fig')||svg;
 const CFG=window.XS_BRCFG||{},BR=CFG.br||(/\/v3\//.test(location.pathname)?'v3':'v2'),OT=BR==='v3'?'v2':'v3';
-const PATH=location.pathname,PAGE=/\/core-blocks\//.test(PATH)?'cb':/\/scheduler-guide\//.test(PATH)?'sched':/\/l2-chi-l3-guide\//.test(PATH)?'chi':'main';
+const PATH=location.pathname,PAGE=/\/core-blocks\//.test(PATH)?'cb':/\/scheduler-guide\//.test(PATH)?'sched':/\/l2-chi-l3-guide\//.test(PATH)?'chi':/\/pipeline-chart\//.test(PATH)?'pipe':'main';
 const NS='http://www.w3.org/2000/svg';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeHref=h=>{h=String(h||'');return /^(https?:)?\/\//i.test(h)||/^[\w.\/#?=&%-]+$/.test(h)?h:'#'};
@@ -74,6 +76,7 @@ function levelKey(){const q=new URLSearchParams(location.search);
  if(PAGE==='main'){const up=document.getElementById('lvUp');if(!up)return 'core';return up.style.visibility==='hidden'?'cluster':({cpu:'core',cluster:'cpu'}[up.dataset.to]||'core')}
  if(PAGE==='cb'){const a=document.querySelector('#sideL a[data-b][aria-current="true"]');return a?a.dataset.b:(q.get('b')||'bp')}
  if(PAGE==='sched'){const s=q.get('s')||'overview';if(s!=='iq')return s;const sel=document.getElementById('iqsel');return 'iq:'+(sel&&sel.value||q.get('q')||'int0')}
+ if(PAGE==='pipe')return q.get('run')==='cold'?'cold':'warm';
  return (q.get('s')||'path').toLowerCase()}
 /* shared with help.js (drawing-change detection for the help button's shine): the page type and this level's key */
 window.XS_PAGE=PAGE;window.XS_LEVELKEY=levelKey;
@@ -190,14 +193,15 @@ function applyPanel(){clearPanel();if(!on||!panel)return;const E=entry();if(!E)r
 /* ---------- re-apply after every re-render ---------- */
 const mo=new MutationObserver(()=>run());
 function watch(){mo.observe(svg,{childList:true});if(panel)mo.observe(panel,{childList:true})}
-function run(){mo.disconnect();try{
+function run(){if(PAGE==='pipe')return;mo.disconnect();try{
  if(on&&data!=='ok'){load();clearSvg();clearPanel();
   if(data==='fail'){mount();if(lastKey!=='fail'){lastKey='fail';top.innerHTML=`<span class="xsc-none">The comparison data could not be loaded. Turn Compare off and on to try again.</span>`;sum.hidden=true;sum.innerHTML=''}}
   else{unmount();lastKey=null}}
  else if(on){mount();const k=curKey()+'|'+BR;if(k!==lastKey)buildText(entry(),k);applySvg();applyPanel()}
  else{clearSvg();clearPanel();unmount();lastKey=null}
 }catch(e){if(window.console)console.error(e)}finally{mo.takeRecords();if(on)watch()}}
-function set(v){on=v;if(v&&data==='fail')data='idle';try{localStorage.setItem('xs-compare',v?'1':'0')}catch(e){}btn.setAttribute('aria-pressed',String(v));document.documentElement.classList.toggle('xsc-on',v);run()}
+function set(v){on=v;if(v&&data==='fail')data='idle';try{localStorage.setItem('xs-compare',v?'1':'0')}catch(e){}btn.setAttribute('aria-pressed',String(v));document.documentElement.classList.toggle('xsc-on',v);if(PAGE==='pipe')dispatchEvent(new CustomEvent('xs-compare',{detail:{on:v}}));run()}
+if(PAGE==='pipe')btn.title='Show the V2 and V3 charts together';
 btn.addEventListener('click',()=>set(!on));
 btn.setAttribute('aria-pressed',String(on));
 if(on){document.documentElement.classList.add('xsc-on');run()}
