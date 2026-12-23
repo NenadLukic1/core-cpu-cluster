@@ -1,4 +1,4 @@
-/* Pipeline timeline page: a Konata-style chart (https://github.com/shioyadan/Konata) of the RVV memcpy loop.
+/* Instruction Pipeline Diagram page: a Konata-style chart (https://github.com/shioyadan/Konata) of the RVV memcpy loop.
    Used by pipeline-chart/index.html (V2) and v3/pipeline-chart/index.html (V3).
    Data: memcpy-data.js (window.XS_PIPE), written by a script from simulation output; the cycle values are never edited.
    Four charts exist: r2 and r3 = the V2 and V3 designs (RTL, simulated with Verilator), v2 and v3 = XiangShan's GEM5 models.

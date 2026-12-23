@@ -28,7 +28,7 @@ In the same session, or in a new one with your `emu.xz` file attached, paste:
 
 ## 3. Look at the result
 
-Open the `.log` file in Konata, or on the [Pipeline timeline page](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): **Run your own code**, then **Open a log instead**. The page reads the file in your browser only. Each row is an instruction or a part of one, and each column is a cycle. The letters are explained under "How the traces were made" on the same page.
+Open the `.log` file in Konata, or on the [Instruction Pipeline Diagram page](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): **Run your own code**, then **Open a log instead**. The page reads the file in your browser only. Each row is an instruction or a part of one, and each column is a cycle. The letters are explained under "How the traces were made" on the same page.
 
 - **Cold** is the first run: caches and branch prediction have not seen your code yet.
 - **Warm** is the last run. This is usually the one to look at.

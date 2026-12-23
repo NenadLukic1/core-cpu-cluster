@@ -75,7 +75,7 @@ const verbs=()=>touch()?{click:'tap',Click:'Tap',dbl:'double-tap',Dbl:'Double-ta
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function levelKey(){try{if(window.XS_LEVELKEY)return String(window.XS_LEVELKEY())}catch(e){}return location.search}
 const drawKey=()=>PAGE+':'+levelKey();
-const PAGES={main:'the main page',cb:'the core blocks page',sched:'the Schedulers guide',chi:'the CHI Link guide',pipe:'the pipeline timeline page'};
+const PAGES={main:'the main page',cb:'the core blocks page',sched:'the Schedulers guide',chi:'the CHI Link guide',pipe:'the Instruction Pipeline Diagram page'};
 
 /* ---------- styles ---------- */
 const css=`

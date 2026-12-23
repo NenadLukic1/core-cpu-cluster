@@ -1,4 +1,4 @@
-/* Notes for the pipeline timeline page. The format is described at the top of chart.js.
+/* Notes for the Instruction Pipeline Diagram page. The format is described at the top of chart.js.
    Every row and cycle below was checked against the traces. If the traces are made again, check them again. */
 (function(){
 const G='https://github.com/OpenXiangShan/GEM5/blob/51fda4fe258dd9635c243392ed93090673fd6f52/',

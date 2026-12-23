@@ -8,11 +8,11 @@ An interactive, single-page explainer of how a **core**, a **CPU** and a **clust
 - [CHI Link](https://nenadlukic1.github.io/core-cpu-cluster/l2-chi-l3-guide/): how the Kunminghu V2 L2 cache connects to the L3 over AMBA CHI, with transaction steppers, a TxnID decoder and a snoop explorer.
 - [Schedulers guide](https://nenadlukic1.github.io/core-cpu-cluster/scheduler-guide/): inside the four Kunminghu V2 schedulers (integer, floating-point, vector and memory) and their issue queues.
 - [Core blocks guide](https://nenadlukic1.github.io/core-cpu-cluster/core-blocks/): one level below the core diagram: the parts inside each Kunminghu V2 block, from the branch predictor to the TLBs.
-- [Pipeline timeline: memcpy](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): a Konata-style chart of a vector memcpy loop, one row per micro-op and one column per cycle. V2 and V3 both run on the real design (RTL, simulated with Verilator) and on XiangShan's GEM5 model.
+- [Instruction Pipeline Diagram: memcpy](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): a Konata-style chart of a vector memcpy loop, one row per micro-op and one column per cycle. V2 and V3 both run on the real design (RTL, simulated with Verilator) and on XiangShan's GEM5 model.
 
 ## Simulating the real design
 
-[`rtl-sim/`](rtl-sim/) rebuilds a cycle-by-cycle simulator of the real Kunminghu V2 design (RTL) with Verilator and runs your own assembly on it: one command turns a `.S` file into a Konata log. With the helper `serve.py` running, you can also paste the code into the Pipeline timeline page and see the chart there. With Claude, follow [`WITH-CLAUDE.md`](rtl-sim/WITH-CLAUDE.md).
+[`rtl-sim/`](rtl-sim/) rebuilds a cycle-by-cycle simulator of the real Kunminghu V2 design (RTL) with Verilator and runs your own assembly on it: one command turns a `.S` file into a Konata log. With the helper `serve.py` running, you can also paste the code into the Instruction Pipeline Diagram page and see the chart there. With Claude, follow [`WITH-CLAUDE.md`](rtl-sim/WITH-CLAUDE.md).
 
 ## Run locally
 

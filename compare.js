@@ -3,7 +3,7 @@
    (kunminghu-v2 against kunminghu-v3). Data: compare-data.js (window.XS_DIFF), large, so it is fetched only the first
    time the switch is on (or on load when the stored state is on); until it arrives nothing is marked. The switch state is kept in
    localStorage 'xs-compare', so it survives page and branch changes.
-   The pipeline timeline page ('pipe') has no blocks to mark: there the switch only sends the event 'xs-compare'
+   The Instruction Pipeline Diagram page ('pipe') has no blocks to mark: there the switch only sends the event 'xs-compare'
    {detail:{on}}, and the page itself shows the other branch's chart too; compare-data.js is not fetched.
    Everything here works on the rendered page: after each re-render of the drawing (#zoom) or the panel, a
    MutationObserver re-applies the marks. With the switch off, nothing on the page is changed. */

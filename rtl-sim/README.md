@@ -32,7 +32,7 @@ Start the helper and leave it running:
 python3 serve.py
 ```
 
-Open the [Pipeline timeline page](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/), press **Run your own code**, paste the assembly and press **Show Konata**. The browser may ask whether the site can connect to your device: allow it. In Safari, use the copy that the helper serves at http://127.0.0.1:8750/pipeline-chart/.
+Open the [Instruction Pipeline Diagram page](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/), press **Run your own code**, paste the assembly and press **Show Konata**. The browser may ask whether the site can connect to your device: allow it. In Safari, use the copy that the helper serves at http://127.0.0.1:8750/pipeline-chart/.
 
 - The page sends your code only to the helper on your own computer. It is not uploaded, and nobody else sees it or the chart.
 - The helper listens on this computer only and answers only the guide. It deletes the code and the trace when the run ends.

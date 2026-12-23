@@ -166,7 +166,7 @@ def main():
     if not shutil.which('riscv64-linux-gnu-gcc'): print('Warning: the RISC-V compiler is missing. On Ubuntu: sudo apt install gcc-riscv64-linux-gnu')
     try: s = ThreadingHTTPServer(('127.0.0.1', ARGS.port), Handler)
     except OSError as e: sys.exit(f'Error: port {ARGS.port} cannot be used ({e.strerror}). Is the helper already running?')
-    print(f'The helper is running. Leave this window open, and stop it with Ctrl+C.\nOpen the Pipeline timeline page of the guide:\n'
+    print(f'The helper is running. Leave this window open, and stop it with Ctrl+C.\nOpen the Instruction Pipeline Diagram page of the guide:\n'
           f'  https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/\n  http://127.0.0.1:{ARGS.port}/pipeline-chart/   (local copy)', flush=True)
     def quit(*_): raise KeyboardInterrupt
     for n in (signal.SIGTERM, signal.SIGHUP): signal.signal(n, quit)      # closing the window also cleans up

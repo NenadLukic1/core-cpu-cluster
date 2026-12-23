@@ -99,7 +99,7 @@ sheetTitles:{
  cb:'Core blocks page on {branch}',
  sched:'Schedulers guide on {branch}',
  chi:'CHI Link guide (L2, CHI, L3) on {branch}',
- pipe:'Pipeline timeline page on {branch}'
+ pipe:'Instruction Pipeline Diagram page on {branch}'
 },
 
 /* one-string rows start a group; [control, what it does, keys] */
@@ -112,7 +112,7 @@ sheets:{
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the blocks it names',''],
   ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; you stay on the same level',''],
   ['<b>↑ Up</b>','Out one level: core → CPU → cluster',''],
-  ['<b>Pipeline timeline</b>','A vector memcpy loop on the real core, cycle by cycle',''],
+  ['<b>Instruction Pipeline Diagram</b>','A vector memcpy loop on the real core, cycle by cycle',''],
   ['Drawing'],
   ['{Click} a block','Its facts and Scala sources in the panel; the sidebar narrows to its sections','<kbd>Tab</kbd> <kbd>Enter</kbd>'],
   ['{Dbl}, or {click} <b>›</b>','Open the block’s own drawing: Core blocks, Schedulers or CHI Link page. <b>Go inside … ›</b> in the panel does the same',''],
@@ -129,7 +129,7 @@ sheets:{
   ['<b>Cluster · CPU · Core</b>','Jump to that level',''],
   ['Section links','Scroll to a section; one of another level switches level first',''],
   ['<b>Sections for … · Show all</b>','With a block selected, only its sections; Show all lists them all',''],
-  ['Related guides','Open the CHI Link, Schedulers, Core blocks or Pipeline timeline page',''],
+  ['Related guides','Open the CHI Link, Schedulers, Core blocks or Instruction Pipeline Diagram page',''],
   ['Scenarios'],
   ['<b>Follow an instruction</b>','Pick an example and step it through the core','<kbd>←</kbd> <kbd>→</kbd>'],
   ['<b>or any instruction</b> box','Type a mnemonic, pick it to trace it','<kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>'],
@@ -154,7 +154,7 @@ sheets:{
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the parts it names',''],
   ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; you stay on the same block where the other branch has it',''],
   ['<b>↑ Up</b>','Back to the core drawing on the main page',''],
-  ['<b>In the Pipeline timeline</b>','(in the panel, for blocks the memcpy loop uses) Open the chart at the matching stage of one instruction',''],
+  ['<b>In the Instruction Pipeline Diagram</b>','(in the panel, for blocks the memcpy loop uses) Open the chart at the matching stage of one instruction',''],
   ['Drawing'],
   ['{Click} a part','Its facts, what it gets and sends, and its Scala sources; unrelated parts fade','<kbd>Tab</kbd> <kbd>Enter</kbd>'],
   ['{Click} empty space','Clear the selection','<kbd>Esc</kbd> on the drawing'],
@@ -184,7 +184,7 @@ sheets:{
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the blocks it names',''],
   ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; you stay on the same drawing where the other branch has it',''],
   ['<b>↑ Up</b>','From a queue: back to its scheduler; otherwise back to the core',''],
-  ['<b>In the Pipeline timeline</b>','(in the panel, for blocks the memcpy loop uses) Open the chart at the matching stage of one instruction',''],
+  ['<b>In the Instruction Pipeline Diagram</b>','(in the panel, for blocks the memcpy loop uses) Open the chart at the matching stage of one instruction',''],
   ['Drawing'],
   ['{Click} a block','Its facts and Scala sources in the panel','<kbd>Tab</kbd> <kbd>Enter</kbd>'],
   ['{Dbl}, or {click} <b>›</b>','Overview → scheduler → inside one issue queue',''],

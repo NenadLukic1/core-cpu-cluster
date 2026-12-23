@@ -1,4 +1,4 @@
-/* "Run your own code" on the Pipeline timeline page (V2 only): the editor, the connection to the helper (rtl-sim/serve.py)
+/* "Run your own code" on the Instruction Pipeline Diagram page (V2 only): the editor, the connection to the helper (rtl-sim/serve.py)
    and the reader for the Konata logs it sends back. The code goes only to the helper on the user's own computer.
    Kept in this browser: the text of the editor (localStorage) and the last result (sessionStorage). */
 (function(){
