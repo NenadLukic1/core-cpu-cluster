@@ -1,3 +1,5 @@
+# never commit a simulator: one part of it has no licence
+emu*
+!emus.py
 out/
-emu
-emu*.xz
+__pycache__/

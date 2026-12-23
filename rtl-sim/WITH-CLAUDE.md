@@ -6,6 +6,7 @@ You paste assembly, Claude runs it on a simulator of the real XiangShan V2 core,
 
 - Claude Code, either in the cloud ([claude.ai/code](https://claude.ai/code)) or on your own Linux computer (Windows works through WSL). An ordinary Claude chat cannot do this.
 - The first time only: up to two hours for Claude to build the simulator. See [what the build needs](README.md#what-the-build-needs).
+- For V3 instead of V2: a V3 `emu` file. There is no build script for V3 yet, so ask Claude to follow [the V3 notes](README.md#v3), or use a file you already have. Then ask for `--design v3` in step 2.
 - Konata, a free program for Windows, Mac and Linux, to open the result.
 
 ## 1. First time: build the simulator

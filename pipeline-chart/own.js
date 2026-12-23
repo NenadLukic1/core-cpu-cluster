@@ -1,24 +1,25 @@
-/* "Run your own code" on the Instruction Pipeline Diagram page (V2 only): the editor, the connection to the helper (rtl-sim/serve.py)
+/* "Run your own code" on the Instruction Pipeline Diagram page (V2 and V3): the editor, the connection to the helper (rtl-sim/serve.py)
    and the reader for the Konata logs it sends back. The code goes only to the helper on the user's own computer.
-   Kept in this browser: the text of the editor (localStorage) and the last result (sessionStorage). */
+   Kept in this browser: the text of the editor, shared by V2 and V3 (localStorage), and the last result of each page (sessionStorage). */
 (function(){
 'use strict';
-const X=window.XSPipe,P=window.XS_PIPE,CFG=window.XS_PIPECFG||{};if(!X||CFG.br!=='v2')return;
+const X=window.XSPipe,P=window.XS_PIPE,CFG=window.XS_PIPECFG||{},BR=CFG.br==='v3'?'v3':'v2',V=BR.toUpperCase();if(!X)return;
 const $=q=>document.querySelector(q),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(s,k)=>{try{return window[s].getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{v==null?window[s].removeItem(k):window[s].setItem(k,v)}catch(e){}};
 const MAXROWS=2000,PORT=8750,LOCAL=location.port===String(PORT)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const BASE=LOCAL?'':'http://127.0.0.1:'+PORT,GUIDE='https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/';
+const BASE=LOCAL?'':'http://127.0.0.1:'+PORT,PAGE=(BR==='v3'?'v3/':'')+'pipeline-chart/',GUIDE='https://nenadlukic1.github.io/core-cpu-cluster/'+PAGE,KU=BR==='v3'?'xs-user-v3':'xs-user',KJ=BR==='v3'?'xs-job-v3':'xs-job';
 /* inside claude.ai the page may not connect to anything */
 const SHUT=!LOCAL&&!/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 
 /* ---------- Konata log -> rows ---------- */
 const ALU=/^(li|lui|mv|addi?w?|subw?|andi?|ori?|xori?|slli?w?|srli?w?|srai?w?|slti?u?|not|negw?|seqz|snez|sext\.w)$/,COND=/^(beq|bne|blt|bge|bltu|bgeu|bgt|ble|bgtu|bleu|beqz|bnez|bltz|bgez|blez|bgtz|ret)$/;
-function kindOf(t,uop,uops){const [op,...a]=t.split(' + ').pop().split(' '),q=a.join('').split(',');
+/* V2 puts an address micro-op before the pieces of a vector load or store, V3 does not */
+function kindOf(t,uop,uops,v3){const [op,...a]=t.split(' + ').pop().split(' '),q=a.join('').split(',');
  if(op==='mv')return 'mv';if(op==='vsetvli'&&q[0]!=='zero'&&q[1]!=='zero')return 'vset';
- if(/^vle(8|16|32|64)\.v$/.test(op))return uops>1&&uop===0?'va':'vl';if(/^vse(8|16|32|64)\.v$/.test(op))return uops>1&&uop===0?'va':'vs';
+ if(/^vle(8|16|32|64)\.v$/.test(op))return !v3&&uops>1&&uop===0?'va':'vl';if(/^vse(8|16|32|64)\.v$/.test(op))return !v3&&uops>1&&uop===0?'va':'vs';
  if(ALU.test(op))return 'alu';if(COND.test(op))return 'br';if(/^(l[bhwd]u?|fl[hwd])$/.test(op))return 'ld';if(/^(s[bhwd]|fs[hwd])$/.test(op))return 'st';return 'x'}
 function parse(text){if(!/^Kanata\t/.test(text))throw Error('This is not a Konata log. The first line should start with "Kanata".');
- const by=new Map(),R=[];let t=0,runs='';
+ const by=new Map(),R=[];let t=0,runs='';const d=text.match(/kunminghu-(v[23])\b/),design=d?d[1]:BR;   /* the log says which design it is from */
  for(const l of text.split(/\r?\n/)){const f=l.split('\t');
   if(f[0]==='C=')t=+f[1];else if(f[0]==='C')t+=+f[1];
   else if(f[0]==='I'){const r={at:{},see:{},text:'',n:-1};by.set(f[1],r);R.push(r)}
@@ -33,7 +34,7 @@ function parse(text){if(!/^Kanata\t/.test(text))throw Error('This is not a Konat
  for(let i=0;i<R.length;i++){const n=R[i].uops;if(!n)continue;let ok=R[i].uop===0&&i+n<=R.length;for(let j=0;ok&&j<n;j++)ok=R[i+j].uop===j&&R[i+j].uops===n&&R[i+j].pc===R[i].pc;if(ok)i+=n-1;else{delete R[i].uop;delete R[i].uops}}
  /* loops: a branch or jump back to an earlier address starts the next trip */
  let inst=-1,p=null;const heads=new Set(),step=[];
- R.forEach((r,i)=>{if(!(p&&r.pc===p.pc&&(r.uop>0||p.uops==null&&r.uops==null&&r.at.f===p.at.f&&/^v/.test(r.text)))){inst++;if(p){const op=p.text.split(' + ').pop().split(' ')[0],back=/^(b|j$)/.test(op)&&r.pc<=p.pc;if(back)heads.add(r.pc);step[i]=back?p.pc:-1}else step[i]=-1}r.inst=inst;r.kind=kindOf(r.text,r.uop,r.uops);p=r});
+ R.forEach((r,i)=>{if(!(p&&r.pc===p.pc&&(r.uop>0||p.uops==null&&r.uops==null&&r.at.f===p.at.f&&/^v/.test(r.text)))){inst++;if(p){const op=p.text.split(' + ').pop().split(' ')[0],back=/^(b|j$)/.test(op)&&r.pc<=p.pc;if(back)heads.add(r.pc);step[i]=back?p.pc:-1}else step[i]=-1}r.inst=inst;r.kind=kindOf(r.text,r.uop,r.uops,design==='v3');p=r});
  const name=new Map(),ends=new Map();step.forEach((e,i)=>{if(e>=0)ends.set(R[i].pc,Math.max(ends.get(R[i].pc)||0,e))});
  let sk=0,sec='before the loop',trip=new Map(),open=[];
  R.forEach((r,i)=>{if(step[i]!=null){while(open.length&&(r.pc>ends.get(open[open.length-1])||r.pc<open[open.length-1])){const h=open.pop();trip.delete(h);if(!heads.has(r.pc)){sk++;sec=open.length?title(open[open.length-1])+', after the inner loop':'after the loop'}}
@@ -42,19 +43,19 @@ function parse(text){if(!/^Kanata\t/.test(text))throw Error('This is not a Konat
  const total=R.reduce((m,r)=>Math.max(m,r.at.c||0),0)+1,cut=R.length>MAXROWS?R.length:0,rows=cut?R.slice(0,MAXROWS):R;
  /* never cut an instruction in half */
  if(cut)while(rows.length&&rows[rows.length-1].uops&&rows[rows.length-1].uop!==rows[rows.length-1].uops-1)rows.pop();
- return {rows,total,cut,runs,cycles:rows.reduce((m,r)=>Math.max(m,...Object.values(r.at)),0)+1}}
+ return {rows,total,cut,runs,design,cycles:rows.reduce((m,r)=>Math.max(m,...Object.values(r.at)),0)+1}}
 let urls=[];
-function show(logs,code,name,quiet){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k]);const a=u.warm||u.cold;u.runs=a.runs;
+function show(logs,code,name,quiet){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k]);const a=u.warm||u.cold;if(u.warm&&u.cold&&u.warm.design!==u.cold.design)throw Error('One log is from V2 and the other from V3.');u.runs=a.runs;u.design=a.design;
  if(code)u.asm=code.replace(/\s+$/,'').split(/\r?\n/).map((l,i)=>[l,i]);
  else{const pcs=new Map();for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)if(!pcs.has(r.pc))pcs.set(r.pc,r.text);const s=[...pcs.keys()].sort((x,y)=>x-y),at=new Map(s.map((x,i)=>[x,i]));u.asm=s.map((x,i)=>[pcs.get(x),i]);for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)r.n=at.get(r.pc)}
  urls.forEach(x=>URL.revokeObjectURL(x));const made={};urls=[];u.text=r=>logs[r]||'';u.url=r=>{if(!made[r]&&logs[r]){made[r]=URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'}));urls.push(made[r])}return made[r]||'#'};
- X.setUser(u,quiet);put('sessionStorage','xs-user',JSON.stringify({logs,code,name}))}
+ X.setUser(u,quiet);put('sessionStorage',KU,JSON.stringify({logs,code,name}))}
 
 /* ---------- the editor ---------- */
 const box=document.createElement('section');box.className='pcode pedit';box.id='pown';box.setAttribute('aria-label','Run your own code');box.hidden=true;$('#pcode').after(box);
 const SAMPLE=P.asm.map(x=>x[0]).join('\n')+'\n';let opt={};try{opt=JSON.parse(get('localStorage','xs-opt'))||{}}catch(e){}
 box.innerHTML=`<div class="pch"><h2>Run your own code</h2><button type="button" class="btn" id="oclose">Close</button></div>
-<label class="ol" for="ocode">RISC-V assembly for the real V2 design</label>
+<label class="ol" for="ocode">RISC-V assembly for the real ${V} design</label>
 <textarea id="ocode" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="ohint"></textarea>
 <p class="note" id="ohint">Starts at the first line, with <code>a0</code> = destination, <code>a1</code> = source, <code>a2</code> = size in bytes. Do not overwrite <code>ra</code>.</p>
 <div class="oopt"><label>Runs <input id="oruns" type="number" min="1" max="50" step="1" inputmode="numeric"></label><label>Size (a2) <input id="osize" type="number" min="1" max="65536" step="1" inputmode="numeric"></label><label>Cycle limit <input id="ocyc" type="number" min="1000" max="5000000" step="1000" inputmode="numeric"></label></div>
@@ -65,9 +66,9 @@ box.innerHTML=`<div class="pch"><h2>Run your own code</h2><button type="button" 
 <ol><li>Get the project:<pre>git clone https://github.com/NenadLukic1/core-cpu-cluster
 cd core-cpu-cluster/rtl-sim</pre></li>
 <li>Install the compiler:<pre>sudo apt install gcc-riscv64-linux-gnu python3 xz-utils libsqlite3-0 zlib1g libzstd1</pre></li>
-<li>Put the simulator, <code>emu</code>, in that folder. If you do not have it, <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#build-the-simulator-once">build it</a> (up to two hours).</li>
+<li>Put the ${V} simulator, <code>emu</code>, in that folder, unpacked and executable. ${BR==='v3'?'It is a different file from the V2 one, and both can be there under any name that starts with <code>emu</code>. If you do not have it, see <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#v3">how it was built</a>: there is no build script for V3 yet':'If you do not have it, <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#build-the-simulator-once">build it</a> (up to two hours)'}.</li>
 <li>Start the helper, and leave it running:<pre>python3 serve.py</pre></li></ol>
-<p>Then press <b>Show Konata</b>. If the browser asks whether this site may connect to your device or local network, allow it. In Safari, use the local copy: <a href="http://127.0.0.1:${PORT}/pipeline-chart/">127.0.0.1:${PORT}/pipeline-chart</a>.</p></details>
+<p>Then press <b>Show Konata</b>. If the browser asks whether this site may connect to your device or local network, allow it. In Safari, use the local copy: <a href="http://127.0.0.1:${PORT}/${PAGE}">127.0.0.1:${PORT}/${PAGE}</a>.</p></details>
 <details id="olog"><summary>Open a log instead</summary><p>Have a <code>.log</code> file from <code>run.sh</code>, or from Claude? Choose the cold log, the warm log or both. They are read in this browser only.</p><input type="file" id="ofile" accept=".log,.txt,text/plain" multiple aria-label="Konata log files"></details>`;
 const code=$('#ocode'),st=$('#ost'),go=$('#ogo'),stop=$('#ostop');
 code.value=get('localStorage','xs-code')||SAMPLE;$('#oruns').value=opt.runs||8;$('#osize').value=opt.size||512;$('#ocyc').value=opt.cycles||50000;
@@ -85,16 +86,19 @@ async function run(){const v=vals();put('localStorage','xs-code',code.value);
  if(!code.value.trim()){say('Paste some code first.',1);code.focus();return}
  for(const i of ['#oruns','#osize','#ocyc'])if(!$(i).checkValidity()||!$(i).value){say(`${$(i).parentNode.firstChild.data.trim()} must be a whole number from ${(+$(i).min).toLocaleString('en')} to ${(+$(i).max).toLocaleString('en')}${i==='#ocyc'?', in steps of 1,000':''}.`,1);$(i).focus();return}
  if(SHUT){lost();return}
- running(true);stop.hidden=true;say('Connecting to the helper…');let r;try{r=await api('/api/run',{code:code.value,...v})}catch(e){lost();return}
+ running(true);stop.hidden=true;say('Connecting to the helper…');let r;try{
+  /* a helper from before V3 support would run V3 requests on V2 */
+  if(BR==='v3'){r=await api('/api/status');if(!r.designs){running(false);say('<b>The helper is an older version, for V2 only.</b> Stop it, run <code>git pull</code> in its folder and start it again.',1);return}}
+  r=await api('/api/run',{code:code.value,design:BR,...v})}catch(e){lost();return}
  if(r.status===409&&r.id){job={id:r.id,code:null};say(esc(r.message),1);running(false);stop.hidden=false;return}
  if(r.status!==200){running(false);say(esc(r.message||'The helper refused the request.'),1);if(r.status===503)$('#oset').open=true;return}
- job={id:r.id,code:code.value};put('sessionStorage','xs-job',JSON.stringify(job));running(true);poll()}
+ job={id:r.id,code:code.value};put('sessionStorage',KJ,JSON.stringify(job));running(true);poll()}
 let miss=0;
 async function poll(){clearTimeout(timer);const j=job;if(!j)return;let r;
- try{r=await api('/api/job/'+j.id);miss=0}catch(e){if(job!==j)return;if(++miss<4){timer=setTimeout(poll,2000);return}miss=0;job=null;put('sessionStorage','xs-job',null);lost();return}
+ try{r=await api('/api/job/'+j.id);miss=0}catch(e){if(job!==j)return;if(++miss<4){timer=setTimeout(poll,2000);return}miss=0;job=null;put('sessionStorage',KJ,null);lost();return}
  if(job!==j)return;
- if(r.state==='running'){say(`Simulating the real V2 design: <b>${clock(r.seconds)}</b>. The memcpy example takes about 3 minutes with 8 runs. You can keep reading the guide in another tab.`);timer=setTimeout(poll,1500);return}
- job=null;put('sessionStorage','xs-job',null);running(false);
+ if(r.state==='running'){say(`Simulating the real ${V} design: <b>${clock(r.seconds)}</b>. The memcpy example takes about ${BR==='v3'?5:3} minutes with 8 runs. You can keep reading the guide in another tab.`);timer=setTimeout(poll,1500);return}
+ job=null;put('sessionStorage',KJ,null);running(false);
  if(r.state==='done'){try{show(r.logs,j.code);say('');edit(false,true);const f=$('#zfig');if(f.getBoundingClientRect().top<0||f.getBoundingClientRect().top>innerHeight/2)f.scrollIntoView({block:'start',behavior:'instant'})}catch(e){say(esc(e.message),1)}}
  else if(r.state==='stopped')say('Stopped.');
  else say(`<b>It did not run.</b><br>${esc(r.message||'Unknown problem').replace(/\n/g,'<br>')}`,1)}
@@ -107,6 +111,6 @@ $('#ofile').addEventListener('change',async e=>{const fs=[...e.target.files];e.t
 window.XSOwn={edit,parse,show};
 
 /* ---------- after a reload: the last result, and a run that is still going ---------- */
-try{const u=new URLSearchParams(location.search).get('m')==='user'&&JSON.parse(get('sessionStorage','xs-user'));if(u&&u.logs)show(u.logs,u.code,u.name,true)}catch(e){}
-try{const j=JSON.parse(get('sessionStorage','xs-job'));if(j&&j.id){job=j;edit(true,true);running(true);poll()}}catch(e){}
+try{const u=new URLSearchParams(location.search).get('m')==='user'&&JSON.parse(get('sessionStorage',KU));if(u&&u.logs)show(u.logs,u.code,u.name,true)}catch(e){}
+try{const j=JSON.parse(get('sessionStorage',KJ));if(j&&j.id){job=j;edit(true,true);running(true);poll()}}catch(e){}
 })();

@@ -7,7 +7,10 @@ The code and the results are kept in a temporary folder that is deleted when the
 import argparse, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
+sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import emus
 SITE = os.path.dirname(HERE)
 MAX_CODE = 200_000
 LIMITS = {'runs': (1, 50, 8), 'size': (1, 65536, 512), 'cycles': (1000, 5_000_000, 50_000)}
@@ -16,11 +19,12 @@ LOCK = threading.Lock()
 JOB = {}          # the current or last run
 
 
-def find_emu():
-    """--emu if given; otherwise the first of the usual places that holds a program"""
-    for e in [ARGS.emu] if ARGS.emu else [os.environ.get('EMU'), os.path.join(HERE, 'emu'), os.path.expanduser('~/xs-v2/v2/build/verilator-compile/emu')]:
-        if e and os.path.isfile(e) and os.access(e, os.X_OK): return os.path.abspath(e)
-    return None
+def find_emu(design):
+    return emus.find(design, ARGS.emu)
+
+
+def designs():
+    return [d for d in emus.DESIGNS if find_emu(d)]
 
 
 def tidy(text, folder):
@@ -40,7 +44,7 @@ def work(job, code, opt):
     with tempfile.TemporaryDirectory(prefix='xs-guide-') as d:
         src, out = os.path.join(d, 'mycode.S'), os.path.join(d, 'out')
         with open(src, 'w') as f: f.write(code)
-        cmd = ['bash', os.path.join(HERE, 'run.sh'), '--emu', job['emu'], '-o', out, '-n', str(opt['runs']), '--size', str(opt['size']), '--max-cycles', str(opt['cycles']), src]
+        cmd = ['bash', os.path.join(HERE, 'run.sh'), '--design', job['design'], '--emu', job['emu'], '-o', out, '-n', str(opt['runs']), '--size', str(opt['size']), '--max-cycles', str(opt['cycles']), src]
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', start_new_session=True)
             with LOCK:
@@ -108,7 +112,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.allowed(): return self.reply(403, {'message': 'not allowed'})
         if path == '/api/status':
             with LOCK: busy = JOB.get('state') == 'running'
-            return self.reply(200, {'helper': 1, 'emu': bool(find_emu()), 'compiler': bool(shutil.which('riscv64-linux-gnu-gcc')), 'busy': busy})
+            return self.reply(200, {'helper': 2, 'designs': designs(), 'compiler': bool(shutil.which('riscv64-linux-gnu-gcc')), 'busy': busy})
         if path.startswith('/api/job/'):
             with LOCK:
                 if JOB.get('id') != path[9:]: return self.reply(404, {'message': 'This run is no longer known to the helper.'})
@@ -135,19 +139,20 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path != '/api/run': return self.reply(404, {'message': 'not found'})
         try:
             d = json.loads(body)
-            code, opt = d['code'], {}
+            code, opt, design = d['code'], {}, d.get('design', 'v2')
+            if design not in emus.DESIGNS: return self.reply(400, {'message': 'Unknown design.'})
             if not isinstance(code, str) or not code.strip(): return self.reply(400, {'message': 'There is no code to run.'})
             if len(code) > MAX_CODE: return self.reply(413, {'message': 'The code is too long.'})
             for k, (lo, hi, std) in LIMITS.items():
                 opt[k] = int(d.get(k, std))
                 if not lo <= opt[k] <= hi: return self.reply(400, {'message': f"{ {'runs': 'Runs', 'size': 'Size', 'cycles': 'Cycle limit'}[k]} must be between {lo:,} and {hi:,}."})
         except (ValueError, KeyError, TypeError): return self.reply(400, {'message': 'The request could not be read.'})
-        emu = find_emu()
-        if not emu: return self.reply(503, {'message': 'The helper is running, but it cannot find the simulator (emu).'})
+        emu = find_emu(design)
+        if not emu: return self.reply(503, {'message': f'The helper is running, but it cannot find the {design.upper()} simulator (emu). It must be unpacked and executable.'})
         with LOCK:
-            if JOB.get('state') == 'running': return self.reply(409, {'message': 'Another run is still going. Wait for it, or stop it.', 'id': JOB['id']})
-            JOB = job = {'id': uuid.uuid4().hex, 'state': 'running', 'start': time.time(), 'stop': False, 'emu': emu}
-        print(f"Run started: {opt['runs']} runs, a2 = {opt['size']}", flush=True)
+            if JOB.get('state') == 'running': return self.reply(409, {'message': f"Another run is still going, on {JOB['design'].upper()}. Wait for it, or stop it.", 'id': JOB['id']})
+            JOB = job = {'id': uuid.uuid4().hex, 'state': 'running', 'start': time.time(), 'stop': False, 'emu': emu, 'design': design}
+        print(f"Run started on {design.upper()}: {opt['runs']} runs, a2 = {opt['size']}", flush=True)
         job['thread'] = threading.Thread(target=work, args=(job, code if code.endswith('\n') else code + '\n', opt), daemon=True)
         job['thread'].start()
         self.reply(200, {'id': job['id']})
@@ -156,18 +161,23 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     global ARGS
     p = argparse.ArgumentParser(description='Runs code from the guide on this computer.')
-    p.add_argument('--emu', help='the simulator (default: $EMU, then ./emu, then ~/xs-v2/v2/build/verilator-compile/emu)')
+    p.add_argument('--emu', action='append', default=[], help='a simulator, V2 or V3; give it twice for both (default: $EMU, ./emu*, ~/xs-v2/v2/build/verilator-compile/emu)')
     p.add_argument('--port', type=int, default=8750)
     p.add_argument('--origin', action='append', default=[], help='one more site that may use this helper, for example http://localhost:8000')
     ARGS = p.parse_args()
     ARGS.origins = {'https://nenadlukic1.github.io', f'http://localhost:{ARGS.port}', f'http://127.0.0.1:{ARGS.port}', *ARGS.origin}
-    if ARGS.emu and not find_emu(): sys.exit(f'Error: {ARGS.emu} is not a program that can be run. Unpack it first (xz -d), then chmod +x.')
-    if not find_emu(): print('Warning: no simulator found. Pass --emu FILE, or build it with build.sh.')
+    for e in ARGS.emu:
+        if not emus.runs(e): sys.exit(f'Error: {e} is not a program that can be run. Unpack it first (xz -d), then chmod +x.')
+        if not emus.design_of_commit(emus.commit_of(e) or '-'): sys.exit(f'Error: {e} is not a V2 or V3 simulator of the versions in README.md.')
+    have = designs()
+    if have: print('Simulators found: ' + ', '.join(f'{d.upper()} ({find_emu(d)})' for d in have))
+    else: print('Warning: no simulator found. Unpack one into this folder, pass --emu FILE, or build it with build.sh.')
     if not shutil.which('riscv64-linux-gnu-gcc'): print('Warning: the RISC-V compiler is missing. On Ubuntu: sudo apt install gcc-riscv64-linux-gnu')
     try: s = ThreadingHTTPServer(('127.0.0.1', ARGS.port), Handler)
     except OSError as e: sys.exit(f'Error: port {ARGS.port} cannot be used ({e.strerror}). Is the helper already running?')
-    print(f'The helper is running. Leave this window open, and stop it with Ctrl+C.\nOpen the Instruction Pipeline Diagram page of the guide:\n'
-          f'  https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/\n  http://127.0.0.1:{ARGS.port}/pipeline-chart/   (local copy)', flush=True)
+    print(f'The helper is running. Leave this window open, and stop it with Ctrl+C.\nOpen the Instruction Pipeline Diagram page of the guide:\n' +
+          '\n'.join(f'  {d.upper()}: https://nenadlukic1.github.io/core-cpu-cluster/{p}pipeline-chart/\n      http://127.0.0.1:{ARGS.port}/{p}pipeline-chart/   (local copy)'
+                      for d, p in (('v2', ''), ('v3', 'v3/')) if d in have or not have), flush=True)
     def quit(*_): raise KeyboardInterrupt
     for n in (signal.SIGTERM, signal.SIGHUP): signal.signal(n, quit)      # closing the window also cleans up
     try: s.serve_forever()

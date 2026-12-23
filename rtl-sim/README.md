@@ -1,8 +1,8 @@
-# Simulating the real XiangShan V2 design
+# Simulating the real XiangShan V2 and V3 designs
 
-Run your own RISC-V assembly on the real XiangShan Kunminghu V2 core and see every pipeline stage, cycle by cycle, in [Konata](https://github.com/shioyadan/Konata).
+Run your own RISC-V assembly on the real XiangShan Kunminghu V2 or V3 core and see every pipeline stage, cycle by cycle, in [Konata](https://github.com/shioyadan/Konata).
 
-This needs `emu`, a Verilator simulation of the full-size core. `emu` is not in this repository (see [Licences](#licences)), so you build it once. After that, each program takes a few minutes.
+This needs `emu`, a Verilator simulation of the full-size core. `emu` is not in this repository (see [Licences](#licences)), so you build it once. After that, each program takes a few minutes. V2 and V3 each need their own `emu`. `build.sh` builds the V2 one; there is no build script for V3 yet (see [V3](#v3)).
 
 Working with Claude? Follow [WITH-CLAUDE.md](WITH-CLAUDE.md).
 
@@ -20,6 +20,12 @@ See [What the build needs](#what-the-build-needs) first: it takes up to two hour
 ./run.sh mycode.S
 ```
 
+This runs on V2. For V3, with the V3 `emu` in this folder:
+
+```bash
+./run.sh --design v3 mycode.S
+```
+
 It compiles the code, simulates 8 runs of it and writes two Konata logs to `out/mycode/`: `mycode-cold.log` (the first run) and `mycode-warm.log` (the last run, with caches and branch prediction warmed up). Open them in Konata.
 
 Try it with `examples/memcpy.S` (vector copy) or `examples/sum.S` (a plain loop).
@@ -32,7 +38,9 @@ Start the helper and leave it running:
 python3 serve.py
 ```
 
-Open the [Instruction Pipeline Diagram page](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/), press **Run your own code**, paste the assembly and press **Show Konata**. The browser may ask whether the site can connect to your device: allow it. In Safari, use the copy that the helper serves at http://127.0.0.1:8750/pipeline-chart/.
+Open the Instruction Pipeline Diagram page for [V2](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/) or [V3](https://nenadlukic1.github.io/core-cpu-cluster/v3/pipeline-chart/), press **Run your own code**, paste the assembly and press **Show Konata**. The browser may ask whether the site can connect to your device: allow it. In Safari, use the copy that the helper serves at http://127.0.0.1:8750/pipeline-chart/ or http://127.0.0.1:8750/v3/pipeline-chart/.
+
+The page decides the design: code from the V3 page runs on V3. Put both simulators in this folder under any name that starts with `emu`, unpacked and executable. The helper looks inside each file to see which design it is.
 
 - The page sends your code only to the helper on your own computer. It is not uploaded, and nobody else sees it or the chart.
 - The helper listens on this computer only and answers only the guide. It deletes the code and the trace when the run ends.
@@ -62,7 +70,7 @@ Write only the part you want to see. It starts at the first instruction of the f
 
 ### Good to know
 
-- The script does not check that your code computes the right result. An exception (such as an illegal instruction) and an endless loop are reported. A wrong address is not always: loading from address 0, for example, does not stop the run.
+- The script does not check that your code computes the right result. An exception (such as an illegal instruction) and an endless loop are reported. A wrong address is not always: on V2, for example, loading from address 0 does not stop the run (on V3 it does).
 - Speed is about 80 simulated cycles per second. Each run adds about 1,000 cycles of waiting around your code.
 - Some instructions become several micro-ops, shown as `[1/2]`, `[2/2]`. Some pairs are joined into one, shown as `first + second`.
 - `D` (dispatch queue) is never recorded, and a stage shows the first time an instruction reached it. A retry makes the stage before it look longer.
@@ -116,7 +124,7 @@ Running code needs only `gcc-riscv64-linux-gnu`, `python3`, `libsqlite3-0`, `zli
 
 ## V3
 
-`build.sh`, `run.sh` and the helper are for V2 only. The V3 chart in the guide was made by hand from the same `memcpy.S` program (12 copies):
+`run.sh` and the helper run V3 too, but `build.sh` builds only V2. The V3 `emu` was built by hand from:
 
 - XiangShan `kunminghu-v3` at `111107722fb71aede19ef2195212f5605a296b2f`, `CONFIG=DefaultConfig`, with `trace-v3.patch`
 - firtool 1.149.0, mill 0.12.17, Verilator 5.054, one simulation thread
@@ -125,7 +133,15 @@ Running code needs only `gcc-riscv64-linux-gnu`, `python3`, `libsqlite3-0`, `zli
 
 The build took about 2 hours 20 minutes on 4 CPU cores. One or two of the generated C++ files need over 30 GB of memory to compile. We regrouped their very long OR expressions first, which does not change the result, and compiled three files that only count statistics without optimisation.
 
-The register-read stage of the V3 trace is not used. `DataPath.scala`, line 611, logs it with the valid signal of one cycle and the instruction of the next, so it names the wrong instruction.
+V3 differs from V2 in five ways here:
+
+- The register-read stage of the V3 trace is not used. `DataPath.scala`, line 611, logs it with the valid signal of one cycle and the instruction of the next, so it names the wrong instruction.
+- V3 does not log when floating-point and vector arithmetic starts to execute. For those instructions, issue (`a`) lasts until write-back.
+- Some vector instructions hang the core: in our tests `vslideup.vi`, `vrgather.vv` and `vsse32.v`. V2 runs them. The script reports where the core stopped. Whether the cause is this version of the design or our build of it is not known. Plain, strided and segment vector loads, plain vector stores and vector arithmetic (including division, reductions and masks) ran without a problem.
+- A store has two parts, address and data. The trace keeps the first time either part reaches a stage.
+- V3 does not report the exit code of a program. Exceptions in your code are still found, by the address where the run ended. For a complete program with its own `_start`, an error code is not noticed.
+
+The V3 chart in the guide shows the same `memcpy.S` program as the V2 one (12 copies).
 
 ## Licences
 

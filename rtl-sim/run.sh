@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs assembly code on emu, the simulator of the real XiangShan V2 design, and writes Konata logs.
+# Runs assembly code on emu, the simulator of the real XiangShan V2 or V3 design, and writes Konata logs.
 usage() { cat <<'U'
 Usage: ./run.sh [options] mycode.S
 
-  --emu FILE       the simulator (default: $EMU, then ./emu, then ~/xs-v2/v2/build/verilator-compile/emu)
+  --design v2|v3   which core to run on (default: v2, or the design of the file given with --emu)
+  --emu FILE       the simulator (default: the first one for that design in $EMU, ./emu*, ~/xs-v2/v2/build/verilator-compile/emu)
   -o DIR           output folder (default: out/<name of the file>)
   -n RUNS          how many times to run the code (default 8). The first run is "cold", the last one "warm"
   --size BYTES     value of a2, and how much of the source buffers is filled (default 512, at most 65536)
@@ -15,12 +16,12 @@ U
 }
 set -euo pipefail
 die() { echo "Error: $*" >&2; exit 1; }
-HERE=$(cd "$(dirname "$0")" && pwd); EMU=${EMU:-}; OUT=; N=8; SIZE=512; ENTRY=; MAX=50000; SRC=
+HERE=$(cd "$(dirname "$0")" && pwd); ENVEMU=${EMU:-}; EMU=; DESIGN=; OUT=; N=8; SIZE=512; ENTRY=; MAX=50000; SRC=
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0;;
-    --emu|-o|-n|--size|--entry|--max-cycles) [ $# -ge 2 ] || die "$1 needs a value"
-      case "$1" in --emu) EMU=$2;; -o) OUT=$2;; -n) N=$2;; --size) SIZE=$2;; --entry) ENTRY=$2;; --max-cycles) MAX=$2;; esac; shift 2;;
+    --design|--emu|-o|-n|--size|--entry|--max-cycles) [ $# -ge 2 ] || die "$1 needs a value"
+      case "$1" in --design) DESIGN=${2,,};; --emu) EMU=$2;; -o) OUT=$2;; -n) N=$2;; --size) SIZE=$2;; --entry) ENTRY=$2;; --max-cycles) MAX=$2;; esac; shift 2;;
     -*) usage >&2; die "unknown option $1";;
     *) [ -z "$SRC" ] || die "give one file only"; SRC=$1; shift;;
   esac
@@ -28,11 +29,14 @@ done
 [ -n "$SRC" ] || { usage >&2; exit 1; }
 [ -f "$SRC" ] || die "no such file: $SRC"
 for v in "$N" "$SIZE" "$MAX"; do [[ $v =~ ^[1-9][0-9]*$ ]] || die "not a positive whole number: $v"; done
+[[ $DESIGN =~ ^(v2|v3)?$ ]] || die "--design must be v2 or v3"
 [ "$SIZE" -le 65536 ] || die "--size can be at most 65536"
 P=riscv64-linux-gnu-
 command -v ${P}gcc >/dev/null || die "the RISC-V compiler is missing. On Ubuntu: sudo apt install gcc-riscv64-linux-gnu"
-if [ -z "$EMU" ]; then for e in "$HERE/emu" "$HOME/xs-v2/v2/build/verilator-compile/emu"; do [ -f "$e" ] && { EMU=$e; break; }; done; fi
-[ -n "$EMU" ] || die "no simulator found. Build it with build.sh, or pass --emu FILE. See README.md"
+[ -n "$EMU$DESIGN" ] || EMU=$ENVEMU
+if [ -z "$EMU" ]; then
+  D=${DESIGN:-v2}; EMU=$(python3 -I "$HERE/emus.py" "$D") || die "no ${D^^} simulator found. It must be unpacked and executable. Pass --emu FILE, or see README.md for how to build it"
+fi
 [ -f "$EMU" ] || die "no such file: $EMU"
 case "$EMU" in *.xz) die "$EMU is compressed. Unpack it first: xz -dk '$EMU'";; esac
 [ -x "$EMU" ] || die "the simulator is not executable. Run: chmod +x '$EMU'"
@@ -63,4 +67,4 @@ set -- build/*.db; [ -f "$1" ] || { tail -5 emu.log >&2; die "the simulator wrot
 mv "$1" trace.db; rmdir build
 
 # 3. convert
-python3 -I "$HERE/konata.py" --dir "$OUT" --name "$NAME" --entry "$ENTRY" --runs "$N" --source "$SRC"
+python3 -I "$HERE/konata.py" --dir "$OUT" --name "$NAME" --entry "$ENTRY" --runs "$N" --source "$SRC" ${DESIGN:+--design "$DESIGN"}

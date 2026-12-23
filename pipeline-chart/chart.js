@@ -19,7 +19,8 @@
     }],
     trust: [{                         // "How far to trust this"
       title: 'text', text: 'HTML',
-      br:    'r2' | 'r3' | 'v2' | 'v3' | 'gem5' (either model) | 'rtl' (both designs together) | null (always),
+      br:    'r2' | 'r3' | 'v2' | 'v3' | 'gem5' (either model) | 'rtl' (both designs together) | 'u' (own code) | null (always),
+      ub:    'v2' | 'v3',             // optional, with br 'u': only when the code ran on that design
       src:   [['link text', 'href'], ...]   // optional
     }]
    }
@@ -30,7 +31,7 @@
    g=0            every piece on its own row (default: the whole loop, the 8 pieces of each vle8 / vse8 as lanes in one row)
    z=fit | 3..28  pixels per cycle (default: whole loop: fit; every piece: fits when there is room, else 12)
    r=0..85  c=N   selected row (index as above) and cycle, in a GEM5 chart; rr=0..97 (V2) or 0..85 (V3) in the RTL chart
-   m=user         V2 page only: the user's own code (own.js keeps the last result in this browser tab)
+   m=user         the user's own code (own.js keeps the last result in this browser tab)
    Compare is not in the URL: it is the site-wide switch (localStorage 'xs-compare', event 'xs-compare' from compare.js). */
 (function(){
 'use strict';
@@ -38,9 +39,10 @@ const P=window.XS_PIPE,NT=window.XS_PIPE_NOTES||{},CFG=window.XS_PIPECFG||{},BR=
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=h=>{h=String(h||'');return /^https?:\/\//i.test(h)||/^[\w.\/#?=&%-]+$/.test(h)?h:'#'};
-const GB=b=>b==='v3'||b==='r3'?'v3':'v2',HAS=BR==='v2',RB=BR==='v3'?'r3':'r2',RO=BR==='v3'?'r2':'r3';
-/* GB: the guide branch of a chart. HAS: this page has the editor. RB, RO: the RTL charts of this and of the other branch */
-const RTL=b=>b==='r2'||b==='r3'||b==='u';                 /* u: the user's own code, simulated on the same RTL */
+const GB=b=>b==='u'?P.user&&P.user.design||BR:b==='v3'||b==='r3'?'v3':'v2',RB=BR==='v3'?'r3':'r2',RO=BR==='v3'?'r2':'r3';
+/* GB: the guide branch of a chart (the user's own log says which design it is from). RB, RO: the RTL charts of this and of the other branch */
+const RTL=b=>b==='r2'||b==='r3'||b==='u';                 /* u: the user's own code, simulated on the V2 or V3 RTL */
+const R3L=b=>b==='r3'||b==='u'&&GB(b)==='v3';             /* a chart of the V3 RTL */
 const brN=b=>S.cmp?GB(b).toUpperCase():RTL(b)?'RTL':'GEM5',full=b=>GB(b).toUpperCase()+(RTL(b)?' design (RTL)':' GEM5 model');
 const XS='https://github.com/OpenXiangShan/XiangShan/';
 const GH='https://github.com/OpenXiangShan/GEM5/';
@@ -62,8 +64,8 @@ const ST=[
 const RT={f:'Sent to the instruction buffer, or waiting in it.',d:'At the decoder: decoded, or waiting for its turn.',r:'At rename or dispatch, until it enters an issue queue.',a:'Selected for the first time and competing for register read ports.',
  e:'Executing. For a vector load or store: in the load or store pipe, then in the merge buffer.',b:'The result leaves the unit and can be bypassed.',g:'Reading its source registers. A vector load or store then also passes the split buffer.'};
 /* V3: register read is part of a; a store row shows the address half of the store */
-const R3={a:'Selected for the first time, then reading its registers. The register-read stage (g) of this trace names the wrong instruction, so it is left out.',e:'Executing. For a vector load: in the load pipe. For a vector store: its address is in the store pipe.'};
-const STX=(b,k)=>b==='r3'&&R3[k]||RTL(b)&&RT[k]||ST[SI[k]][2];
+const R3={a:'Selected for the first time, then reading its registers. The register-read stage (g) of this trace names the wrong instruction, so it is left out.',e:'Executing. For a vector load: in the load pipe. For a store: its address is in the store pipe.'};
+const STX=(b,k)=>R3L(b)&&R3[k]||RTL(b)&&RT[k]||ST[SI[k]][2];
 const SI={};ST.forEach((s,i)=>SI[s[0]]=i);
 const WAIT={f:1,i:1,w:1};
 /* one word per stage for the legend above the chart */
@@ -71,7 +73,8 @@ const LN={f:'fetch',d:'decode',r:'rename',D:'dispatch',i:'queue',a:'issue',g:'re
 /* shorter names for the table in the panel */
 const SN={f:'Fetch, buffer',a:'Issue arbitration',g:'Register read',e:'Functional unit',w:'Written, waiting'};
 /* the blocks shown for one row: a stage lasts until the next recorded one; of two entered in the same cycle the later wins; commit takes one cycle */
-function segs(at){const by=[];for(const s of ST){const t=at[s[0]];if(t==null)continue;const l=by[by.length-1];if(l&&l.x===t)l.k=s[0];else by.push({k:s[0],x:t})}
+/* in time order: in V3 the data part of a store can be written back before its address part enters the store pipe */
+function segs(at){const by=[];for(const [k,t] of ST.map(s=>[s[0],at[s[0]]]).filter(s=>s[1]!=null).sort((p,q)=>p[1]-q[1])){const l=by[by.length-1];if(l&&l.x===t)l.k=k;else by.push({k,x:t})}
  by.forEach((s,i)=>s.d=i+1<by.length?by[i+1].x-s.x:1);return by}
 const SEG={};for(const b of ['r2','r3','v2','v3']){SEG[b]={};for(const r of ['warm','cold'])SEG[b][r]=P.traces[b][r].rows.map(x=>segs(x.at))}
 const last=(b,r)=>(P.traces[b][r].total||P.traces[b][r].cycles)-1;
@@ -152,8 +155,8 @@ let cw=12;
 const segHTML=(b,r,s,l)=>`<span class="s s-${s.k}${WAIT[s.k]?' w8':''}" id="x-${b}-${r}-${s.k}" role="gridcell" aria-label="${esc(ST[SI[s.k]][1])}, ${s.d>1?`cycles ${s.x} to ${s.x+s.d-1}`:'cycle '+s.x}" data-r="${r}" data-k="${s.k}" data-x="${s.x}" data-d="${s.d}" style="--x:${s.x};--d:${s.d}${l==null?'':';--l:'+l}">${s.k.repeat(s.d)}</span>`;
 const lab=r=>{const t=r.text?r.text:r.n===1?src(1).split(', ').slice(0,2).join(', '):src(r.n),i=t.indexOf(' ');return i<0?esc(t):`${esc(t.slice(0,i))}<span class="op">${esc(t.slice(i))}</span>`};
 /* printed once: in the chart's header, or above both charts with Compare on */
-const design=b=>{const k=b==='u'?'r2':b;return `<a href="${XS}tree/${P.rtl[k]}">XiangShan ${P.rtl[k].slice(0,8)}</a>, ${P.rtlcfg[k]}`};
-const honest=()=>(RTL(main())?`<p class="hon">${two()&&!S.cmp?'<b>RTL:</b> ':''}The real ${S.cmp?'designs':GB(main()).toUpperCase()+' design'}, simulated clock by clock with Verilator. ${order().filter(RTL).map(b=>(S.cmp?brN(b)+': ':'')+design(b)).join('; ')}. The memory behind the caches is a simple model.${shown().includes('r3')?' The register-read stage (g) is left out of the V3 chart, because its log is faulty: <a href="#trust">why</a>.':''}</p>`:'')+(shown().some(b=>!RTL(b))?`<p class="hon">${S.m==='both'&&!S.cmp?'<b>GEM5:</b> ':''}Simulated with XiangShan's GEM5 model of Kunminghu, not the RTL. Cycle counts are approximate. <a href="${GH}tree/${P.commit}">GEM5 ${P.commit.slice(0,8)}</a>, ${shown().filter(b=>!RTL(b)).map(b=>`<a href="${GH}blob/${P.commit}/${P.configs[b]}">${P.configs[b]}</a>`).join(', ')}.</p>`:'');
+const design=b=>{const k=b==='u'?'r'+GB(b)[1]:b;return `<a href="${XS}tree/${P.rtl[k]}">XiangShan ${P.rtl[k].slice(0,8)}</a>, ${P.rtlcfg[k]}`};
+const honest=()=>(RTL(main())?`<p class="hon">${two()&&!S.cmp?'<b>RTL:</b> ':''}The real ${S.cmp?'designs':GB(main()).toUpperCase()+' design'}, simulated clock by clock with Verilator. ${order().filter(RTL).map(b=>(S.cmp?brN(b)+': ':'')+design(b)).join('; ')}. The memory behind the caches is a simple model.${shown().some(R3L)?' The register-read stage (g) is left out of the V3 chart, because its log is faulty: <a href="#trust">why</a>.':''}</p>`:'')+(shown().some(b=>!RTL(b))?`<p class="hon">${S.m==='both'&&!S.cmp?'<b>GEM5:</b> ':''}Simulated with XiangShan's GEM5 model of Kunminghu, not the RTL. Cycle counts are approximate. <a href="${GH}tree/${P.commit}">GEM5 ${P.commit.slice(0,8)}</a>, ${shown().filter(b=>!RTL(b)).map(b=>`<a href="${GH}blob/${P.commit}/${P.configs[b]}">${P.configs[b]}</a>`).join(', ')}.</p>`:'');
 function chart(b){const R=rowsOf(b),G=SEG[b][S.run];let h='',it=null;
  for(let i=0;i<R.length;i++){const r=R[i];
   if(r.text){if(r.sk!==it){it=r.sk;if(it||r.loops)h+=`<div class="ptr" role="presentation"><span>${esc(r.sec[0].toUpperCase()+r.sec.slice(1))}</span></div>`}}
@@ -254,7 +257,7 @@ function rowPanel(b,r,c,live){const R=rowsOf(b)[r],k=kind(R),rt=RTL(b),at=R.at,s
 ${order().map(x=>{const q=mapRow(b,r,x),y=q==null?null:rowsOf(x)[q].replay;return y?`<dt>Replay${two()?' '+brN(x):''}</dt><dd>${y==='B'?'Bank conflict (B): another load held a data-cache bank it needed, so it was replayed':esc(y)}</dd>`:''}).join('')}
 ${c!=null&&s?`<dt>Cycle ${c}</dt><dd>${R.replay&&s.k==='g'&&c>s.x?'In register read, or in the first try in the functional unit, which was not recorded.':esc(STX(b,s.k))}</dd>`:''}${dataLine(b,r)}</dl>
 ${stageRows(b,r,cur)}
-${R.replay?'<p class="note">Only the last try in the functional unit is recorded, so register read looks longer than it was.</p>':''}${zero?'<p class="note">0 cycles: the next stage was entered in the same cycle, so the chart shows that one.</p>':''}${k==='mv'?'<p class="note">No issue or execute stage was recorded for this move.</p>':''}
+${R.replay?'<p class="note">Only the last try in the functional unit is recorded, so register read looks longer than it was.</p>':''}${zero?'<p class="note">0 cycles: the next stage was entered in the same cycle, so the chart shows that one.</p>':''}${b==='u'&&R3L(b)&&at.a!=null&&at.e==null?'<p class="note">V3 does not log when floating-point and vector arithmetic starts to execute, so issue (<b>a</b>) includes it.</p>':''}${k==='mv'?'<p class="note">No issue or execute stage was recorded for this move.</p>':''}
 ${cur?(links(b,k,cur).length?`<h3>${esc(ST[SI[cur]][1])} in the ${GB(b).toUpperCase()} guide</h3>${linkUL(b,links(b,k,cur))}`:''):'<p class="note">Select a stage to get links to its blocks in the guide.</p>'}`}
 function stagePanel(k){const s=ST[SI[k]],by=new Map();for(const x of Object.keys(KN))for(const [t,h] of links(BR,x,k)){const e=by.get(h)||{t,k:[]};if(!e.k.includes(KN[x]))e.k.push(KN[x]);by.set(h,e)}
  const all=Object.keys(KN).length;
@@ -324,7 +327,7 @@ panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
  if(w!=='clear'){const n=panel.querySelector(`[data-a="${w}"]:not([disabled])`)||panel.querySelector('[data-a=clear]');n&&n.focus({preventScroll:true})}});
 
 /* ---------- controls above the chart, and the legend ---------- */
-$('#pbar').innerHTML=`<span class="pgrp" role="group" aria-label="Where the cycles come from" id="psrc"><button type="button" class="chip" data-m="rtl" title="The real design (RTL), simulated with Verilator">Real design</button><button type="button" class="chip" data-m="gem5" title="XiangShan's GEM5 model: approximate">GEM5 model</button><button type="button" class="chip" data-m="both" title="Real design and model on one cycle scale">Both</button>`+(HAS?`<button type="button" class="chip" data-m="user" title="Run your own assembly on the real V2 design">Your code</button>`:'')+'</span>'+`<span class="pgrp" role="group" aria-label="Which copy"><button type="button" class="chip" data-run="warm" title="A later copy: the loop branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st copy">Cold</button></span>
+$('#pbar').innerHTML=`<span class="pgrp" role="group" aria-label="Where the cycles come from" id="psrc"><button type="button" class="chip" data-m="rtl" title="The real design (RTL), simulated with Verilator">Real design</button><button type="button" class="chip" data-m="gem5" title="XiangShan's GEM5 model: approximate">GEM5 model</button><button type="button" class="chip" data-m="both" title="Real design and model on one cycle scale">Both</button>`+`<button type="button" class="chip" data-m="user" title="Run your own assembly on the real ${BR.toUpperCase()} design">Your code</button>`+'</span>'+`<span class="pgrp" role="group" aria-label="Which copy"><button type="button" class="chip" data-run="warm" title="A later copy: the loop branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st copy">Cold</button></span>
 <span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button></span>
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
 <a class="btn" id="dl" download>Konata log</a>`;
@@ -347,7 +350,7 @@ $('#pleg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ---------- the program: the user's code, line by line ---------- */
 /* a comment after an instruction goes on its own line above it: the box is narrow */
 function prog(){const own=main()==='u',used=own&&new Set(rowsOf('u').map(r=>r.n));
- $('#pcode').innerHTML=`<div class="pch"><h2>${own?(P.user.code?'Your code':'The instructions'):'The program'}</h2>${HAS?`<button type="button" class="btn" id="pedit">${own&&P.user.code?'Edit':'Run your own code'}</button>`:''}</div><pre>`+(own?P.user.asm.map(([l,n])=>[l,used.has(n)?n:null]):P.asm).map(([l,n])=>{const i=l.indexOf('#'),t=esc(i<0?l:l.slice(0,i).trimEnd()),k=i<0?'':`<span class="lb">${esc(l.match(/^ */)[0]+l.slice(i))}</span>`;return k+(k&&!t.trim()?'':n==null?`<span class="lb">${t}</span>`:`<button type="button" data-n="${n}">${t}</button>`)}).join('')+'</pre>'}
+ $('#pcode').innerHTML=`<div class="pch"><h2>${own?(P.user.code?'Your code':'The instructions'):'The program'}</h2><button type="button" class="btn" id="pedit">${own&&P.user.code?'Edit':'Run your own code'}</button></div><pre>`+(own?P.user.asm.map(([l,n])=>[l,used.has(n)?n:null]):P.asm).map(([l,n])=>{const i=l.indexOf('#'),t=esc(i<0?l:l.slice(0,i).trimEnd()),k=i<0?'':`<span class="lb">${esc(l.match(/^ */)[0]+l.slice(i))}</span>`;return k+(k&&!t.trim()?'':n==null?`<span class="lb">${t}</span>`:`<button type="button" data-n="${n}">${t}</button>`)}).join('')+'</pre>'}
 $('#pcode').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('button[data-n]'),n=b?+b.dataset.n:null;if(n!==S.src){S.src=n;mark()}});
 $('#pcode').addEventListener('pointerleave',()=>{if(S.src!=null&&!(document.activeElement&&document.activeElement.closest('#pcode'))){S.src=null;mark()}});
 $('#pcode').addEventListener('focusin',e=>{const b=e.target.closest('button[data-n]');if(b){S.src=+b.dataset.n;mark()}});
@@ -357,7 +360,7 @@ $('#pcode').addEventListener('click',e=>{if(e.target.closest('#pedit')){window.X
  if(S.sel&&rowsOf(S.sel.b)[S.sel.r].n===n){const y=rowsOf(S.sel.b)[S.sel.r],q=R.findIndex(x=>x.n===n&&(M==='u'?x.inst>y.inst:x.iter>y.iter));if(q>=0)r=q}select(M,r,null);S.src=n;mark();reveal(M,r,(SEG[M][S.run][r][1]||SEG[M][S.run][r][0]).x)});
 
 /* ---------- notes ---------- */
-let WL=[];function forMe(n){return main()==='u'?n.br==='u':!n.br||shown().includes(n.br)||n.br==='gem5'&&shown().some(b=>!RTL(b))||n.br==='rtl'&&S.cmp&&RTL(main())}
+let WL=[];function forMe(n){return main()==='u'?n.br==='u'&&(!n.ub||n.ub===GB('u')):!n.br||shown().includes(n.br)||n.br==='gem5'&&shown().some(b=>!RTL(b))||n.br==='rtl'&&S.cmp&&RTL(main())}
 function notes(){WL=(NT.watch||[]).filter(forMe);
  $('#watchL').innerHTML=WL.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${n===S.note}"><b class="t">${esc(n.title)}</b><span>${n.text.replace(/<a\b[^>]*>|<\/a>/gi,'')}</span><small>${[n.br?full(n.br):'',n.run?n.run+' run':'',n.cycles?`cycles ${n.cycles[0]} to ${n.cycles[1]}`:''].filter(Boolean).join(' · ')}</small></button>`).join('')||(main()==='u'?'<p>These notes are written by hand for the memcpy example. Select Real design above the chart to see them.</p>':'<p>No notes yet.</p>');
  $('#trustL').innerHTML=(NT.trust||[]).filter(forMe).map(n=>`<div><h3>${esc(n.title)}</h3><p>${n.text}</p>${(n.src||[]).length?`<p class="src">Source: ${n.src.map(([t,h])=>`<a href="${esc(safe(h))}">${esc(t)}</a>`).join(', ')}</p>`:''}</div>`).join('')||'<p>No notes yet.</p>'}
@@ -386,7 +389,7 @@ const LOG={r2:[['f','frontend/IFU.scala',997],['d','backend/decode/DecodeStage.s
 const RUNS={r2:'In copies 2 to 4 the loop branch is still mispredicted and the copy takes 101 to 109 cycles; from the 5th on it takes 94 or 95.',r3:'The first four copies take 88, 46, 89 and 90 cycles, because loop branches are still mispredicted; from the 5th on a copy takes 36 or 37.'};
 const PATCH={r2:'As shipped, that trace keeps only the first micro-op of a split instruction, so a small patch adds the others. The patch changes only the log: with and without it, every instruction is fetched and committed in the same cycle.',
  r3:'As shipped, that trace does not log when an instruction reaches the decoder or when a store address enters its pipe, so a small patch adds both. The patch only adds log lines. The register-read stage is logged, but for the wrong instruction, so it is left out here.'};
-function made(){const own=main()==='u',r=RTL(main()),D=own?['r2']:order().filter(RTL),g=shown().some(b=>!RTL(b)),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
+function made(){const own=main()==='u',r=RTL(main()),D=own?['r'+GB('u')[1]]:order().filter(RTL),g=shown().some(b=>!RTL(b)),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
 $('#madeL').innerHTML=(r?(own?`<p>Your code ran on the same simulator as the memcpy example. A small wrapper calls it several times, with a wait between the runs. Cold is the first run, warm the last.</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
 <p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patch, program and build steps</a>.</p>
 <table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${LOG[d].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX(d,k))} <span class="note">${F(d,f,l)}${d==='r3'&&k==='d'?', logged by our patch':''}</span></td></tr>`).join('')}</tbody></table>`).join('')+`
