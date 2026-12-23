@@ -114,8 +114,21 @@ Running code needs only `gcc-riscv64-linux-gnu`, `python3`, `libsqlite3-0`, `zli
 
 `trace.patch` changes only what is logged. XiangShan logs just the first micro-op of an instruction that is split, so the loads inside a `vle8.v` are missing. The patch gives every micro-op its own row and logs when vector loads and stores enter the load and store units. With and without it, all 9,013 committed instructions of the 4-copy test are fetched and committed in the same cycles.
 
+## V3
+
+`build.sh`, `run.sh` and the helper are for V2 only. The V3 chart in the guide was made by hand from the same `memcpy.S` program (12 copies):
+
+- XiangShan `kunminghu-v3` at `111107722fb71aede19ef2195212f5605a296b2f`, `CONFIG=DefaultConfig`, with `trace-v3.patch`
+- firtool 1.149.0, mill 0.12.17, Verilator 5.054, one simulation thread
+
+`trace-v3.patch` only adds log lines: V3 does not log when an instruction reaches the decoder or when a store address enters its pipe. V3 already gives every micro-op its own row.
+
+The build took about 2 hours 20 minutes on 4 CPU cores. One or two of the generated C++ files need over 30 GB of memory to compile. We regrouped their very long OR expressions first, which does not change the result, and compiled three files that only count statistics without optimisation.
+
+The register-read stage of the V3 trace is not used. `DataPath.scala`, line 611, logs it with the valid signal of one cycle and the instruction of the next, so it names the wrong instruction.
+
 ## Licences
 
-`trace.patch` changes files of [XiangShan](https://github.com/OpenXiangShan/XiangShan), Copyright (c) Institute of Computing Technology, Chinese Academy of Sciences, Beijing Institute of Open Source Chip and Peng Cheng Laboratory, under the [Mulan PSL v2](http://license.coscl.org.cn/MulanPSL2).
+`trace.patch` and `trace-v3.patch` change files of [XiangShan](https://github.com/OpenXiangShan/XiangShan), Copyright (c) Institute of Computing Technology, Chinese Academy of Sciences, Beijing Institute of Open Source Chip and Peng Cheng Laboratory, under the [Mulan PSL v2](http://license.coscl.org.cn/MulanPSL2).
 
 The compiled `emu` is not shared here because it includes [OpenNCB](https://github.com/OpenXiangShan/OpenNCB), which had no licence file or licence header when checked on 23 December 2026. Build your own copy and do not post it publicly.

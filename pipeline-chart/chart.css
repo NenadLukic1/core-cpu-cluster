@@ -131,7 +131,7 @@ a{color:var(--blue)}
 .pread{position:sticky;top:0;z-index:6;margin:0;max-width:none;min-height:32px;padding:5px 12px;border-bottom:1px solid var(--line);background:var(--tint);font-size:14px;font-weight:600;line-height:1.4}
 .pleg{display:flex;gap:1px;padding:4px 6px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
 .pleg button{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:30px;padding:0 5px 0 3px;border-radius:9px;border:1.5px solid transparent;background:none;color:var(--ink);font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
-.pleg button:hover{background:var(--tint)}.pleg button[aria-pressed=true]{border-color:var(--ink);background:var(--tint)}
+.pleg button[hidden]{display:none}.pleg button:hover{background:var(--tint)}.pleg button[aria-pressed=true]{border-color:var(--ink);background:var(--tint)}
 .pleg button:focus-visible{outline:3px solid var(--blue);outline-offset:-2px}
 .pst button:focus-visible,.pnotes button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 #pleg2{margin:0;max-width:none;padding:5px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}

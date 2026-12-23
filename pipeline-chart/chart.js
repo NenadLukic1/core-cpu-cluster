@@ -1,17 +1,17 @@
 /* Pipeline timeline page: a Konata-style chart (https://github.com/shioyadan/Konata) of the RVV memcpy loop.
    Used by pipeline-chart/index.html (V2) and v3/pipeline-chart/index.html (V3).
    Data: memcpy-data.js (window.XS_PIPE), written by a script from simulation output; the cycle values are never edited.
-   Three charts exist: r2 = the V2 design (RTL, simulated with Verilator), v2 and v3 = XiangShan's GEM5 models.
+   Four charts exist: r2 and r3 = the V2 and V3 designs (RTL, simulated with Verilator), v2 and v3 = XiangShan's GEM5 models.
 
    ---------------- notes.js format (window.XS_PIPE_NOTES) ----------------
    {
     watch: [{                         // "What to look for": one card each; a click marks the rows and cycles and scrolls there
       title:  'text',                 // plain text
       text:   'HTML',                 // trusted HTML from this site (b, i, code, a)
-      br:     'r2' | 'v2' | 'v3',     // the chart it is about; listed only while that chart is shown
+      br:     'r2' | 'r3' | 'v2' | 'v3', // the chart it is about; listed only while that chart is shown
       run:    'warm' | 'cold' | null, // the run it is about; a click switches to that run. null: any run
       rows:   [2, 3, ...],            // row indices in program order: the index in XS_PIPE.traces[br][run].rows
-                                      //   v2, v3 (86 rows): 0 = mv; trip k = 1-4: 21*k-20 = vsetvli, then 8 vle8 pieces,
+                                      //   r3, v2, v3 (86 rows): 0 = mv; trip k = 1-4: 21*k-20 = vsetvli, then 8 vle8 pieces,
                                       //   8 vse8 pieces, add, add, sub, bnez; 85 = ret
                                       //   r2 (98 rows): 0 = mv; trip k: 24*k-23 = vsetvli (2 rows), then the vle8 address row
                                       //   and 8 pieces, the vse8 address row and 8 pieces, add, add, sub, bnez; 97 = ret
@@ -19,17 +19,17 @@
     }],
     trust: [{                         // "How far to trust this"
       title: 'text', text: 'HTML',
-      br:    'r2' | 'v2' | 'v3' | 'gem5' (either model) | null (always),
+      br:    'r2' | 'r3' | 'v2' | 'v3' | 'gem5' (either model) | 'rtl' (both designs together) | null (always),
       src:   [['link text', 'href'], ...]   // optional
     }]
    }
 
    ---------------- URL parameters ----------------
    run=cold       the 1st copy (default: warm: the 12th copy in the RTL, the 4th in the models)
-   m=gem5 | both  V2 page only: the GEM5 model, or both charts (default: the RTL)
+   m=gem5 | both  the GEM5 model, or both charts (default: the RTL)
    g=0            every piece on its own row (default: the whole loop, the 8 pieces of each vle8 / vse8 as lanes in one row)
    z=fit | 3..28  pixels per cycle (default: whole loop: fit; every piece: fits when there is room, else 12)
-   r=0..85  c=N   selected row (index as above) and cycle, in a GEM5 chart; rr=0..97 in the RTL chart
+   r=0..85  c=N   selected row (index as above) and cycle, in a GEM5 chart; rr=0..97 (V2) or 0..85 (V3) in the RTL chart
    m=user         V2 page only: the user's own code (own.js keeps the last result in this browser tab)
    Compare is not in the URL: it is the site-wide switch (localStorage 'xs-compare', event 'xs-compare' from compare.js). */
 (function(){
@@ -38,9 +38,10 @@ const P=window.XS_PIPE,NT=window.XS_PIPE_NOTES||{},CFG=window.XS_PIPECFG||{},BR=
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=h=>{h=String(h||'');return /^https?:\/\//i.test(h)||/^[\w.\/#?=&%-]+$/.test(h)?h:'#'};
-const GB=b=>b==='v3'?'v3':'v2',HAS=BR==='v2';   /* the guide branch of a chart; does this page have an RTL chart */
-const RTL=b=>b==='r2'||b==='u';                 /* u: the user's own code, simulated on the same RTL */
-const brN=b=>S.cmp?GB(b).toUpperCase():RTL(b)?'RTL':'GEM5',full=b=>RTL(b)?'V2 design (RTL)':GB(b).toUpperCase()+' GEM5 model';
+const GB=b=>b==='v3'||b==='r3'?'v3':'v2',HAS=BR==='v2',RB=BR==='v3'?'r3':'r2',RO=BR==='v3'?'r2':'r3';
+/* GB: the guide branch of a chart. HAS: this page has the editor. RB, RO: the RTL charts of this and of the other branch */
+const RTL=b=>b==='r2'||b==='r3'||b==='u';                 /* u: the user's own code, simulated on the same RTL */
+const brN=b=>S.cmp?GB(b).toUpperCase():RTL(b)?'RTL':'GEM5',full=b=>GB(b).toUpperCase()+(RTL(b)?' design (RTL)':' GEM5 model');
 const XS='https://github.com/OpenXiangShan/XiangShan/';
 const GH='https://github.com/OpenXiangShan/GEM5/';
 
@@ -60,7 +61,9 @@ const ST=[
 /* what the letters mean in the RTL trace, where that differs */
 const RT={f:'Sent to the instruction buffer, or waiting in it.',d:'At the decoder: decoded, or waiting for its turn.',r:'At rename or dispatch, until it enters an issue queue.',a:'Selected for the first time and competing for register read ports.',
  e:'Executing. For a vector load or store: in the load or store pipe, then in the merge buffer.',b:'The result leaves the unit and can be bypassed.',g:'Reading its source registers. A vector load or store then also passes the split buffer.'};
-const STX=(b,k)=>RTL(b)&&RT[k]||ST[SI[k]][2];
+/* V3: register read is part of a; a store row shows the address half of the store */
+const R3={a:'Selected for the first time, then reading its registers. The register-read stage (g) of this trace names the wrong instruction, so it is left out.',e:'Executing. For a vector load: in the load pipe. For a vector store: its address is in the store pipe.'};
+const STX=(b,k)=>b==='r3'&&R3[k]||RTL(b)&&RT[k]||ST[SI[k]][2];
 const SI={};ST.forEach((s,i)=>SI[s[0]]=i);
 const WAIT={f:1,i:1,w:1};
 /* one word per stage for the legend above the chart */
@@ -70,12 +73,12 @@ const SN={f:'Fetch, buffer',a:'Issue arbitration',g:'Register read',e:'Functiona
 /* the blocks shown for one row: a stage lasts until the next recorded one; of two entered in the same cycle the later wins; commit takes one cycle */
 function segs(at){const by=[];for(const s of ST){const t=at[s[0]];if(t==null)continue;const l=by[by.length-1];if(l&&l.x===t)l.k=s[0];else by.push({k:s[0],x:t})}
  by.forEach((s,i)=>s.d=i+1<by.length?by[i+1].x-s.x:1);return by}
-const SEG={};for(const b of ['r2','v2','v3']){SEG[b]={};for(const r of ['warm','cold'])SEG[b][r]=P.traces[b][r].rows.map(x=>segs(x.at))}
+const SEG={};for(const b of ['r2','r3','v2','v3']){SEG[b]={};for(const r of ['warm','cold'])SEG[b][r]=P.traces[b][r].rows.map(x=>segs(x.at))}
 const last=(b,r)=>(P.traces[b][r].total||P.traces[b][r].cycles)-1;
 
 /* ---------- rows ---------- */
 const KIND=['mv','vset','vl','vs','alu','alu','alu','br','br'];
-const KN={mv:'mv',vset:'vsetvli',...(HAS?{va:'address micro-ops'}:{}),vl:'vle8.v',vs:'vse8.v',alu:'add, sub',br:'bnez, ret'};
+const KN={mv:'mv',vset:'vsetvli',...(BR==='v2'?{va:'address micro-ops'}:{}),vl:'vle8.v',vs:'vse8.v',alu:'add, sub',br:'bnez, ret'};
 const src=n=>P.src[n].replace(/ +/g,' ');
 const PT={0:'t0',1:'vl',addr:'address'};
 const txt=r=>r.text||src(r.n),grp=r=>r.text?r.uops>2:!!r.uops;
@@ -122,20 +125,20 @@ window.XS_PIPELINKS={links,kinds:Object.keys(KN),stages:ST.map(s=>s[0])};   /* f
 
 /* ---------- state ---------- */
 const Q=new URLSearchParams(location.search);
-const S={run:Q.get('run')==='cold'?'cold':'warm',m:!HAS||Q.get('m')==='gem5'?'gem5':Q.get('m')==='both'?'both':'rtl',g:Q.get('g')!=='0',z:null,cmp:false,sel:null,st:null,note:null,src:null,hov:null};
+const S={run:Q.get('run')==='cold'?'cold':'warm',m:Q.get('m')==='gem5'?'gem5':Q.get('m')==='both'?'both':'rtl',g:Q.get('g')!=='0',z:null,cmp:false,sel:null,st:null,note:null,src:null,hov:null};
 {const z=Q.get('z');if(z==='fit')S.z='fit';else if(z!=null&&+z>=3&&+z<=28)S.z=+z;
  try{S.cmp=localStorage.getItem('xs-compare')==='1'}catch(e){}
  /* a row number of the other kind of chart is translated; its cycle is dropped */
- for(const [k,b] of [['r',BR],['rr','r2']]){const r=Q.get(k),M=main();if(S.sel||r==null||!/^\d+$/.test(r)||+r>=P.traces[b][S.run].rows.length)continue;const c=Q.get('c'),same=(k==='rr')===(M==='r2'),q=same?+r:mapRow(b,+r,M);
+ for(const [k,b] of [['r',BR],['rr',RB]]){const r=Q.get(k),M=main();if(S.sel||r==null||!/^\d+$/.test(r)||+r>=P.traces[b][S.run].rows.length)continue;const c=Q.get('c'),same=(k==='rr')===RTL(M),q=same?+r:mapRow(b,+r,M);
   if(q!=null)S.sel={b:M,r:q,c:same&&c!=null&&/^\d+$/.test(c)?clampC(M,q,+c):null}}}
 function clampC(b,r,c){const g=SEG[b][S.run][r],e=g[g.length-1];return Math.max(g[0].x,Math.min(c,e.x+e.d-1))}
 function setURL(){try{const u=new URL(location.href),p=u.searchParams,put=(k,v)=>v==null?p.delete(k):p.set(k,v);
- put('run',S.run==='cold'?'cold':null);put('g',S.g?null:'0');put('z',S.z==null?null:S.z==='fit'?'fit':String(+S.z.toFixed(2)));if(HAS)put('m',S.m==='rtl'?null:S.m);const M=S.sel&&S.sel.b!=='u'?S.sel.b:null;put('r',M&&M!=='r2'?S.sel.r:null);put('rr',M==='r2'?S.sel.r:null);put('c',M&&S.sel.c!=null?S.sel.c:null);
+ put('run',S.run==='cold'?'cold':null);put('g',S.g?null:'0');put('z',S.z==null?null:S.z==='fit'?'fit':String(+S.z.toFixed(2)));put('m',S.m==='rtl'?null:S.m);const M=S.sel&&S.sel.b!=='u'?S.sel.b:null;put('r',M&&!RTL(M)?S.sel.r:null);put('rr',M&&RTL(M)?S.sel.r:null);put('c',M&&S.sel.c!=null?S.sel.c:null);
  history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
-/* Compare (V2 with V3) always shows the two models: there is no V3 RTL run */
-function shown(){return S.cmp?[BR,OT]:S.m==='user'?['u']:S.m==='rtl'?['r2']:S.m==='both'?['r2','v2']:[BR]}
+/* Compare (V2 with V3) shows the two designs, or the two models; never a design next to the model of the other branch */
+function shown(){return S.cmp?(S.m==='gem5'?[BR,OT]:[RB,RO]):S.m==='user'?['u']:S.m==='rtl'?[RB]:S.m==='both'?[RB,BR]:[BR]}
 function main(){return shown()[0]}
-const two=()=>shown().length>1,copy=b=>b==='u'?(S.run==='cold'?'first run':'last run'):S.run==='cold'?'1st copy':b==='r2'?'12th copy':'4th copy';
+const two=()=>shown().length>1,copy=b=>b==='u'?(S.run==='cold'?'first run':'last run'):S.run==='cold'?'1st copy':RTL(b)?'12th copy':'4th copy';
 /* keep the selection when the chart it was made in goes away */
 function rebase(){if(S.sel&&!shown().includes(S.sel.b)){const M=main(),q=mapRow(S.sel.b,S.sel.r,M);S.sel=q==null?null:{b:M,r:q,c:S.sel.c==null?null:clampC(M,q,S.sel.c)};S.selK=null}
  if(S.note&&!forMe(S.note))S.note=null}
@@ -149,7 +152,8 @@ let cw=12;
 const segHTML=(b,r,s,l)=>`<span class="s s-${s.k}${WAIT[s.k]?' w8':''}" id="x-${b}-${r}-${s.k}" role="gridcell" aria-label="${esc(ST[SI[s.k]][1])}, ${s.d>1?`cycles ${s.x} to ${s.x+s.d-1}`:'cycle '+s.x}" data-r="${r}" data-k="${s.k}" data-x="${s.x}" data-d="${s.d}" style="--x:${s.x};--d:${s.d}${l==null?'':';--l:'+l}">${s.k.repeat(s.d)}</span>`;
 const lab=r=>{const t=r.text?r.text:r.n===1?src(1).split(', ').slice(0,2).join(', '):src(r.n),i=t.indexOf(' ');return i<0?esc(t):`${esc(t.slice(0,i))}<span class="op">${esc(t.slice(i))}</span>`};
 /* printed once: in the chart's header, or above both charts with Compare on */
-const honest=()=>(RTL(shown()[0])?`<p class="hon">${two()?'<b>RTL:</b> ':''}The real V2 design, simulated clock by clock with Verilator. <a href="${XS}tree/${P.rtl}">XiangShan ${P.rtl.slice(0,8)}</a>, KunminghuV2Config. The memory behind the caches is a simple model.</p>`:'')+(shown().some(b=>!RTL(b))?`<p class="hon">${S.m==='both'&&!S.cmp?'<b>GEM5:</b> ':''}Simulated with XiangShan's GEM5 model of Kunminghu, not the RTL. Cycle counts are approximate. <a href="${GH}tree/${P.commit}">GEM5 ${P.commit.slice(0,8)}</a>, ${shown().filter(b=>!RTL(b)).map(b=>`<a href="${GH}blob/${P.commit}/${P.configs[b]}">${P.configs[b]}</a>`).join(', ')}.</p>`:'');
+const design=b=>{const k=b==='u'?'r2':b;return `<a href="${XS}tree/${P.rtl[k]}">XiangShan ${P.rtl[k].slice(0,8)}</a>, ${P.rtlcfg[k]}`};
+const honest=()=>(RTL(main())?`<p class="hon">${two()&&!S.cmp?'<b>RTL:</b> ':''}The real ${S.cmp?'designs':GB(main()).toUpperCase()+' design'}, simulated clock by clock with Verilator. ${order().filter(RTL).map(b=>(S.cmp?brN(b)+': ':'')+design(b)).join('; ')}. The memory behind the caches is a simple model.${shown().includes('r3')?' The register-read stage (g) is left out of the V3 chart, because its log is faulty: <a href="#trust">why</a>.':''}</p>`:'')+(shown().some(b=>!RTL(b))?`<p class="hon">${S.m==='both'&&!S.cmp?'<b>GEM5:</b> ':''}Simulated with XiangShan's GEM5 model of Kunminghu, not the RTL. Cycle counts are approximate. <a href="${GH}tree/${P.commit}">GEM5 ${P.commit.slice(0,8)}</a>, ${shown().filter(b=>!RTL(b)).map(b=>`<a href="${GH}blob/${P.commit}/${P.configs[b]}">${P.configs[b]}</a>`).join(', ')}.</p>`:'');
 function chart(b){const R=rowsOf(b),G=SEG[b][S.run];let h='',it=null;
  for(let i=0;i<R.length;i++){const r=R[i];
   if(r.text){if(r.sk!==it){it=r.sk;if(it||r.loops)h+=`<div class="ptr" role="presentation"><span>${esc(r.sec[0].toUpperCase()+r.sec.slice(1))}</span></div>`}}
@@ -161,8 +165,10 @@ function chart(b){const R=rowsOf(b),G=SEG[b][S.run];let h='',it=null;
 ${two()?'':honest()}</div>
 <div class="psw"><div class="ps" tabindex="0" role="grid" aria-readonly="true" aria-label="Pipeline chart, ${full(b)}, ${S.run} run. Arrow keys move, plus and minus zoom." data-br="${b}"><div class="pi"><div class="prul" aria-hidden="true"><div class="co">Cycle</div><div class="tk"></div></div>${h}</div></div></div></div>`}
 function draw(keep){const old=keep&&$('.ps'),sc=old?[old.scrollLeft,old.scrollTop]:null;
+ {const k=new Set(shown().flatMap(b=>SEG[b][S.run].flatMap(x=>x.map(s=>s.k))));for(const b of $$('#pleg button')){b.hidden=!k.has(b.dataset.k)&&b.dataset.k!=='b';if(b.hidden&&S.st===b.dataset.k)S.st=null}}   /* no key for a stage that these charts do not have */
  fig.classList.toggle('cmp',two());fig.classList.toggle('grpd',S.g);fig.classList.toggle('big',main()==='u'&&rowsOf('u').length>60);
- zoom.innerHTML=(S.cmp?`<div class="pcaut"><p><b>These charts compare two models, not two chips.</b> The ${last('v2',S.run)} and ${last('v3',S.run)} cycles do not show that V3 hardware is slower or faster than V2. <span class="more">${S.run==='warm'?'The V3 model adds a 3-cycle wait after every vector memory operation; with that wait off it ends in cycle 44. We did not find the wait in the V3 RTL. ':'The V2 model uses a V3-style branch predictor, not the one in the V2 RTL. '}</span><a href="#trust">How far to trust this</a></p></div>${honest()}`:two()?`<div class="pcaut"><p><b>The same V2 core, the same program.</b> The real design needs ${last('r2',S.run)} cycles, the GEM5 model ${last('v2',S.run)}. The model leaves out parts of the real design. <a href="#trust">How far to trust this</a></p></div>${honest()}`:'')+shown().map(chart).join('');
+ const Lx=b=>last(b,S.run),how='<a href="#trust">How far to trust this</a>';
+ zoom.innerHTML=(S.cmp&&RTL(main())?`<div class="pcaut"><p><b>The same program on both real designs.</b> V2 needs ${Lx('r2')} cycles, V3 needs ${Lx('r3')}. <span class="more">Each runs in its own full-size configuration, so cache sizes differ too. This is one small loop, not a general speed ratio. </span>${how}</p></div>${honest()}`:S.cmp?`<div class="pcaut"><p><b>These charts compare two models, not two chips.</b> The models need ${Lx('v2')} (V2) and ${Lx('v3')} (V3) cycles, the real designs ${Lx('r2')} and ${Lx('r3')}. ${how}</p></div>${honest()}`:two()?`<div class="pcaut"><p><b>The same ${BR.toUpperCase()} core, the same program.</b> The real design needs ${Lx(RB)} cycles, the GEM5 model ${Lx(BR)}. The model differs from the real design in several ways. ${how}</p></div>${honest()}`:'')+shown().map(chart).join('');
  for(const p of $$('.ps')){p.addEventListener('scroll',()=>{for(const q of $$('.ps'))if(q!==p){if(q.scrollLeft!==p.scrollLeft)q.scrollLeft=p.scrollLeft;if(q.scrollTop!==p.scrollTop)q.scrollTop=p.scrollTop}},{passive:true})}
  size();if(sc)for(const p of $$('.ps')){p.scrollLeft=sc[0];p.scrollTop=sc[1]}
  mark()}
@@ -188,7 +194,7 @@ const step=k=>setZoom(Math.max(3,Math.min(28,cw*k)));
 
 /* ---------- marks: selected row and cell, source line, note ---------- */
 const rowEl=(p,r)=>p.querySelector(`.pr[data-r="${r}"]`)||[...p.querySelectorAll('.pr.g')].find(e=>r>=+e.dataset.r&&r<+e.dataset.r+ +e.dataset.n);
-/* the line from a load piece (enters w) to the store piece that stores its data (enters a) */
+/* the line from a load piece (enters w) to the store piece that stores its data (enters a). Not in r3: there a is the store address, which does not wait for the data */
 function link(p,b,l,t){const y=(r,k)=>{const e=document.getElementById(`x-${b}-${r}-${k}`);return e&&[rowEl(p,r).offsetTop+e.offsetTop,e.offsetHeight]},A=y(l,'w'),Z=y(t,'a');if(!A||!Z)return;
  const L=p.querySelector('.co').offsetWidth,x1=L+rowsOf(b)[l].at.w*cw+1,x2=L+rowsOf(b)[t].at.a*cw+Math.min(cw/2,6),y1=A[0]+A[1]/2,y2=Z[0]-1,m=(y1+y2)/2,d=`M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2-4}`;
  p.firstElementChild.insertAdjacentHTML('beforeend',`<svg class="plink" aria-hidden="true" width="1" height="1"><path class="h" d="${d}"/><path d="${d}"/><path class="a" d="M${x2-4} ${y2-6}h8l-4 6.5z"/><circle cx="${x1}" cy="${y1}" r="3"/></svg>`)}
@@ -204,7 +210,7 @@ function mark(){const x=S.note,hl=new Set(x?x.rows||[]:[]);
    e.classList.toggle('pair',pr!=null&&pr>=r&&pr<r+n);const s=sr!=null&&sr>=r&&sr<r+n;e.classList.toggle('on',s);if(s)e.setAttribute('aria-selected','true');else e.removeAttribute('aria-selected')}
   const tk=(c,cls,d)=>{const e=document.createElement('span');e.className=cls;e.style.setProperty('--x',c);if(d)e.style.minWidth=`calc(${d}*var(--cw))`;e.textContent=d?`${c}–${c+d-1}`:c;p.querySelector('.tk').appendChild(e)};
   if(mine&&x.cycles){const [a,z]=x.cycles,e=document.createElement('div');e.className='pband';e.style.left=`calc(var(--lab) + ${a}*var(--cw))`;e.style.width=`calc(${z-a+1}*var(--cw))`;pi.appendChild(e)}
-  if(pr!=null)link(p,b,Math.min(sr,pr),Math.max(sr,pr));
+  if(pr!=null&&b!=='r3')link(p,b,Math.min(sr,pr),Math.max(sr,pr));
   if(S.sel){const {r,c}=S.sel;/* in the other chart: the same row; the cell only in the chart that was used */
    if(b===S.sel.b&&c!=null){const s=segAt(b,r,c);tk(c,'now');
     if(s){const el=document.getElementById(`x-${b}-${r}-${s.k}`),ro=rowEl(p,r);p.setAttribute('aria-activedescendant',el.id);
@@ -226,7 +232,7 @@ function readout(h){pread.innerHTML=h?say(h.b,h.r,h.c):S.sel?say(S.sel.b,S.sel.r
 /* ---------- the details panel ---------- */
 const key=k=>`<span class="s k s-${k}${WAIT[k]?' w8':''}" aria-hidden="true">${k}</span>`;
 /* V2 before V3, RTL before the model */
-const order=()=>shown().slice().sort();
+function order(){return shown().slice().sort()}
 function stageRows(b,r,cur){const bs=order(),G=S.g&&!two()&&grp(rowsOf(b)[r])&&rowsOf(b)[r].uops,R0=rowsOf(b)[r],f=R0.uops?r-R0.uop:r;
  let h=`<table class="pst"><thead><tr><th scope="col">Stage</th>`+(two()?bs.map(x=>`<th scope="col">${brN(x)} in at</th><th scope="col">Cycles</th>`).join(''):`<th scope="col">Entered</th><th scope="col">Cycles</th>`+(G?'<th scope="col">All '+G+' enter</th>':''))+'</tr></thead><tbody>';
  for(const s of ST){const k=s[0],c=(two()?bs:[b]).map(x=>{const q=mapRow(b,r,x);if(q==null)return ['–',null];const at=rowsOf(x)[q].at,g=SEG[x][S.run][q].find(y=>y.k===k);if(at[k]==null)return ['–',null];return [at[k],g?g.d:0]});
@@ -237,8 +243,8 @@ function stageRows(b,r,cur){const bs=order(),G=S.g&&!two()&&grp(rowsOf(b)[r])&&r
   h+='</tr>'}
  return h+'</tbody></table>'}
 /* load piece <-> store piece: the micro-ops of one trip name the same register */
-function dataLine(b,r){const q=pairOf(b,r);if(q==null)return '';const ld=q>r,R=rowsOf(b),v=b==='r2'?'v'+R[r].uop:R[r].gem5.split(/[ ,]+/)[1],l=ld?r:q,t=ld?q:r;
- const w=order().map(x=>{const a=rowsOf(x)[mapRow(b,l,x)].at.w,z=rowsOf(x)[mapRow(b,t,x)].at.a;return `${two()?brN(x)+': l':'L'}oad written back in ${a}, store issues in ${z}${z<a?' (the model can wake a store early)':''}.`}).join('<br>');
+function dataLine(b,r){const q=pairOf(b,r);if(q==null)return '';const ld=q>r,R=rowsOf(b),v=RTL(b)?'v'+R[r].uop:R[r].gem5.split(/[ ,]+/)[1],l=ld?r:q,t=ld?q:r;
+ const w=order().map(x=>{const a=rowsOf(x)[mapRow(b,l,x)].at.w,z=rowsOf(x)[mapRow(b,t,x)].at.a;if(x==='r3')return `${two()?brN(x)+': l':'L'}oad written back in ${a}. The store issues its address in ${z}, without waiting for the data; when the data follows is not recorded.`;return `${two()?brN(x)+': l':'L'}oad written back in ${a}, store issues in ${z}${z<a?' (the model can wake a store early)':''}.`}).join('<br>');
  return `<dt>Data</dt><dd>${ld?'Stored by':'Loaded by'} <button type="button" class="lnk" data-a="pair">${esc(label(R[q]))}</button> through <code>${esc(v)}</code>.<br>${w}</dd>`}
 function rowPanel(b,r,c,live){const R=rowsOf(b)[r],k=kind(R),rt=RTL(b),at=R.at,s=segAt(b,r,c),cur=S.selK&&live&&at[S.selK]===c?S.selK:s?s.k:null;
  const zero=ST.some(x=>at[x[0]]!=null&&!SEG[b][S.run][r].some(y=>y.k===x[0]));
@@ -258,9 +264,12 @@ function userPanel(){const U=P.user,t=P.traces.u;return `<div class="tag"><b sty
 <table class="pst"><thead><tr><th scope="col">Cycles</th><th scope="col">RTL</th></tr></thead><tbody>${['warm','cold'].filter(q=>t[q]).map(q=>`<tr><th scope="row">${q==='cold'?'Cold, first run':'Warm, last run'}</th><td>${last('u',q)}</td></tr>`).join('')}</tbody></table>
 ${U.runs?`<p>Every run: ${esc(U.runs)} cycles.</p>`:''}<p class="note">First fetch to last commit. The warm run is usually the one to look at: caches and branch prediction have seen the code before.</p>
 <p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
-function homePanel(){if(main()==='u')return userPanel();const bs=order(),r=bs.includes('r2'),g=bs.some(b=>!RTL(b));
- return `<div class="tag"><b style="--c:var(--mute)"></b><span>The memcpy loop, cycle by cycle</span></div><p>The program copies 512 bytes, 128 per loop trip. ${r?'The V2 design splits each <code>vle8.v</code> and <code>vse8.v</code> into 9 micro-ops: one copies the address, then 8 pieces move 16 bytes each. With <code>vsetvli</code> as 2 micro-ops, that makes 98 rows.':''}${r&&g?' ':''}${g?`The ${r?'GEM5 ':''}model splits each ${r?'one':'<code>vle8.v</code> and <code>vse8.v</code>'} into 8 pieces of 16 bytes, so 86 rows in all.`:''}</p>
-<table class="pst"><thead><tr><th scope="col">Cycles</th>${bs.map(b=>`<th scope="col">${brN(b)}</th>`).join('')}</tr></thead><tbody>${['warm','cold'].map(q=>`<tr><th scope="row">${q==='cold'?'Cold, 1st copy':'Warm, '+(two()&&r?'loop branches learned':r?'12th copy':'4th copy')}</th>${bs.map(b=>`<td>${last(b,q)}</td>`).join('')}</tr>`).join('')}<tr><th scope="row">Warm: first load of each trip issues in</th>${bs.map(b=>`<td${two()?'':' class="nw"'}>${[1,2,3,4].map(t=>P.traces[b].warm.rows.find(x=>x.iter===t&&x.n===2&&x.uop===0).at.a).join(', ')}</td>`).join('')}</tr></tbody></table>
+function homePanel(){if(main()==='u')return userPanel();const bs=order(),r=bs.some(RTL),g=bs.some(b=>!RTL(b)),T=[];
+ if(bs.includes('r2'))T.push('The V2 design splits each <code>vle8.v</code> and <code>vse8.v</code> into 9 micro-ops: one copies the address, then 8 pieces move 16 bytes each. With <code>vsetvli</code> as 2 micro-ops, that makes 98 rows.');
+ if(bs.includes('r3'))T.push('The V3 design splits each <code>vle8.v</code> and <code>vse8.v</code> into 8 pieces of 16 bytes, so 86 rows in all.');
+ if(g)T.push(bs.includes('r3')?'The GEM5 model splits them the same way.':`The ${r?'GEM5 ':''}model splits each ${r?'one':'<code>vle8.v</code> and <code>vse8.v</code>'} into 8 pieces of 16 bytes, so 86 rows in all.`);
+ return `<div class="tag"><b style="--c:var(--mute)"></b><span>The memcpy loop, cycle by cycle</span></div><p>The program copies 512 bytes, 128 per loop trip. ${T.join(' ')}</p>
+<table class="pst"><thead><tr><th scope="col">Cycles</th>${bs.map(b=>`<th scope="col">${brN(b)}</th>`).join('')}</tr></thead><tbody>${['warm','cold'].map(q=>`<tr><th scope="row">${q==='cold'?'Cold, 1st copy':'Warm, '+(r&&g?'loop branches learned':r?'12th copy':'4th copy')}</th>${bs.map(b=>`<td>${last(b,q)}</td>`).join('')}</tr>`).join('')}<tr><th scope="row">Warm: first load of each trip issues in</th>${bs.map(b=>`<td${two()?'':' class="nw"'}>${[1,2,3,4].map(t=>P.traces[b].warm.rows.find(x=>x.iter===t&&x.n===2&&x.uop===0).at.a).join(', ')}</td>`).join('')}</tr></tbody></table>
 <p class="note">Copy times are first fetch to last commit.${g?` ${r?'The GEM5 numbers are':'Approximate, and'} a property of the model: do not read ${r?'them':'it'} as the speed of the hardware.`:' One program, one configuration: other code around the copy can move it by a few cycles.'}</p>
 <p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
 function renderPanel(h){let m,nav='';
@@ -276,10 +285,10 @@ function select(b,r,c,k){S.sel={b,r,c};S.selK=k||null;S.note=S.st=S.src=null;S.h
 function clear(){S.sel=S.note=S.st=S.src=S.selK=null;S.hov=null;mark();renderPanel();readout();setURL()}
 function setRun(r){if(r===S.run)return;S.run=r;if(S.sel&&S.sel.c!=null)S.sel.c=clampC(S.sel.b,S.sel.r,S.sel.c);S.selK=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);renderPanel();readout();konata();setURL()}
 function setCmp(v){if(v===S.cmp)return;S.cmp=v;rebase();source(true)}
-function setM(m){if(m==='user'&&!P.user){window.XSOwn&&XSOwn.edit(true);return}if(m===S.m||S.cmp)return;S.m=m;if(m==='user'&&!P.traces.u[S.run])S.run=P.traces.u.warm?'warm':'cold';rebase();source()}
+function setM(m){if(m==='user'&&!P.user){window.XSOwn&&XSOwn.edit(true);return}if(m===S.m||S.cmp&&m!=='rtl'&&m!=='gem5')return;S.m=m;if(m==='user'&&!P.traces.u[S.run])S.run=P.traces.u.warm?'warm':'cold';rebase();source()}
 /* own.js calls this with {warm, cold: {cycles, rows}, asm: [[line, n]], code, name, runs} */
 function setUser(u,quiet){
- /* Compare shows the two models only: a new result turns it off, like a click on the button */
+ /* Compare has no place for a third chart: a new result turns it off, like a click on the button */
  if(S.cmp&&!quiet){const c=$('#xscmp');if(c&&c.getAttribute('aria-pressed')==='true')c.click();S.cmp=false}
  P.user=u;P.traces.u={};SEG.u={};for(const r of ['warm','cold'])if(u[r]){P.traces.u[r]=u[r];SEG.u[r]=u[r].rows.map(x=>segs(x.at))}
  S.sel=S.note=S.st=S.src=S.selK=null;S.m='user';S.z=null;if(!u[S.run])S.run=u.warm?'warm':'cold';source()}
@@ -315,21 +324,21 @@ panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
  if(w!=='clear'){const n=panel.querySelector(`[data-a="${w}"]:not([disabled])`)||panel.querySelector('[data-a=clear]');n&&n.focus({preventScroll:true})}});
 
 /* ---------- controls above the chart, and the legend ---------- */
-$('#pbar').innerHTML=(HAS?`<span class="pgrp" role="group" aria-label="Where the cycles come from" id="psrc"><button type="button" class="chip" data-m="rtl" title="The real V2 design, simulated with Verilator">Real design</button><button type="button" class="chip" data-m="gem5" title="XiangShan's GEM5 model of V2: approximate">GEM5 model</button><button type="button" class="chip" data-m="both" title="Both charts on one cycle scale">Both</button><button type="button" class="chip" data-m="user" title="Run your own assembly on the real V2 design">Your code</button></span>`:'')+`<span class="pgrp" role="group" aria-label="Which copy"><button type="button" class="chip" data-run="warm" title="A later copy: the loop branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st copy">Cold</button></span>
+$('#pbar').innerHTML=`<span class="pgrp" role="group" aria-label="Where the cycles come from" id="psrc"><button type="button" class="chip" data-m="rtl" title="The real design (RTL), simulated with Verilator">Real design</button><button type="button" class="chip" data-m="gem5" title="XiangShan's GEM5 model: approximate">GEM5 model</button><button type="button" class="chip" data-m="both" title="Real design and model on one cycle scale">Both</button>`+(HAS?`<button type="button" class="chip" data-m="user" title="Run your own assembly on the real V2 design">Your code</button>`:'')+'</span>'+`<span class="pgrp" role="group" aria-label="Which copy"><button type="button" class="chip" data-run="warm" title="A later copy: the loop branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st copy">Cold</button></span>
 <span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button></span>
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
 <a class="btn" id="dl" download>Konata log</a>`;
 function bar(){const own=main()==='u';for(const b of $$('#pbar [data-run]')){b.setAttribute('aria-pressed',String(b.dataset.run===S.run));b.disabled=own&&!P.traces.u[b.dataset.run]}
  $('#pbar [data-view=loop]').textContent=own?'Compact':'Whole loop';$('#pbar [data-view=all]').textContent=own?'Every micro-op':'Every piece';
  for(const b of $$('#pbar [data-view]'))b.setAttribute('aria-pressed',String((b.dataset.view==='loop')===S.g));
- if(HAS)for(const b of $$('#pbar [data-m]')){b.setAttribute('aria-pressed',String(b.dataset.m===(S.cmp?'gem5':S.m)));b.disabled=S.cmp&&b.dataset.m!=='gem5';if(b.disabled)b.title='Compare shows the two models: there is no V3 run of the real design yet'}
+ for(const b of $$('#pbar [data-m]')){const m=b.dataset.m;b.dataset.t=b.dataset.t||b.title;b.setAttribute('aria-pressed',String(m===(S.cmp?S.m==='gem5'?'gem5':'rtl':S.m)));b.disabled=S.cmp&&(m==='both'||m==='user');b.title=b.disabled?'Not while Compare is on: it shows V2 and V3, either both designs or both models':b.dataset.t}
  const f=file(main());$('#dl').href=href(main());$('#dl').download=f;$('#dl').title=f}
 const href=b=>b==='u'?P.user.url(S.run):SITE+'pipeline-chart/'+file(b);
-const file=b=>b==='u'?`mycode-${S.run}.log`:`memcpy-${b==='r2'?'rtl-kmhv2':'gem5-kmh'+b}-${S.run}.log`;
+const file=b=>b==='u'?`mycode-${S.run}.log`:`memcpy-${RTL(b)?'rtl-kmh'+GB(b):'gem5-kmh'+b}-${S.run}.log`;
 $('#pbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){setM(b.dataset.m);return}if(b.dataset.run){const n=S.note;if(n&&n.run&&n.run!==b.dataset.run)S.note=null;setRun(b.dataset.run)}
  else if(b.dataset.view){const g=b.dataset.view==='loop';if(g===S.g&&S.z==null)return;S.g=g;S.z=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);else if(S.note&&(S.note.rows||[]).length)reveal(S.note.br||main(),S.note.rows[0],...(S.note.cycles||[]));renderPanel();setURL()}
  else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else toggleFit()});
-/* only stages that show up somewhere in the four traces */
+/* only stages that show up somewhere in the traces */
 const USED=new Set();for(const b in SEG)for(const r in SEG[b])for(const x of SEG[b][r])for(const s of x)USED.add(s.k);
 $('#pleg').innerHTML=ST.filter(s=>USED.has(s[0])).map(s=>`<button type="button" data-k="${s[0]}" aria-pressed="false" title="${esc(s[1])}">${key(s[0])}${LN[s[0]]}</button>`).join('');
 $('#pleg2').innerHTML='Solid: work. Pale: mostly waiting. ↻: replayed. <span id="legz"></span>';
@@ -348,7 +357,7 @@ $('#pcode').addEventListener('click',e=>{if(e.target.closest('#pedit')){window.X
  if(S.sel&&rowsOf(S.sel.b)[S.sel.r].n===n){const y=rowsOf(S.sel.b)[S.sel.r],q=R.findIndex(x=>x.n===n&&(M==='u'?x.inst>y.inst:x.iter>y.iter));if(q>=0)r=q}select(M,r,null);S.src=n;mark();reveal(M,r,(SEG[M][S.run][r][1]||SEG[M][S.run][r][0]).x)});
 
 /* ---------- notes ---------- */
-let WL=[];function forMe(n){return main()==='u'?n.br==='u':!n.br||shown().includes(n.br)||n.br==='gem5'&&shown().some(b=>!RTL(b))}
+let WL=[];function forMe(n){return main()==='u'?n.br==='u':!n.br||shown().includes(n.br)||n.br==='gem5'&&shown().some(b=>!RTL(b))||n.br==='rtl'&&S.cmp&&RTL(main())}
 function notes(){WL=(NT.watch||[]).filter(forMe);
  $('#watchL').innerHTML=WL.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${n===S.note}"><b class="t">${esc(n.title)}</b><span>${n.text.replace(/<a\b[^>]*>|<\/a>/gi,'')}</span><small>${[n.br?full(n.br):'',n.run?n.run+' run':'',n.cycles?`cycles ${n.cycles[0]} to ${n.cycles[1]}`:''].filter(Boolean).join(' · ')}</small></button>`).join('')||(main()==='u'?'<p>These notes are written by hand for the memcpy example. Select Real design above the chart to see them.</p>':'<p>No notes yet.</p>');
  $('#trustL').innerHTML=(NT.trust||[]).filter(forMe).map(n=>`<div><h3>${esc(n.title)}</h3><p>${n.text}</p>${(n.src||[]).length?`<p class="src">Source: ${n.src.map(([t,h])=>`<a href="${esc(safe(h))}">${esc(t)}</a>`).join(', ')}</p>`:''}</div>`).join('')||'<p>No notes yet.</p>'}
@@ -361,10 +370,16 @@ $('#watchL').addEventListener('click',e=>{const b=e.target.closest('button');if(
 
 /* ---------- Konata, and how the traces were made ---------- */
 function konata(){bar();$('#konataL').innerHTML=`<ol style="margin:0 0 10px;padding-left:1.3em"><li>Download the trace: ${shown().map(b=>`<a href="${href(b)}" download="${file(b)}">${file(b)}</a>`).join(', ')}.</li><li>Go to <a href="https://shioyadan.github.io/Konata/" target="_blank" rel="noopener">shioyadan.github.io/Konata</a> and open the file there.</li></ol><p class="note">Konata is a pipeline viewer by Ryota Shioya. The files hold the same cycles as this chart and follow the copy selected above the chart. Konata shows each letter once and then counts the cycles, and it picks its own colours for each file. It also counts the commit cycle, so its total is one higher.</p>`}
-function made(){const own=main()==='u',r=RTL(main()),g=shown().some(b=>!RTL(b)),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(f,l)=>`<a href="${XS}blob/${P.rtl}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`;
-$('#madeL').innerHTML=(r?(own?`<p>Your code ran on the same simulator as the memcpy example. A small wrapper calls it several times, with a wait between the runs. Cold is the first run, warm the last.</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th. In copies 2 to 4 the loop branch is still mispredicted and the copy takes 101 to 109 cycles; from the 5th on it takes 94 or 95.</p>`)+`
-<p>The design is <a href="${XS}tree/${P.rtl}">XiangShan kunminghu-v2 at ${P.rtl.slice(0,8)}</a> in its full-size configuration, KunminghuV2Config, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). As shipped, that trace keeps only the first micro-op of a split instruction, so a small patch adds the others. The patch changes only the log: with and without it, every instruction is fetched and committed in the same cycle. <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patch, program and build steps</a>.</p>
-<table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${[['f','frontend/IFU.scala',997],['d','backend/decode/DecodeStage.scala',90],['r','backend/rename/Rename.scala',99],['i','backend/issue/IssueQueue.scala',117],['a','backend/datapath/DataPath.scala',604],['g','backend/datapath/DataPath.scala',605],['e','backend/fu/FuncUnit.scala',109],['b','backend/fu/FuncUnit.scala',110],['w','backend/rob/Rob.scala',154],['c','backend/rob/Rob.scala',820]].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX('r2',k))} <span class="note">${F(f,l)}</span></td></tr>`).join('')}</tbody></table>
+/* where each stage is logged, V2 and V3 RTL */
+const LOG={r2:[['f','frontend/IFU.scala',997],['d','backend/decode/DecodeStage.scala',90],['r','backend/rename/Rename.scala',99],['i','backend/issue/IssueQueue.scala',117],['a','backend/datapath/DataPath.scala',604],['g','backend/datapath/DataPath.scala',605],['e','backend/fu/FuncUnit.scala',109],['b','backend/fu/FuncUnit.scala',110],['w','backend/rob/Rob.scala',154],['c','backend/rob/Rob.scala',820]],
+ r3:[['f','frontend/ifu/Ifu.scala',638],['d','backend/vector/Decoder/DecodeStage.scala',103],['r','backend/rename/Rename.scala',108],['i','backend/issue/IssueQueue.scala',99],['a','backend/datapath/DataPath.scala',610],['e','backend/fu/FuncUnit.scala',176],['b','backend/fu/FuncUnit.scala',177],['w','backend/rob/Rob.scala',2116],['c','backend/rob/Rob.scala',2100]]};
+const RUNS={r2:'In copies 2 to 4 the loop branch is still mispredicted and the copy takes 101 to 109 cycles; from the 5th on it takes 94 or 95.',r3:'The first four copies take 88, 46, 89 and 90 cycles, because loop branches are still mispredicted; from the 5th on a copy takes 36 or 37.'};
+const PATCH={r2:'As shipped, that trace keeps only the first micro-op of a split instruction, so a small patch adds the others. The patch changes only the log: with and without it, every instruction is fetched and committed in the same cycle.',
+ r3:'As shipped, that trace does not log when an instruction reaches the decoder or when a store address enters its pipe, so a small patch adds both. The patch only adds log lines. The register-read stage is logged, but for the wrong instruction, so it is left out here.'};
+function made(){const own=main()==='u',r=RTL(main()),D=own?['r2']:order().filter(RTL),g=shown().some(b=>!RTL(b)),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
+$('#madeL').innerHTML=(r?(own?`<p>Your code ran on the same simulator as the memcpy example. A small wrapper calls it several times, with a wait between the runs. Cold is the first run, warm the last.</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
+<p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patch, program and build steps</a>.</p>
+<table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${LOG[d].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX(d,k))} <span class="note">${F(d,f,l)}${d==='r3'&&k==='d'?', logged by our patch':''}</span></td></tr>`).join('')}</tbody></table>`).join('')+`
 <p class="note">A stage lasts until the next recorded one. The trace keeps the first time an instruction reaches a stage, so a retry makes the stage before the next one look longer.</p>`:'')+(r&&g?'<h3>The GEM5 model</h3>':'')+(g?`<p>The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips. A small bare-metal program copies the same buffers 4 times, with a wait between the copies. Cold is the 1st copy. Warm is the 4th. The loads are as fast in the 1st copy as in the 4th, because the program has just filled the source buffer; the extra cycles come mainly from mispredicted loop branches. The 3rd copy ends in the same cycle as the 4th; only some commit times and the <code>ret</code> differ.</p>
 <p>The model is <a href="${GH}tree/${P.commit}">XiangShan GEM5 at ${P.commit.slice(0,8)}</a> with <a href="${GH}blob/${P.commit}/${P.configs.v2}">${P.configs.v2}</a> for V2 and <a href="${GH}blob/${P.commit}/${P.configs.v3}">${P.configs.v3}</a> for V3, both unmodified. Its lifetime trace records the cycle in which each instruction enters each stage. Cycle 0 is the fetch of the first instruction.</p>
 <table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the model</th></tr></thead><tbody>${ST.map(s=>`<tr><th scope="row">${key(s[0])}${esc(s[1])}</th><td>${esc(s[2])}${s[0]==='D'?' Never recorded in these runs.':s[0]==='b'?' In these runs always the same cycle as writeback, so the chart shows w.':''}</td></tr>`).join('')}</tbody></table>

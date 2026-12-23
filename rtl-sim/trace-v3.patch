@@ -1,0 +1,28 @@
+diff --git a/src/main/scala/xiangshan/backend/vector/Decoder/DecodeStage.scala b/src/main/scala/xiangshan/backend/vector/Decoder/DecodeStage.scala
+index 723abbc42..cc983353a 100644
+--- a/src/main/scala/xiangshan/backend/vector/Decoder/DecodeStage.scala
++++ b/src/main/scala/xiangshan/backend/vector/Decoder/DecodeStage.scala
+@@ -101,6 +101,9 @@ class DecodeStageImp(
+ 
+   for (i <- decodeChannels.in.mops.indices) {
+     val inMopBits = in.mop(i).bits
++    // trace only: V3 has no decode timestamp of its own
++    inMopBits.debug.foreach(x => utility.PerfCCT.updateInstPos(
++      x.debug_seqNum, utility.PerfCCT.InstPos.AtDecode.id.U, in.mop(i).valid, clock, reset))
+ 
+     decodeChannels.in.redirect := in.redirect.valid
+     decodeChannels.in.renameCanAccept := out.uop.head.ready
+diff --git a/src/main/scala/xiangshan/mem/pipeline/NewStoreUnit.scala b/src/main/scala/xiangshan/mem/pipeline/NewStoreUnit.scala
+index 0efce2869..4d7a0a4b6 100644
+--- a/src/main/scala/xiangshan/mem/pipeline/NewStoreUnit.scala
++++ b/src/main/scala/xiangshan/mem/pipeline/NewStoreUnit.scala
+@@ -89,6 +89,9 @@ class StoreUnitS0(param: ExeUnitParams)(
+   val stinFullva = TraceRTLChoose(stin.src(0) + SignExt(stin.imm(11,0), XLEN), SignExt(stinTraceVAddr, XLEN))
+   val stinSize = Cat(0.U, LSUOpType.size(stinUop.fuOpType))
+   scalarIssue.valid := io.stin.valid
++  // trace only: time the store address enters the unit, like NewLoadUnit does for loads
++  io.stin.bits.debug_seqNum.foreach(x => utility.PerfCCT.updateInstPos(
++    x, utility.PerfCCT.InstPos.AtFU.id.U, io.stin.valid, clock, reset))
+   scalarIssue.bits.entrance := StoreEntrance.scalarIssue.U
+   scalarIssue.bits.accessType.instrType := InstrType.scalar.U
+   scalarIssue.bits.accessType.isCbo := LSUOpType.isCboAll(stinUop.fuOpType)
