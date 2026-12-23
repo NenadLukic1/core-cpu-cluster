@@ -10,6 +10,10 @@ An interactive, single-page explainer of how a **core**, a **CPU** and a **clust
 - [Core blocks guide](https://nenadlukic1.github.io/core-cpu-cluster/core-blocks/): one level below the core diagram: the parts inside each Kunminghu V2 block, from the branch predictor to the TLBs.
 - [Pipeline timeline: memcpy](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): a Konata-style chart of a vector memcpy loop, one row per micro-op and one column per cycle, simulated with XiangShan's GEM5 model (not the RTL).
 
+## Simulating the real design
+
+[`rtl-sim/`](rtl-sim/) rebuilds a cycle-by-cycle simulator of the real Kunminghu V2 design (RTL) with Verilator and runs the memcpy test on it.
+
 ## Run locally
 
 It is one static file with no build step. Open `index.html` in a browser. (Fonts load from Google Fonts, so text falls back to a system font offline.)

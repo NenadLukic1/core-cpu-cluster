@@ -1,0 +1,52 @@
+diff --git a/src/main/scala/xiangshan/backend/decode/DecodeStage.scala b/src/main/scala/xiangshan/backend/decode/DecodeStage.scala
+index 2b425bbd2..08fa23286 100644
+--- a/src/main/scala/xiangshan/backend/decode/DecodeStage.scala
++++ b/src/main/scala/xiangshan/backend/decode/DecodeStage.scala
+@@ -245,9 +245,7 @@ class DecodeStage(implicit p: Parameters) extends XSModule
+       SrcType.isVp(s) && (l === 0.U)
+     }.reduce(_ || _)
+     inst.bits.srcType(3) := Mux(srcType0123HasV0, SrcType.v0, finalDecodedInst(i).srcType(3))
+-    when (inst.bits.uopIdx =/= 0.U) {
+-      inst.bits.debug_seqNum := 0.U.asTypeOf(new InstSeqNum)
+-    }
++    // trace only: keep the sequence number on every uop (numbered in DecodeUnitComp)
+   }
+ 
+   io.out.map(x =>
+diff --git a/src/main/scala/xiangshan/backend/decode/DecodeUnitComp.scala b/src/main/scala/xiangshan/backend/decode/DecodeUnitComp.scala
+index 2b1b62c86..7f94151ee 100644
+--- a/src/main/scala/xiangshan/backend/decode/DecodeUnitComp.scala
++++ b/src/main/scala/xiangshan/backend/decode/DecodeUnitComp.scala
+@@ -2027,6 +2027,8 @@ class DecodeUnitComp()(implicit p : Parameters) extends XSModule with DecodeUnit
+   val complexNum = Mux(uopRes > readyCounter, readyCounter, uopRes)
+ 
+   fixedDecodedInst := csBundle
++  // trace only: one lifetime row per uop, numbered by position
++  fixedDecodedInst.zipWithIndex.foreach { case (d, i) => d.debug_seqNum.uopIdx := i.U }
+ 
+   // when vstart is not zero, the last uop will modify vstart to zero
+   // therefore, blockback and flush pipe
+diff --git a/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala b/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala
+index 234d4110a..6783bddbc 100644
+--- a/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala
++++ b/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala
+@@ -217,6 +217,7 @@ class LoadUnit(implicit p: Parameters) extends XSModule
+ 
+ 
+   PerfCCT.updateInstPos(io.ldin.bits.uop.debug_seqNum, PerfCCT.InstPos.AtFU.id.U, io.ldin.valid, clock, reset)
++  PerfCCT.updateInstPos(io.vecldin.bits.uop.debug_seqNum, PerfCCT.InstPos.AtFU.id.U, io.vecldin.valid, clock, reset) // trace only
+ 
+   val s1_ready, s2_ready, s3_ready = WireInit(false.B)
+ 
+diff --git a/src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala b/src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala
+index 185d5d25f..a34186d3f 100644
+--- a/src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala
++++ b/src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala
+@@ -80,6 +80,7 @@ class StoreUnit(implicit p: Parameters) extends XSModule
+   })
+ 
+   PerfCCT.updateInstPos(io.stin.bits.uop.debug_seqNum, PerfCCT.InstPos.AtFU.id.U, io.stin.valid, clock, reset)
++  PerfCCT.updateInstPos(io.vecstin.bits.uop.debug_seqNum, PerfCCT.InstPos.AtFU.id.U, io.vecstin.valid, clock, reset) // trace only
+ 
+   val s1_ready, s2_ready, s3_ready = WireInit(false.B)
+ 
