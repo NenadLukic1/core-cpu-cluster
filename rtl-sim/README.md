@@ -1,24 +1,79 @@
 # Simulating the real XiangShan V2 design
 
-This folder rebuilds `emu`, a Verilator simulation of the full-size XiangShan Kunminghu V2 core, and runs the vector memcpy test on it. `emu` logs the cycle in which every micro-op enters each pipeline stage.
+Run your own RISC-V assembly on the real XiangShan Kunminghu V2 core and see every pipeline stage, cycle by cycle, in [Konata](https://github.com/shioyadan/Konata).
 
-`emu` itself is not in this repository. See [Licences](#licences).
+This needs `emu`, a Verilator simulation of the full-size core. `emu` is not in this repository (see [Licences](#licences)), so you build it once. After that, each program takes a few minutes.
 
-## Build and run
+Working with Claude? Follow [WITH-CLAUDE.md](WITH-CLAUDE.md).
+
+## Build the simulator, once
 
 ```bash
 ./build.sh ~/xs-v2
 ```
 
+See [What the build needs](#what-the-build-needs) first: it takes about an hour and a half and 32 GB of memory (RAM plus swap).
+
+## Run your code
+
 ```bash
-./run.sh ~/xs-v2/v2/build/verilator-compile/emu ~/xs-v2/memcpy
+./run.sh mycode.S
 ```
 
-`run.sh` writes the trace to `build/<time>.db` in the output folder: an SQLite file with the table `LifeTimeCommitTrace`. Rows with `AtCommit = 0` are instructions that never committed.
+It compiles the code, simulates 8 runs of it and writes two Konata logs to `out/mycode/`: `mycode-cold.log` (the first run) and `mycode-warm.log` (the last run, with caches and branch prediction warmed up). Open them in Konata.
 
-## What it needs
+Try it with `examples/memcpy.S` (vector copy) or `examples/sum.S` (a plain loop).
 
-Ubuntu 24.04 with `build-essential git curl zstd python3 perl device-tree-compiler default-jdk libsqlite3-dev zlib1g-dev libzstd-dev gcc-riscv64-linux-gnu`.
+### What the code should look like
+
+Write only the part you want to see. It starts at the first instruction of the file, and the `ret` at the end is optional.
+
+| Register | Value at the start |
+|---|---|
+| `a0` | address of a destination buffer |
+| `a1` | address of a source buffer, filled with a pattern |
+| `a2` | size in bytes: 512, or the value of `--size` |
+| `a3` | address of a second source buffer, same contents |
+| `sp` | a 64 KB stack |
+
+- You may change every register except `ra`. If your code calls a function, save `ra` first.
+- Your own data can go in a `.data` section in the same file.
+- Integer, floating-point, bit-manipulation (Zba, Zbb, Zbs) and vector (RVV 1.0, VLEN 128) instructions are enabled.
+- Compressed instructions are off, so each instruction takes 4 bytes. Put `.option rvc` in your file to turn them on.
+- There is no operating system: no `printf`, no files, no system calls.
+
+`./run.sh --help` lists the options.
+
+### Good to know
+
+- The script does not check that your code computes the right result. An exception (such as an illegal instruction) and an endless loop are reported. A wrong address is not always: loading from address 0, for example, does not stop the run.
+- Speed is about 80 simulated cycles per second. Each run adds about 1,000 cycles of waiting around your code.
+- Some instructions become several micro-ops, shown as `[1/2]`, `[2/2]`. Some pairs are joined into one, shown as `first + second`.
+- `D` (dispatch queue) is never recorded, and a stage shows the first time an instruction reached it. A retry makes the stage before it look longer.
+
+### The chart in the guide
+
+It was made from `memcpy.S`, a complete program with its own `_start`:
+
+```bash
+./run.sh --entry memcpy_rvv -n 12 memcpy.S
+```
+
+The script lays the program out slightly differently in memory than the original build did. A repeat gave the same cold run (123 cycles) and 95 instead of 94 cycles for the warm one.
+
+## What the build needs
+
+Ubuntu 24.04 on a 64-bit Intel or AMD computer, about 25 GB of free disk, and:
+
+```bash
+sudo apt install build-essential git curl zstd python3 perl device-tree-compiler default-jdk libsqlite3-dev zlib1g-dev libzstd-dev gcc-riscv64-linux-gnu
+```
+
+With less than 32 GB of RAM, add swap first. This adds 26 GB:
+
+```bash
+sudo fallocate -l 26G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+```
 
 Measured on 4 CPU cores with 16 GB of RAM and 26 GB of swap (up to 10.5 GB of the swap was used):
 
@@ -30,9 +85,9 @@ Measured on 4 CPU cores with 16 GB of RAM and 26 GB of swap (up to 10.5 GB of th
 | Verilator | 9.1 min | 9.4 GB |
 | C++ compile, `-j3` | 59 min | 13.6 GB |
 
-A first Scala compile takes a few minutes longer. A memcpy run takes about 2 to 5 minutes and 0.2 GB.
+`build.sh` collects the commands that were run one by one for this build. The collected script has not yet been run from start to finish.
 
-`build.sh` collects the commands that were run one by one for this build. The collected script has not been run from start to finish.
+Running code needs only `gcc-riscv64-linux-gnu`, `python3`, `libsqlite3-0`, `zlib1g` and `libzstd1`.
 
 ## Versions
 
@@ -47,4 +102,4 @@ A first Scala compile takes a few minutes longer. A memcpy run takes about 2 to 
 
 `trace.patch` changes files of [XiangShan](https://github.com/OpenXiangShan/XiangShan), Copyright (c) Institute of Computing Technology, Chinese Academy of Sciences, Beijing Institute of Open Source Chip and Peng Cheng Laboratory, under the [Mulan PSL v2](http://license.coscl.org.cn/MulanPSL2).
 
-The compiled `emu` is not shared here because it includes [OpenNCB](https://github.com/OpenXiangShan/OpenNCB), which had no licence file or licence header when checked on 23 December 2026.
+The compiled `emu` is not shared here because it includes [OpenNCB](https://github.com/OpenXiangShan/OpenNCB), which had no licence file or licence header when checked on 23 December 2026. Build your own copy and do not post it publicly.

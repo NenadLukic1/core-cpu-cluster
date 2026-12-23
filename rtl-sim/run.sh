@@ -1,9 +1,66 @@
 #!/usr/bin/env bash
-# Builds the memcpy test and runs it on emu.   Usage: ./run.sh <emu> <output folder> [number of copies, default 12]
+# Runs assembly code on emu, the simulator of the real XiangShan V2 design, and writes Konata logs.
+usage() { cat <<'U'
+Usage: ./run.sh [options] mycode.S
+
+  --emu FILE       the simulator (default: $EMU, then ./emu, then ~/xs-v2/v2/build/verilator-compile/emu)
+  -o DIR           output folder (default: out/<name of the file>)
+  -n RUNS          how many times to run the code (default 8). The first run is "cold", the last one "warm"
+  --size BYTES     value of a2, and how much of the source buffers is filled (default 512, at most 65536)
+  --entry NAME     only for a complete program with its own _start: the function to chart
+  --max-cycles N   stop after N cycles (default 50000, roughly 10 minutes)
+
+Your code starts at the first instruction of the file, with a0 = destination, a1 = source, a2 = size, a3 = second source.
+U
+}
 set -euo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd); EMU=$(realpath "$1"); mkdir -p "$2/build"; cd "$2"; N=${3:-12}
-riscv64-linux-gnu-gcc -march=rv64gcv -mabi=lp64d -nostdlib -nostartfiles -static -DRUNS="$N" -Wl,-T,"$HERE/l.ld" -Wl,--build-id=none -o "memcpy$N.elf" "$HERE/memcpy.S"
-riscv64-linux-gnu-objcopy -O binary "memcpy$N.elf" "memcpy$N.bin"
-# the trace database is written to $NOOP_HOME/build/<time>.db
-NOOP_HOME=$PWD "$EMU" -i "memcpy$N.bin" --no-diff --dump-db --dump-select-db lifetime -C 200000 > run.log 2>&1
-grep -a "TRAP\|IPC" run.log; ls build/*.db
+die() { echo "Error: $*" >&2; exit 1; }
+HERE=$(cd "$(dirname "$0")" && pwd); EMU=${EMU:-}; OUT=; N=8; SIZE=512; ENTRY=; MAX=50000; SRC=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0;;
+    --emu|-o|-n|--size|--entry|--max-cycles) [ $# -ge 2 ] || die "$1 needs a value"
+      case "$1" in --emu) EMU=$2;; -o) OUT=$2;; -n) N=$2;; --size) SIZE=$2;; --entry) ENTRY=$2;; --max-cycles) MAX=$2;; esac; shift 2;;
+    -*) usage >&2; die "unknown option $1";;
+    *) [ -z "$SRC" ] || die "give one file only"; SRC=$1; shift;;
+  esac
+done
+[ -n "$SRC" ] || { usage >&2; exit 1; }
+[ -f "$SRC" ] || die "no such file: $SRC"
+for v in "$N" "$SIZE" "$MAX"; do [[ $v =~ ^[1-9][0-9]*$ ]] || die "not a positive whole number: $v"; done
+[ "$SIZE" -le 65536 ] || die "--size can be at most 65536"
+P=riscv64-linux-gnu-
+command -v ${P}gcc >/dev/null || die "the RISC-V compiler is missing. On Ubuntu: sudo apt install gcc-riscv64-linux-gnu"
+if [ -z "$EMU" ]; then for e in "$HERE/emu" "$HOME/xs-v2/v2/build/verilator-compile/emu"; do [ -f "$e" ] && { EMU=$e; break; }; done; fi
+[ -n "$EMU" ] || die "no simulator found. Build it with build.sh, or pass --emu FILE. See README.md"
+[ -f "$EMU" ] || die "no such file: $EMU"
+case "$EMU" in *.xz) die "$EMU is compressed. Unpack it first: xz -dk '$EMU'";; esac
+[ -x "$EMU" ] || die "the simulator is not executable. Run: chmod +x '$EMU'"
+EMU=$(realpath "$EMU"); SRC=$(realpath "$SRC"); NAME=$(basename "$SRC"); NAME=${NAME%.*}
+OUT=${OUT:-out/$NAME}; mkdir -p "$OUT/build"; OUT=$(realpath "$OUT"); cd "$OUT"
+rm -f build/*.db trace.db "$NAME"-warm.log "$NAME"-cold.log
+
+# 1. compile: on its own first, so that mistakes are reported with your file name and line
+CC=(${P}gcc -march=rv64gcv_zba_zbb_zbs -mabi=lp64d -mno-relax -fno-pic -x assembler-with-cpp "-I$(dirname "$SRC")" "-DRUNS=$N" "-DSIZE=$SIZE")
+"${CC[@]}" -c -o code.o "$SRC" || die "the code does not assemble (see above)"
+LINK=(-nostdlib -nostartfiles -static "-Wl,-T,$HERE/l.ld" -Wl,--build-id=none -Wl,--no-warn-rwx-segments)
+if ${P}nm code.o | grep -q ' T _start$'; then
+  [ -n "$ENTRY" ] || die "this file has its own _start. Say which function to chart: --entry NAME"
+  "${CC[@]}" "${LINK[@]}" -o prog.elf "$SRC"
+else
+  [ -z "$ENTRY" ] || die "--entry is only for a complete program with its own _start"
+  ENTRY=user_code
+  "${CC[@]}" "${LINK[@]}" "-DUSER_FILE=\"$SRC\"" -o prog.elf "$HERE/wrap.S" || die "the code does not link (see above)"
+fi
+rm -f code.o
+${P}objcopy -O binary prog.elf prog.bin
+${P}objdump -d prog.elf > prog.dis
+
+# 2. simulate. The trace database is written to $NOOP_HOME/build/<time>.db
+echo "Simulating $N runs of $NAME (about 80 cycles per second, so a few minutes)..."
+NOOP_HOME=$PWD "$EMU" -i prog.bin --no-diff --dump-db --dump-select-db lifetime -C "$MAX" > emu.log 2>&1 || true
+set -- build/*.db; [ -f "$1" ] || { tail -5 emu.log >&2; die "the simulator wrote no trace. Full output: $OUT/emu.log"; }
+mv "$1" trace.db; rmdir build
+
+# 3. convert
+python3 -I "$HERE/konata.py" --dir "$OUT" --name "$NAME" --entry "$ENTRY" --runs "$N"
