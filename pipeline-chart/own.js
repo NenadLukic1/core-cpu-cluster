@@ -47,7 +47,7 @@ let urls=[];
 function show(logs,code,name,quiet){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k]);const a=u.warm||u.cold;u.runs=a.runs;
  if(code)u.asm=code.replace(/\s+$/,'').split(/\r?\n/).map((l,i)=>[l,i]);
  else{const pcs=new Map();for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)if(!pcs.has(r.pc))pcs.set(r.pc,r.text);const s=[...pcs.keys()].sort((x,y)=>x-y),at=new Map(s.map((x,i)=>[x,i]));u.asm=s.map((x,i)=>[pcs.get(x),i]);for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)r.n=at.get(r.pc)}
- urls.forEach(x=>URL.revokeObjectURL(x));const made={};urls=[];u.url=r=>{if(!made[r]&&logs[r]){made[r]=URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'}));urls.push(made[r])}return made[r]||'#'};
+ urls.forEach(x=>URL.revokeObjectURL(x));const made={};urls=[];u.text=r=>logs[r]||'';u.url=r=>{if(!made[r]&&logs[r]){made[r]=URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'}));urls.push(made[r])}return made[r]||'#'};
  X.setUser(u,quiet);put('sessionStorage','xs-user',JSON.stringify({logs,code,name}))}
 
 /* ---------- the editor ---------- */
