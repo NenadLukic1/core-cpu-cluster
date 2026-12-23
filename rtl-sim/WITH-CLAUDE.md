@@ -5,14 +5,14 @@ You paste assembly, Claude runs it on a simulator of the real XiangShan V2 core,
 ## What you need
 
 - Claude Code, either in the cloud ([claude.ai/code](https://claude.ai/code)) or on your own Linux computer (Windows works through WSL). An ordinary Claude chat cannot do this.
-- The first time only: about an hour and a half for Claude to build the simulator. See [what the build needs](README.md#what-the-build-needs).
+- The first time only: up to two hours for Claude to build the simulator. See [what the build needs](README.md#what-the-build-needs).
 - Konata, a free program for Windows, Mac and Linux, to open the result.
 
 ## 1. First time: build the simulator
 
 Start a Claude Code session and paste:
 
-> Clone https://github.com/NenadLukic1/core-cpu-cluster and read rtl-sim/README.md. Check that this machine has what the build needs: packages, disk, and 32 GB of RAM plus swap. Tell me what you want to install or change before you do it. Then run rtl-sim/build.sh in the background and tell me when it is done. When it works, test it with rtl-sim/examples/memcpy.S, compress the emu file with xz and send it to me.
+> Clone https://github.com/NenadLukic1/core-cpu-cluster and read rtl-sim/README.md. Check that this machine has what the build needs: packages, disk, and 32 GB of RAM plus swap. Tell me what you want to install or change before you do it. Then run rtl-sim/build.sh in the background and tell me when it is done. It can take two hours, so make sure that no time limit stops it. When it works, test it with rtl-sim/examples/memcpy.S, compress the emu file with xz and send it to me.
 
 **Keep the `emu` file** (about 18 MB). A cloud session is deleted after a while, and with this file you skip the build next time. Do not post it publicly: one part of it has no licence.
 

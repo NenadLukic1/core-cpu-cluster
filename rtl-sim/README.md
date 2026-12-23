@@ -12,7 +12,7 @@ Working with Claude? Follow [WITH-CLAUDE.md](WITH-CLAUDE.md).
 ./build.sh ~/xs-v2
 ```
 
-See [What the build needs](#what-the-build-needs) first: it takes about an hour and a half and 32 GB of memory (RAM plus swap).
+See [What the build needs](#what-the-build-needs) first: it takes up to two hours and 32 GB of memory (RAM plus swap).
 
 ## Run your code
 
@@ -85,7 +85,7 @@ Measured on 4 CPU cores with 16 GB of RAM and 26 GB of swap (up to 10.5 GB of th
 | Verilator | 9.1 min | 9.4 GB |
 | C++ compile, `-j3` | 59 min | 13.6 GB |
 
-`build.sh` collects the commands that were run one by one for this build. The collected script has not yet been run from start to finish.
+The table is from running the steps one by one. `build.sh` was then run from start to finish on the same computer: it took 1 hour 48 minutes, and the `emu` it built gives the same cycles for both examples as the first one.
 
 Running code needs only `gcc-riscv64-linux-gnu`, `python3`, `libsqlite3-0`, `zlib1g` and `libzstd1`.
 
