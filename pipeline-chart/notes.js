@@ -54,6 +54,10 @@ watch:[
   text:'The <code>bnez</code> of trip 1 is done in cycle 14, and trip 2 is fetched only in 22. In the warm run the branch is predicted correctly and trip 2 is fetched in cycle 1.'}
 ],
 trust:[
+ {title:'Your code on the real design',br:'u',
+  text:'The cycles come from the V2 source code itself (RTL), simulated clock by clock, as for the memcpy example. The memory behind the caches is a simple model. Other code around yours can move the result by a few cycles.'},
+ {title:'What is not checked',br:'u',
+  text:'Only the timing is shown. Nothing checks that your code computes the right result. If it has to retry something, for example after a data-cache bank conflict, the stage looks longer and the reason is not recorded.'},
  {title:'The real design, in a simulator',br:'r2',
   text:'These cycles come from the V2 source code itself (RTL), compiled with Verilator and run clock by clock. They are what this design does with this program. It is not a measurement of a chip: the memory behind the caches is a simple model. In this loop the data is already in the L1 cache.',
   src:[['design, V2 RTL',X.replace('blob/','tree/')+'f2145ad6dd8cd2568711123c28ea5859ef1a60f6'],['patch, program and build steps','https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim']]},

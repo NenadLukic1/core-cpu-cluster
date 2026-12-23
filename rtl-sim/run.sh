@@ -41,7 +41,7 @@ OUT=${OUT:-out/$NAME}; mkdir -p "$OUT/build"; OUT=$(realpath "$OUT"); cd "$OUT"
 rm -f build/*.db trace.db "$NAME"-warm.log "$NAME"-cold.log
 
 # 1. compile: on its own first, so that mistakes are reported with your file name and line
-CC=(${P}gcc -march=rv64gcv_zba_zbb_zbs -mabi=lp64d -mno-relax -fno-pic -x assembler-with-cpp "-I$(dirname "$SRC")" "-DRUNS=$N" "-DSIZE=$SIZE")
+CC=(${P}gcc -march=rv64gcv_zba_zbb_zbs -mabi=lp64d -mno-relax -fno-pic -g -x assembler-with-cpp "-I$(dirname "$SRC")" "-DRUNS=$N" "-DSIZE=$SIZE")
 "${CC[@]}" -c -o code.o "$SRC" || die "the code does not assemble (see above)"
 LINK=(-nostdlib -nostartfiles -static "-Wl,-T,$HERE/l.ld" -Wl,--build-id=none -Wl,--no-warn-rwx-segments)
 if ${P}nm code.o | grep -q ' T _start$'; then
@@ -54,7 +54,7 @@ else
 fi
 rm -f code.o
 ${P}objcopy -O binary prog.elf prog.bin
-${P}objdump -d prog.elf > prog.dis
+${P}objdump -d -l prog.elf > prog.dis
 
 # 2. simulate. The trace database is written to $NOOP_HOME/build/<time>.db
 echo "Simulating $N runs of $NAME (about 80 cycles per second, so a few minutes)..."
@@ -63,4 +63,4 @@ set -- build/*.db; [ -f "$1" ] || { tail -5 emu.log >&2; die "the simulator wrot
 mv "$1" trace.db; rmdir build
 
 # 3. convert
-python3 -I "$HERE/konata.py" --dir "$OUT" --name "$NAME" --entry "$ENTRY" --runs "$N"
+python3 -I "$HERE/konata.py" --dir "$OUT" --name "$NAME" --entry "$ENTRY" --runs "$N" --source "$SRC"

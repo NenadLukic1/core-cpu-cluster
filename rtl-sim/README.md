@@ -24,6 +24,21 @@ It compiles the code, simulates 8 runs of it and writes two Konata logs to `out/
 
 Try it with `examples/memcpy.S` (vector copy) or `examples/sum.S` (a plain loop).
 
+### Or run it from the guide
+
+Start the helper and leave it running:
+
+```bash
+python3 serve.py
+```
+
+Open the [Pipeline timeline page](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/), press **Run your own code**, paste the assembly and press **Show Konata**. The browser may ask whether the site can connect to your device: allow it. In Safari, use the copy that the helper serves at http://127.0.0.1:8750/pipeline-chart/.
+
+- The page sends your code only to the helper on your own computer. It is not uploaded, and nobody else sees it or the chart.
+- The helper listens on this computer only and answers only the guide. It deletes the code and the trace when the run ends.
+- The page keeps the text of the editor in your browser, and the last result until you close the tab.
+- It has been tested with Chromium on Linux, not with other browsers or WSL.
+
 ### What the code should look like
 
 Write only the part you want to see. It starts at the first instruction of the file, and the `ret` at the end is optional.
@@ -39,6 +54,7 @@ Write only the part you want to see. It starts at the first instruction of the f
 - You may change every register except `ra`. If your code calls a function, save `ra` first.
 - Your own data can go in a `.data` section in the same file.
 - Integer, floating-point, bit-manipulation (Zba, Zbb, Zbs) and vector (RVV 1.0, VLEN 128) instructions are enabled.
+- The box in the guide takes the same kind of code. A complete program with its own `_start` works only with `run.sh`.
 - Compressed instructions are off, so each instruction takes 4 bytes. Put `.option rvc` in your file to turn them on.
 - There is no operating system: no `printf`, no files, no system calls.
 

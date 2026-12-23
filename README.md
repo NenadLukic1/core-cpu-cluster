@@ -12,7 +12,7 @@ An interactive, single-page explainer of how a **core**, a **CPU** and a **clust
 
 ## Simulating the real design
 
-[`rtl-sim/`](rtl-sim/) rebuilds a cycle-by-cycle simulator of the real Kunminghu V2 design (RTL) with Verilator and runs your own assembly on it: one command turns a `.S` file into a Konata log. With Claude, follow [`WITH-CLAUDE.md`](rtl-sim/WITH-CLAUDE.md).
+[`rtl-sim/`](rtl-sim/) rebuilds a cycle-by-cycle simulator of the real Kunminghu V2 design (RTL) with Verilator and runs your own assembly on it: one command turns a `.S` file into a Konata log. With the helper `serve.py` running, you can also paste the code into the Pipeline timeline page and see the chart there. With Claude, follow [`WITH-CLAUDE.md`](rtl-sim/WITH-CLAUDE.md).
 
 ## Run locally
 

@@ -15,18 +15,23 @@ def fail(msg):
     sys.exit('Error: ' + msg)
 
 
-def disassembly(path):
-    """pc -> (length in bytes, text), and symbol -> pc"""
-    code, sym = {}, {}
+def disassembly(path, source):
+    """pc -> (length in bytes, text), symbol -> pc, and pc -> line of the source file"""
+    code, sym, lines, cur = {}, {}, {}, None
     for line in open(path):
         m = re.match(r'([0-9a-f]+) <(.+)>:$', line)
         if m:
             sym[m[2]] = int(m[1], 16)
             continue
+        m = re.match(r'(/.*):(\d+)( \(discriminator \d+\))?$', line)
+        if m:
+            cur = int(m[2]) if source and os.path.realpath(m[1]) == source else None
+            continue
         m = re.match(r'\s*([0-9a-f]+):\s+([0-9a-f]{4,8})\s+(.*)', line)
         if m:
             code[int(m[1], 16)] = (len(m[2]) // 2, re.sub(r'\s+', ' ', m[3].split(' # ')[0]).strip())
-    return code, sym
+            if cur: lines[int(m[1], 16)] = cur
+    return code, sym, lines
 
 
 def split_runs(rows, code, entry):
@@ -56,7 +61,7 @@ def fused(run, code):
     return out
 
 
-def write_log(path, run, code, note):
+def write_log(path, run, code, lines, note):
     t0, hidden = run[0]['AtFetch'], fused(run, code)
     size = {}
     for r in run:
@@ -73,6 +78,7 @@ def write_log(path, run, code, note):
         if i in hidden: text += ' + ' + hidden[i]
         if size[r['SN']] > 1: text += f" [{r['UopIdx'] + 1}/{size[r['SN']]}]"
         head = [f'I\t{i}\t{i}\t0', f"L\t{i}\t0\t{r['PC']:08x}: {text}", f'L\t{i}\t1\t' + ', '.join(f'{k} {at[k]}' for k in ORDER if k in at)]
+        if r['PC'] in lines: head.append(f"L\t{i}\t1\t\\nLine {lines[r['PC']]}")
         if i in hidden: head.append(f'L\t{i}\t1\t\\nTwo instructions joined into one micro-op by the core.')
         if i == 0: head.append(f'L\t{i}\t1\t\\n{note}')
         ev.append((ts[0], i, 0, head))
@@ -95,8 +101,9 @@ def main():
     p = argparse.ArgumentParser()
     for a in ('--dir', '--name', '--entry'): p.add_argument(a, required=True)
     p.add_argument('--runs', type=int, required=True)
+    p.add_argument('--source')
     o = p.parse_args()
-    code, sym = disassembly(os.path.join(o.dir, 'prog.dis'))
+    code, sym, lines = disassembly(os.path.join(o.dir, 'prog.dis'), o.source and os.path.realpath(o.source))
     if o.entry not in sym: fail(f'the program has no function called {o.entry}')
     db = sqlite3.connect(os.path.join(o.dir, 'trace.db'))
     db.row_factory = sqlite3.Row
@@ -124,7 +131,7 @@ def main():
     for kind, i in (('cold', 0), ('warm', -1)):
         if kind == 'warm' and len(runs) == 1: break
         path = os.path.join(o.dir, f'{o.name}-{kind}.log')
-        write_log(path, runs[i], code, note)
+        write_log(path, runs[i], code, lines, note + '\\nCycles per run: ' + ', '.join(map(str, span)))
         n = len({r['SN'] for r in runs[i]}) + len(fused(runs[i], code))
         print(f'{kind}: {span[i]} cycles, {n} instructions, {len(runs[i])} rows  ->  {path}')
         if len(runs[i]) > 5000: print('  That is a large chart. A smaller --size makes it easier to read.')
