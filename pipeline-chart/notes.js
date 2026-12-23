@@ -7,6 +7,21 @@ const G='https://github.com/OpenXiangShan/GEM5/blob/51fda4fe258dd9635c243392ed93
 const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 window.XS_PIPE_NOTES={
 watch:[
+ /* ---------- V2 design (RTL) ---------- */
+ {title:'Nine micro-ops for one load',br:'r2',run:'warm',rows:seq(3,11),cycles:[9,17],
+  text:'The first <code>vle8.v</code> becomes one address micro-op, which issues (<b>a</b>) in cycle 9, and 8 pieces. The pieces need that address and issue in cycles 13 to 17, at most two per cycle: the design has two queues for vector loads and stores.'},
+ {title:'A load piece takes 13 cycles',br:'r2',run:'warm',rows:[4],cycles:[14,27],
+  text:'Piece 1 reads its registers (<b>g</b>) in cycle 14, passes the split buffer, enters a load pipe (<b>e</b>) in 19, leaves the merge buffer (<b>b</b>) in 26 and is written back (<b>w</b>) in 27. In the GEM5 model the same path takes 4 cycles.'},
+ {title:'Stores wait for the load data',br:'r2',run:'warm',rows:[4].concat(seq(13,20)),cycles:[27,33],
+  text:'Store piece 1 stores the data of load piece 1. The load is written back in cycle 27 and the store issues in 29. Every store piece of this trip issues 2 or 3 cycles after its load piece. Select any piece to see the line to its partner.'},
+ {title:'Load piece 1 waits for the trip before',br:'r2',run:'warm',rows:[4,28,52,76],cycles:[27,77],
+  text:'In trip 2, pieces 2 to 8 issue in cycles 21 to 24, but piece 1 only in 31, after piece 1 of trip 1 is written back in 27. Trips 3 and 4 wait the same way. Piece 1 writes <code>v0</code>, and the design treats an instruction that overwrites <code>v0</code> as if it also read it. With <code>v8</code> instead of <code>v0</code> in the program, the copy takes 88 cycles instead of 94.'},
+ {title:'Trip 4 is held back at the decoder',br:'r2',run:'warm',rows:seq(73,92),cycles:[23,47],
+  text:'Trip 4 reaches the decoder in cycle 23, but its load pieces enter an issue queue only from 47. A likely reason is space: all vector loads and stores share two queues of 14 entries, and in cycles 14 to 33 they hold 15 to 24 pieces that have not issued yet.'},
+ {title:'All pieces commit together',br:'r2',run:'warm',rows:seq(3,11),cycles:[27,32],
+  text:'The load pieces of trip 1 are written back in cycles 27 to 31 and all commit (<b>c</b>) in 32. The design commits a split instruction as a whole. The GEM5 model commits piece by piece.'},
+ {title:'Cold: the loop branch is mispredicted',br:'r2',run:'cold',rows:[24,25],cycles:[17,25],
+  text:'The <code>bnez</code> of trip 1 executes in cycle 17, and trip 2 is fetched only in 25. The same happens after trips 2 and 3. In the warm run trip 2 is fetched in cycle 1.'},
  /* ---------- V2 ---------- */
  {title:'Loads issue three per cycle',br:'v2',run:'warm',rows:seq(2,9),cycles:[7,14],
   text:'The 8 pieces of the first <code>vle8.v</code> issue (<b>a</b>) in cycles 7, 8 and 9: three, three, then two. Each piece writes back (<b>w</b>) 5 cycles after it issues.'},
@@ -39,11 +54,23 @@ watch:[
   text:'The <code>bnez</code> of trip 1 is done in cycle 14, and trip 2 is fetched only in 22. In the warm run the branch is predicted correctly and trip 2 is fetched in cycle 1.'}
 ],
 trust:[
- {title:'43 and 61 cycles do not compare V2 and V3 hardware',br:null,
-  text:'The warm copy ends in cycle 43 in the V2 model and 61 in the V3 model. One model setting makes 17 of these 18 cycles: a 3-cycle wait after each vector memory operation, on for V3 and off for V2. With the wait off, V3 ends in 44. With the wait on, V2 ends in 59. It costs so much because, in the model, each trip waits for the loads of the trip before. We found neither that wait in the V3 RTL nor that dependence in either RTL for this loop. The total also moves with the code around the copy: with one extra instruction in the test program, the V2 warm run ends in 45.',
+ {title:'The real design, in a simulator',br:'r2',
+  text:'These cycles come from the V2 source code itself (RTL), compiled with Verilator and run clock by clock. They are what this design does with this program. It is not a measurement of a chip: the memory behind the caches is a simple model. In this loop the data is already in the L1 cache.',
+  src:[['design, V2 RTL',X.replace('blob/','tree/')+'f2145ad6dd8cd2568711123c28ea5859ef1a60f6'],['patch, program and build steps','https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim']]},
+ {title:'94 cycles, for this program',br:'r2',
+  text:'From the 5th copy on, each copy takes 94 or 95 cycles, in a pattern that repeats every 4 copies. Copies 2 to 4 take 101 to 109, because the loop branch is still mispredicted. Another size, other registers or other code around the copy will give other numbers: with <code>v8</code> instead of <code>v0</code> it is 88 or 89.',
+  src:[['overwriting v0 counts as reading it, V2 RTL',A+'backend/decode/DecodeStage.scala#L243-L247'],['old values of other registers are ignored, V2 RTL',A+'backend/issue/EntryBundles.scala#L330']]},
+ {title:'Why the model is so much faster',br:'r2',
+  text:'The GEM5 model of V2 needs 43 cycles for the same copy. In the traces its loads take 4 cycles from register read to write-back, not 13, and it issues up to three load pieces per cycle, not two. Trips wait for the loads of the trip before in both, but with such short loads that wait costs the model little. In the real design we measured only the <code>v0</code> wait: 6 cycles. How the rest of the gap is divided is not known.',
+  src:[['two vector memory queues, V2 RTL',A+'Parameters.scala#L487-L492'],['split buffer',A+'mem/vector/VSplit.scala#L282'],['merge buffer',A+'mem/vector/VMergeBuffer.scala#L254']]},
+ {title:'What the RTL chart does not show',br:'r2',
+  text:'The trace keeps the first time an instruction reaches a stage. If it has to try again, for example after a data-cache bank conflict, the stage looks longer, and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit.',
+  src:[['first time only, PerfCCT','https://github.com/OpenXiangShan/Utility/blob/75c95e28e59273ebac487daab0878a84f5de68d6/src/main/scala/utility/ChiselTaggedTrace.scala#L350-L371']]},
+ {title:'43 and 61 cycles do not compare V2 and V3 hardware',br:'gem5',
+  text:'The warm copy ends in cycle 43 in the V2 model and 61 in the V3 model. One model setting makes 17 of these 18 cycles: a 3-cycle wait after each vector memory operation, on for V3 and off for V2. With the wait off, V3 ends in 44. With the wait on, V2 ends in 59. It costs so much because, in the model, each trip waits for the loads of the trip before. We did not find that wait in the V3 RTL. We found the dependence only in the V2 RTL and only for <code>v0</code>, where it costs 6 cycles; for V3 we have not checked <code>v0</code>. The total also moves with the code around the copy: with one extra instruction in the test program, the V2 warm run ends in 45.',
   src:[['the wait, V3 config',G+'configs/example/kmhv3.py#L133'],['the wait, default 0',G+'src/cpu/o3/BaseO3CPU.py#L218'],['old destination as a source, model',G+'src/arch/riscv/isa/vector/base/vector_mem.temp.isa#L163'],['ignored in the V2 RTL',A+'backend/issue/EntryBundles.scala#L330'],['load queue sources, V3 RTL',B+'Parameters.scala#L370-L380'],['load wakeup, V3 RTL',B+'mem/pipeline/NewLoadUnit.scala#L1768-L1770']]},
- {title:'A model, not the RTL',br:null,
-  text:'All cycles come from XiangShan\'s GEM5 model. No RTL simulation was run. What these notes say about the RTL comes from reading the code. Use the chart to see how the pieces, trips and commits fit together, not to quote a cycle count for the hardware. One RTL simulation of the same program would settle most of the open points.',
+ {title:'A model, not the RTL',br:'gem5',
+  text:'These cycles come from XiangShan\'s GEM5 model. For V2 we also ran the real design: the same warm copy takes 94 cycles there, not 43. For V3 no RTL simulation was run, and what these notes say about its RTL comes from reading the code. Use the model to see how the pieces, trips and commits fit together, not to quote a cycle count for the hardware.',
   src:[['V2 model config',G+'configs/example/kmhv2.py'],['V3 model config',G+'configs/example/kmhv3.py']]},
  {title:'V2: the model has too many paths for vector loads and stores',br:'v2',
   text:'In the V2 RTL, <code>vle8.v</code> and <code>vse8.v</code> share two queues, VLSU0 and VLSU1, and only two load pipes take vector loads. The model sends them to three load queues and two store queues. Two queues need at least 8 cycles for the 16 pieces of one trip. The model starts a new trip about every 6 cycles, which this RTL cannot do. The guide links next to the chart open the RTL queues.',
@@ -57,11 +84,11 @@ trust:[
  {title:'V3: stores take an extra step in the model',br:'v3',
   text:'In the model a store piece issues only when its address and its data are both ready, and first spends 3 cycles in a split step. The V3 RTL has no such step, and it issues the address (STA0, STA1) and the data (VSTD0, VSTD1) from separate queues.',
   src:[['split step, model',G+'src/cpu/o3/issue_queue.cc#L788'],['VSTD queues, V3 RTL',B+'Parameters.scala#L517-L532'],['copy to the VSTD queue, V3 RTL',B+'backend/Region.scala#L307-L335']]},
- {title:'What the chart does not record',br:null,
+ {title:'What the model chart does not record',br:'gem5',
   text:'Only the last try of each stage is kept, so the first try of a replayed load and cancelled issues are missing. For a store, <b>w</b> means finished, not written to the cache, and its <b>i</b> includes the split step. The dispatch queue (<b>D</b>) is never recorded, and the <code>mv</code> has no stages between rename and commit.',
   src:[['stage names, GEM5',G+'docs/tools/alignToRTL/PerfCCT_usage.md']]},
- {title:'What this view is good for, and what comes next',br:null,
-  text:'<b>Good for:</b> seeing how pieces, trips, replays and commits fit together, and which stage an instruction waits in. <b>Not good for:</b> cycle counts of the hardware, or V2 against V3. <b>More loops</b> on this model would show other patterns, with the same limits. <b>The next step</b> for hardware answers is the same chart from an RTL simulation: both RTL branches contain the same kind of lifetime trace (PerfCCT). We have not run it.',
+ {title:'What is still missing: V3',br:null,
+  text:'V2 has been run on the real design, V3 only on the GEM5 model. So the V2 RTL chart and the V3 chart must not be compared: the difference would mostly be design against model. The V3 RTL contains the same kind of lifetime trace (PerfCCT), so the same chart is possible once that simulator is built.',
   src:[['PerfCCT, V2 RTL',A+'backend/rob/Rob.scala#L820'],['PerfCCT, V3 RTL',B+'backend/rob/Rob.scala#L2095-L2116']]}
 ]};
 })();
