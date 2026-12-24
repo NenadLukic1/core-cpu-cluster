@@ -47,6 +47,8 @@ The page decides the design: code from the V3 page runs on V3. Put both simulato
 - The page keeps the text of the editor in your browser, and the last result until you close the tab.
 - It has been tested with Chromium on Linux, not with other browsers or WSL.
 
+To let people run code without setting up anything, put the simulators on a small server: see [`server/`](server/README.md).
+
 ### What the code should look like
 
 Write only the part you want to see. It starts at the first instruction of the file, and the `ret` at the end is optional.
@@ -61,6 +63,7 @@ Write only the part you want to see. It starts at the first instruction of the f
 
 - You may change every register except `ra`. If your code calls a function, save `ra` first.
 - Your own data can go in a `.data` section in the same file.
+- The source buffer at `a1` holds a byte pattern with a zero in it (at byte 408 with the default size). For string functions such as strlen, bring your own string: `.data`, `text: .fill 511, 1, 0x61`, `.byte 0`, and start with `lla a0, text`.
 - Integer, floating-point, bit-manipulation (Zba, Zbb, Zbs) and vector (RVV 1.0, VLEN 128) instructions are enabled.
 - The box in the guide takes the same kind of code. A complete program with its own `_start` works only with `run.sh`.
 - Compressed instructions are off, so each instruction takes 4 bytes. Put `.option rvc` in your file to turn them on.
@@ -137,7 +140,7 @@ V3 differs from V2 in five ways here:
 
 - The register-read stage of the V3 trace is not used. `DataPath.scala`, line 611, logs it with the valid signal of one cycle and the instruction of the next, so it names the wrong instruction.
 - V3 does not log when floating-point and vector arithmetic starts to execute. For those instructions, issue (`a`) lasts until write-back.
-- Some vector instructions hang the core: in our tests `vslideup.vi`, `vrgather.vv` and `vsse32.v`. V2 runs them. The script reports where the core stopped. Whether the cause is this version of the design or our build of it is not known. Plain, strided and segment vector loads, plain vector stores and vector arithmetic (including division, reductions and masks) ran without a problem.
+- Some vector instructions hang the core: in our tests `vfirst.m`, `vslideup.vi`, `vrgather.vv` and `vsse32.v`. V2 runs them. `vfirst.m` is in most vector versions of strlen, so those run on V2 only. The script refuses these four on V3 right away (`--try-anyway` runs them), and for others it reports where the core stopped. Whether the cause is this version of the design or our build of it is not known. Plain, strided and segment vector loads, plain vector stores and vector arithmetic (including division, reductions and masks) ran without a problem.
 - A store has two parts, address and data. The trace keeps the first time either part reaches a stage.
 - V3 does not report the exit code of a program. Exceptions in your code are still found, by the address where the run ended. For a complete program with its own `_start`, an error code is not noticed.
 

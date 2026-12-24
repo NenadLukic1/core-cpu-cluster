@@ -1,0 +1,20 @@
+[Unit]
+Description=Runs code from the XiangShan guide
+After=network.target
+
+[Service]
+User=xs-server
+ExecStart=/usr/bin/python3 -I /opt/core-cpu-cluster/rtl-sim/server/server.py run
+Restart=on-failure
+Nice=5
+# a run needs about 200 MB; the kernel stops the service rather than the machine if something goes wrong
+MemoryMax=80%
+MemorySwapMax=0
+TasksMax=300
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

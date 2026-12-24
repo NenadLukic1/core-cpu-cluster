@@ -47,7 +47,10 @@ def find(design, given=()):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or sys.argv[1] not in DESIGNS: sys.exit('Usage: python3 emus.py v2|v3')
+    if len(sys.argv) != 2: sys.exit('Usage: python3 emus.py v2|v3    prints the simulator of that design\n       python3 emus.py FILE     prints the design of that simulator')
+    if sys.argv[1] not in DESIGNS:
+        print(design_of_commit(commit_of(sys.argv[1]) or '-') or '')
+        sys.exit()
     p = find(sys.argv[1])
     if not p: sys.exit(1)
     print(p)

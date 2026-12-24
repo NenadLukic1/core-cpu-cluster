@@ -76,7 +76,7 @@ trust:[
   text:'V3 does not log when these instructions start to execute, or when their result can be bypassed. For them, <b>a</b> covers everything from issue to write-back. Loads, stores and integer instructions have <b>e</b> and <b>b</b>.',
   src:[['what is logged for floating point, V3 RTL',B+'backend/float/FltIssuePipe.scala#L60-L61'],['what is logged for vectors',B+'backend/vector/IssuePipe.scala#L56-L58']]},
  {title:'Some vector instructions hang',br:'u',ub:'v3',
-  text:'In our tests <code>vslideup.vi</code>, <code>vrgather.vv</code> and <code>vsse32.v</code> stop this V3 simulator for good, and there may be others. V2 runs them. The helper then says where the core stopped. Whether the cause is this version of the design or our build of it is not known.'},
+  text:'In our tests <code>vfirst.m</code> (used by most vector versions of strlen), <code>vslideup.vi</code>, <code>vrgather.vv</code> and <code>vsse32.v</code> stop this V3 simulator for good, and there may be others. V2 runs them. These four are refused right away; for others you see where the core stopped. Whether the cause is this version of the design or our build of it is not known.'},
  {title:'A store has two parts',br:'u',ub:'v3',
   text:'V3 issues the address and the data of a store separately, and the trace keeps the first time either part reaches a stage. So a store can issue before its data is ready, and <b>e</b> can come after <b>w</b>.',
   src:[['store-address and store-data queues, V3 RTL',B+'Parameters.scala#L406-L432']]},

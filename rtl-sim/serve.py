@@ -188,4 +188,4 @@ def main():
     if JOB.get('thread'): JOB['thread'].join(5)      # so that the temporary folder is deleted
 
 
-main()
+if __name__ == '__main__': main()
