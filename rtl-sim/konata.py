@@ -144,6 +144,11 @@ def main():
         last = f" The last instruction that finished was {inside[-1]['PC']:x}: {code[inside[-1]['PC']][1]}." if inside else ''
         fail(f"the code caused an exception: {CAUSE.get(cause, f'cause {cause}')}.{last} Addresses are in {o.dir}/prog.dis")
     if not m:
+        a = re.search(r'Assertion failed: (.*)', log)
+        if a:
+            p = max((r for r in rows if r['PC'] in code), key=lambda r: (r['AtCommit'], r['SN'], r['UopIdx']), default={'PC': 0})['PC']
+            fail(f"an internal check of the design failed, so the simulation stopped: {a[1]}. The last instruction that finished was {p:x}: {code.get(p, (4, '?'))[1]}. "
+                 "This is a fault of this version of the design, not of your code")
         n = re.search(r'cycleCnt = ([\d,]+)', log)
         last = max(rows, key=lambda r: (r['AtCommit'], r['SN'], r['UopIdx']), default=None)
         # only once the program itself runs: V3 needs thousands of cycles to start

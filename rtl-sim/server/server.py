@@ -17,7 +17,7 @@ sys.path.insert(0, SIM)
 import emus
 from serve import MAX_CODE, tidy
 LIMITS = {'runs': (1, 50, 8, 'Runs'), 'size': (1, 65536, 512, 'Size'), 'cycles': (1000, 100_000, 50_000, 'Cycle limit')}
-FILES = ('run.sh', 'konata.py', 'emus.py', 'wrap.S', 'l.ld')      # all that a run can see of this folder
+FILES = ('run.sh', 'konata.py', 'emus.py', 'v3check.py', 'wrap.S', 'l.ld')      # all that a run can see of this folder
 MAX_LOG = 30_000_000
 KEEP = 3600                      # seconds that a result is kept
 PER_PERSON, QUEUE = 3, 20        # waiting or running at once

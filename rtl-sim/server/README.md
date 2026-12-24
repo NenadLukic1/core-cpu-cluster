@@ -50,7 +50,7 @@ To offer the choice to every visitor, put the address into `SERVER` in `pipeline
 
 ## How it keeps the server safe
 
-- Every run has its own sandbox (bubblewrap): no network, no view of other processes, and of the server's files only `/usr` and the five scripts it needs. Code can say `.include "/etc/passwd"`, but the file is not there.
+- Every run has its own sandbox (bubblewrap): no network, no view of other processes, and of the server's files only `/usr` and the six scripts it needs. Code can say `.include "/etc/passwd"`, but the file is not there.
 - The compiler and the simulator run separately. The compiler never sees `emu`, so `.incbin` cannot copy it into a result.
 - Limits: 200,000 characters of code, 50 runs, 100,000 cycles, 20 minutes, 60 seconds and 2 GB of memory for the compiler. Three runs waiting or running per person, 20 waiting in all.
 - Only the hash of a key is stored. A person sees only their own runs. The code is deleted when the run ends, the result one hour later. Results are kept in memory, so a restart loses them.

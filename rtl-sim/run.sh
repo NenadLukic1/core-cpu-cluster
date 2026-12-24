@@ -10,7 +10,7 @@ Usage: ./run.sh [options] mycode.S
   --size BYTES     value of a2, and how much of the source buffers is filled (default 512, at most 65536)
   --entry NAME     only for a complete program with its own _start: the function to chart
   --stage NAME     compile or simulate: only that half. The server uses it to keep emu away from the compiler
-  --try-anyway     run instructions that are known to hang V3
+  --try-anyway     run it even if V3 is known to hang at one of the instructions
   --max-cycles N   stop after N cycles (default 50000, roughly 10 minutes)
 
 Your code starts at the first instruction of the file, with a0 = destination, a1 = source, a2 = size, a3 = second source.
@@ -70,10 +70,9 @@ fi
 rm -f code.o
 ${P}objcopy -O binary prog.elf prog.bin
 ${P}objdump -d -l prog.elf > prog.dis
-# V3 stops for good at these, and that would show only at the cycle limit, many minutes later
+# V3 stops for good at some vector instructions, and that would show only at the cycle limit, many minutes later
 if [ -z "$TRY" ] && [ "$KIND" = v3 ]; then
-  awk -v src="$SRC" '/^\// { at = $1 } $3 ~ /^(vfirst\.m|vslideup\.vi|vrgather\.vv|vsse32\.v)$/ && !seen[at, $3]++ {
-    sub(/^.*:/, "", at); printf "%s:%s: Error: %s hangs this V3 simulator. V2 runs it\n", src, at, $3; bad = 1 } END { exit bad }' prog.dis >&2 || die "the code was not run"
+  python3 -I "$HERE/v3check.py" prog.dis "$SRC" || die "V3 cannot run this code, so it was not started. V2 runs these instructions"
 fi
 fi
 [ "$STAGE" != compile ] || exit 0

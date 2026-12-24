@@ -94,6 +94,24 @@ if(OFFER){$('#owhere').value=srv.on?'1':'';$('#okey').value=srv.key||'';where();
 /* a run that has started stays where it was started, also when the choice changes */
 const api=async(path,body,far=remote())=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),body===undefined?20000:60000);try{const r=await fetch((far?srv.base:BASE)+path,{method:body===undefined?'GET':'POST',headers:{'X-XS-Guide':'1',...(far?{Authorization:'Bearer '+srv.key}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:c.signal,cache:'no-store'});return {status:r.status,...await r.json()}}finally{clearTimeout(t)}};
 const clock=s=>s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s';
+/* ---------- V3: vector instructions that this version cannot finish. The same rules as rtl-sim/v3check.py ---------- */
+const V3NO=[['mask','the vector mask unit is missing',/^(vcpop\.m|vpopc\.m|vfirst\.m|vms[bio]f\.m|viota\.m|vid\.v)$/],['perm','the vector permutation unit (slides and gathers) is missing',/^(vf?slide\w+\.v[xif]|vrgather(ei16)?\.v[vxi]|vcompress\.vm)$/],
+ ['red','the vector reduction unit is missing',/^(vwredsumu?\.vs|vfw?red\w+\.vs)$/],['red16','works only with 32-bit and 64-bit elements',/^vred\w+\.vs$/],
+ ['xreg','the vector unit cannot read an integer register',/^(v\w+\.(vx|wx|vxm)|vmv\.v\.x|vmv\.s\.x|vneg\.v|vncvt\.x\.x\.w|vwcvtu?\.x\.x\.v)$/],
+ ['freg','comparing with a floating-point register can stop the core',/^vmf(eq|ne|lt|le|gt|ge)\.vf$/],['store','strided and indexed vector stores never finish',/^(vss(seg\d)?e\d+\.v|vs[uo]x(seg\d)?ei\d+\.v)$/]];
+const whyNot=(op,sew)=>{const r=V3NO.find(x=>x[2].test(op));return r&&(r[0]!=='red16'||sew===8||sew===16)?r[1]:''};
+/* [line, instruction, reason]; the helper repeats the check on the compiled code, which also sees macros */
+function unsupported(text){const out=[];let sew=0;text.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).split(/\r?\n/).forEach((l,i)=>{for(let s of l.replace(/(#|\/\/).*/,'').split(';')){
+  s=s.trim().replace(/^([\w.$]+:\s*)+/,'');const op=s.split(/\s/)[0].toLowerCase();if(/^vset/.test(op)){const m=s.match(/\be(\d+)\b/i);sew=m?+m[1]:0}
+  const w=whyNot(op,sew);if(w)out.push([i+1,op,w])}});return out}
+const dlg=document.createElement('dialog');dlg.className='nov3';dlg.setAttribute('aria-labelledby','nov3h');document.body.append(dlg);
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))dlg.close();if(e.target.closest('[data-v2]')){put('localStorage','xs-code',code.value);put('sessionStorage','xs-open','1')}});
+function refuse(list){const n=list.length;say(`<b>Not started:</b> V3 cannot run ${n===1?'one instruction':n+' instructions'} in this code.`,1);
+ dlg.innerHTML=`<h2 id="nov3h" tabindex="-1" autofocus>V3 cannot run this code yet</h2><p>${n===1?'This instruction needs':'These instructions need'} something that this version of V3 does not have. The core would stop there for good, so the simulation was not started.</p>
+<ul>${list.slice(0,8).map(x=>`<li>Line ${x[0]}: <code>${esc(x[1])}</code><span>${esc(x[2])}</span></li>`).join('')}</ul>${n>8?`<p>And ${n-8} more.</p>`:''}
+<p>Your code is not wrong. XiangShan is rebuilding the vector unit of V3, and parts of it are still missing: <a href="https://github.com/OpenXiangShan/XiangShan/issues/6598" target="_blank" rel="noopener">XiangShan issue 6598</a>. V2 has these instructions.</p>
+<div class="obtn"><a class="btn go" data-v2 href="../../pipeline-chart/index.html">Open this code on V2</a><button type="button" class="btn" data-x>Edit my code</button></div>`;
+ if(!dlg.open)dlg.showModal();dlg.addEventListener('close',()=>{const l=code.value.split('\n'),a=l.slice(0,list[0][0]-1).join('\n').length+(list[0][0]>1?1:0);if(box.hidden||!l[list[0][0]-1])return;code.focus();code.setSelectionRange(a,a+l[list[0][0]-1].length);code.scrollTop=Math.max(0,(list[0][0]-4)*20)},{once:true})}
 let job=null,timer=0;
 function running(on){go.disabled=on;stop.hidden=!on;go.textContent=on?'Running…':'Show Konata'}
 function lost(far=remote()){running(false);if(far){say('<b>The server does not answer.</b> Try again in a minute, or run on this computer.',1);return}
@@ -101,6 +119,7 @@ function lost(far=remote()){running(false);if(far){say('<b>The server does not a
 async function run(){const v=vals();put('localStorage','xs-code',code.value);
  if(!code.value.trim()){say('Paste some code first.',1);code.focus();return}
  for(const i of ['#oruns','#osize','#ocyc'])if(!$(i).checkValidity()||!$(i).value){say(`${$(i).parentNode.firstChild.data.trim()} must be a whole number from ${(+$(i).min).toLocaleString('en')} to ${(+$(i).max).toLocaleString('en')}${i==='#ocyc'?', in steps of 1,000':''}.`,1);$(i).focus();return}
+ if(BR==='v3'){const no=unsupported(code.value);if(no.length){refuse(no);return}}
  if(SHUT){lost();return}
  const far=remote();if(far&&!/^[\w-]+$/.test(srv.key||'')){say('Enter your access key. You get it from the person who runs the server.',1);$('#okey').focus();return}
  running(true);stop.hidden=true;say(far?'Connecting to the server…':'Connecting to the helper…');let r;try{
@@ -119,16 +138,18 @@ async function poll(){clearTimeout(timer);const j=job;if(!j)return;let r;
  job=null;put('sessionStorage',KJ,null);running(false);
  if(r.state==='done'){try{show(r.logs,j.code);say('');edit(false,true);const f=$('#zfig');if(f.getBoundingClientRect().top<0||f.getBoundingClientRect().top>innerHeight/2)f.scrollIntoView({block:'start',behavior:'instant'})}catch(e){say(esc(e.message),1)}}
  else if(r.state==='stopped')say('Stopped.');
- else say(`<b>It did not run.</b><br>${esc(r.message||'Unknown problem').replace(/\n/g,'<br>')}`,1)}
+ else{const no=BR==='v3'?[...(r.message||'').matchAll(/^Line (\d+): (v\S+) (.+)$/gm)].filter(m=>V3NO.some(x=>x[2].test(m[2]))).map(m=>[+m[1],m[2],m[3]]):[];if(no.length&&/V3 cannot run/.test(r.message)){refuse(no);return}
+  say(`<b>It did not run.</b><br>${esc(r.message||'Unknown problem').replace(/\n/g,'<br>')}`,1)}}
 go.onclick=run;code.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!go.disabled){e.preventDefault();run()}});
 stop.onclick=async()=>{if(!job)return;const own=job.code!=null;try{await api('/api/stop/'+job.id,{},!!job.far)}catch(e){lost(!!job.far);return}if(!own){job=null;stop.hidden=true;say('The other run was stopped. Press Show Konata again.')}else poll()};
 $('#oclose').onclick=()=>edit(false);
 $('#oreset').onclick=()=>{if(code.value.trim()&&code.value!==SAMPLE&&!$('#oreset').dataset.sure){$('#oreset').dataset.sure=1;$('#oreset').textContent='Replace my code?';setTimeout(()=>{delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example'},4000);return}delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example';code.value=SAMPLE;put('localStorage','xs-code',null);code.focus()};
 $('#ofile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;try{if(fs.length>2)throw Error('Choose at most two files: the cold and the warm log.');const logs={};for(const f of fs){if(f.size>5e7)throw Error(f.name+' is too large (over 50 MB).');const k=/cold/i.test(f.name)?'cold':/warm/i.test(f.name)?'warm':logs.warm?'cold':'warm';if(logs[k])throw Error('Both files look like the '+k+' log.');logs[k]=await f.text()}
  show(logs,null,fs[0].name.replace(/-(cold|warm)\.log$|\.log$/i,''));say('');edit(false,true)}catch(x){say(esc(x.message),1)}});
-window.XSOwn={edit,parse,show};
+window.XSOwn={edit,parse,show,unsupported};
 
 /* ---------- after a reload: the last result, and a run that is still going ---------- */
 try{const u=new URLSearchParams(location.search).get('m')==='user'&&JSON.parse(get('sessionStorage',KU));if(u&&u.logs)show(u.logs,u.code,u.name,true)}catch(e){}
 try{const j=JSON.parse(get('sessionStorage',KJ));if(j&&j.id&&(!j.far||OFFER)){job=j;edit(true,true);running(true);poll()}}catch(e){}
+if(get('sessionStorage','xs-open')){put('sessionStorage','xs-open',null);edit(true)}
 })();
