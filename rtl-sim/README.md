@@ -28,7 +28,7 @@ This runs on V2. For V3, with the V3 `emu` in this folder:
 
 It compiles the code, simulates 8 runs of it and writes two Konata logs to `out/mycode/`: `mycode-cold.log` (the first run) and `mycode-warm.log` (the last run, with caches and branch prediction warmed up). Open them in Konata.
 
-Try it with `examples/memcpy.S` (vector copy) or `examples/sum.S` (a plain loop).
+Try it with `examples/memcpy.S` (vector copy), `examples/memset.S` (vector fill, V2 only) or `examples/sum.S` (a plain loop).
 
 ### Or run it from the guide
 
@@ -78,9 +78,9 @@ Write only the part you want to see. It starts at the first instruction of the f
 - Some instructions become several micro-ops, shown as `[1/2]`, `[2/2]`. Some pairs are joined into one, shown as `first + second`.
 - `D` (dispatch queue) is never recorded, and a stage shows the first time an instruction reached it. A retry makes the stage before it look longer.
 
-### The chart in the guide
+### The charts in the guide
 
-It was made from `memcpy.S`, a complete program with its own `_start`:
+memset (V2) was made with `./run.sh examples/memset.S`. memcpy was made from `memcpy.S`, a complete program with its own `_start`:
 
 ```bash
 ./run.sh --entry memcpy_rvv -n 12 memcpy.S

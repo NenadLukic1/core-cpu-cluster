@@ -53,11 +53,13 @@ function parse(text){if(!/^Kanata\t/.test(text))throw Error('This is not a Konat
  /* never cut an instruction in half */
  if(cut)while(rows.length&&rows[rows.length-1].uops&&rows[rows.length-1].uop!==rows[rows.length-1].uops-1)rows.pop();
  return {rows,total,cut,runs,design,cycles:rows.reduce((m,r)=>Math.max(m,...Object.values(r.at)),0)+1}}
-let urls=[];
-function show(logs,code,name,quiet){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k]);const a=u.warm||u.cold;if(u.warm&&u.cold&&u.warm.design!==u.cold.design)throw Error('One log is from V2 and the other from V3.');u.runs=a.runs;u.design=a.design;
+/* the logs of one program, ready for the chart */
+function build(logs,code,name){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k]);const a=u.warm||u.cold;if(u.warm&&u.cold&&u.warm.design!==u.cold.design)throw Error('One log is from V2 and the other from V3.');u.runs=a.runs;u.design=a.design;
  if(code)u.asm=code.replace(/\s+$/,'').split(/\r?\n/).map((l,i)=>[l,i]);
  else{const pcs=new Map();for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)if(!pcs.has(r.pc))pcs.set(r.pc,r.text);const s=[...pcs.keys()].sort((x,y)=>x-y),at=new Map(s.map((x,i)=>[x,i]));u.asm=s.map((x,i)=>[pcs.get(x),i]);for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)r.n=at.get(r.pc)}
- urls.forEach(x=>URL.revokeObjectURL(x));const made={};urls=[];u.text=r=>logs[r]||'';u.url=r=>{if(!made[r]&&logs[r]){made[r]=URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'}));urls.push(made[r])}return made[r]||'#'};
+ u.text=r=>logs[r]||'';return u}
+let urls=[];
+function show(logs,code,name,quiet){const u=build(logs,code,name);urls.forEach(x=>URL.revokeObjectURL(x));const made={};urls=[];u.url=r=>{if(!made[r]&&logs[r]){made[r]=URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'}));urls.push(made[r])}return made[r]||'#'};
  X.setUser(u,quiet);put('sessionStorage',KU,JSON.stringify({logs,code,name}))}
 
 /* ---------- the editor ---------- */
@@ -146,7 +148,10 @@ $('#oclose').onclick=()=>edit(false);
 $('#oreset').onclick=()=>{if(code.value.trim()&&code.value!==SAMPLE&&!$('#oreset').dataset.sure){$('#oreset').dataset.sure=1;$('#oreset').textContent='Replace my code?';setTimeout(()=>{delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example'},4000);return}delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example';code.value=SAMPLE;put('localStorage','xs-code',null);code.focus()};
 $('#ofile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;try{if(fs.length>2)throw Error('Choose at most two files: the cold and the warm log.');const logs={};for(const f of fs){if(f.size>5e7)throw Error(f.name+' is too large (over 50 MB).');const k=/cold/i.test(f.name)?'cold':/warm/i.test(f.name)?'warm':logs.warm?'cold':'warm';if(logs[k])throw Error('Both files look like the '+k+' log.');logs[k]=await f.text()}
  show(logs,null,fs[0].name.replace(/-(cold|warm)\.log$|\.log$/i,''));say('');edit(false,true)}catch(x){say(esc(x.message),1)}});
-window.XSOwn={edit,parse,show,unsupported};
+window.XSOwn={edit,parse,show,unsupported,shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
+
+/* ---------- the ready-made programs (programs.js) ---------- */
+for(const p of window.XS_PROGRAMS||[])if(p.design===BR)try{X.addProgram(p.id,Object.assign(build(p.logs,p.code,p.id),{lib:p.id,about:p.about,made:p.made}));if(new URLSearchParams(location.search).get('m')===p.id&&!X.S.cmp)X.setM(p.id)}catch(e){console.error(e)}
 
 /* ---------- after a reload: the last result, and a run that is still going ---------- */
 try{const u=new URLSearchParams(location.search).get('m')==='user'&&JSON.parse(get('sessionStorage',KU));if(u&&u.logs)show(u.logs,u.code,u.name,true)}catch(e){}

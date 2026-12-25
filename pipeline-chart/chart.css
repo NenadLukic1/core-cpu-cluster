@@ -81,6 +81,7 @@ a{color:var(--blue)}
 .pgrp{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pbar .chip,.pbar .btn{min-height:40px;padding:0 13px;font-size:14px}
 .pbar .sq{width:40px;padding:0;font-size:19px;font-weight:800}
+.psel{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}.psel select{min-height:40px;max-width:100%;padding:0 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.psel select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .phead{padding:8px 12px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}
 #zoom>.pc:first-child .phead{border-top:0}
 .phead b{font-size:15.5px}.phead p{margin:0;max-width:none}.cmp .phead{padding-block:4px}.cmp .phead b{font-size:14px}
