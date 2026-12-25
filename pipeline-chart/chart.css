@@ -179,3 +179,6 @@ a{color:var(--blue)}
 @media(max-width:600px){.pedit textarea{font-size:16px;line-height:22px}}
 .big.grpd .ps{max-height:min(74vh,760px)}
 .nov3{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font-size:16px;line-height:1.5}.nov3::backdrop{background:rgba(0,0,0,.5)}.nov3 h2{font-size:22px;margin:0 0 8px;outline:0}.nov3 p{margin:0 0 12px}.nov3 p a{color:var(--blue)}.nov3 ul{list-style:none;margin:0 0 12px;padding:4px 14px;border-radius:10px;background:var(--amberT)}.nov3 li{padding:6px 0}.nov3 li+li{border-top:1px solid var(--line)}.nov3 li code{font-weight:700}.nov3 li span{display:block;font-size:14.5px}.nov3 .go{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0b0e13)}
+.pgrp[hidden]{display:none}.lmsg .omsg{margin:8px 12px}.fig.drop{outline:3px dashed var(--blue);outline-offset:-3px}
+.pmap td{text-align:left}.pmap select{width:100%;min-height:36px;padding:0 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 14px Figtree,system-ui,sans-serif}.pmap select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}.pmap code{overflow-wrap:anywhere}
+.few.grpd{--rh:21px}

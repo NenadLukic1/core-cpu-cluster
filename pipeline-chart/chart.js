@@ -43,7 +43,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const safe=h=>{h=String(h||'');return /^https?:\/\//i.test(h)||/^[\w.\/#?=&%-]+$/.test(h)?h:'#'};
 const GB=b=>b==='u'?P.user&&P.user.design||BR:b==='r3'?'v3':'v2',RB=BR==='v3'?'r3':'r2',RO=BR==='v3'?'r2':'r3';
 /* GB: the guide branch of a chart (the user's own log says which design it is from). RB, RO: the RTL charts of this and of the other branch */
-const R3L=b=>b==='r3'||b==='u'&&GB(b)==='v3';             /* a chart of the V3 RTL */
+const ANY=b=>b==='u'&&!!P.user.any,R3L=b=>b==='r3'||b==='u'&&!P.user.any&&GB(b)==='v3';             /* a chart of the V3 RTL */
 const brN=b=>GB(b).toUpperCase(),full=b=>brN(b)+' design (RTL)';
 const XS='https://github.com/OpenXiangShan/XiangShan/';
 
@@ -71,8 +71,8 @@ const LN={f:'fetch',d:'decode',r:'rename',D:'dispatch',i:'queue',a:'issue',g:'re
 const SN={f:'Fetch, buffer',a:'Issue arbitration',g:'Register read',e:'Functional unit',w:'Written, waiting'};
 /* the blocks shown for one row: a stage lasts until the next recorded one; of two entered in the same cycle the later wins; commit takes one cycle */
 /* in time order: in V3 the data part of a store can be written back before its address part enters the store pipe */
-function segs(at){const by=[];for(const [k,t] of ST.map(s=>[s[0],at[s[0]]]).filter(s=>s[1]!=null).sort((p,q)=>p[1]-q[1])){const l=by[by.length-1];if(l&&l.x===t)l.k=k;else by.push({k,x:t})}
- by.forEach((s,i)=>s.d=i+1<by.length?by[i+1].x-s.x:1);return by}
+function segs(at,end){const by=[];for(const [k,t] of ST.map(s=>[s[0],at[s[0]]]).filter(s=>s[1]!=null).sort((p,q)=>p[1]-q[1])){const l=by[by.length-1];if(l&&l.x===t)l.k=k;else by.push({k,x:t})}
+ by.forEach((s,i)=>s.d=i+1<by.length?by[i+1].x-s.x:end?Math.max(1,end-s.x):1);return by}
 const SEG={};for(const b of ['r2','r3']){SEG[b]={};for(const r of ['warm','cold'])SEG[b][r]=P.traces[b][r].rows.map(x=>segs(x.at))}
 const last=(b,r)=>(P.traces[b][r].total||P.traces[b][r].cycles)-1;
 
@@ -151,22 +151,25 @@ const segHTML=(b,r,s,l)=>`<span class="s s-${s.k}${WAIT[s.k]?' w8':''}" id="x-${
 const lab=r=>{const t=r.text?r.text:r.n===1?src(1).split(', ').slice(0,2).join(', '):src(r.n),i=t.indexOf(' ');return i<0?esc(t):`${esc(t.slice(0,i))}<span class="op">${esc(t.slice(i))}</span>`};
 /* printed once: in the chart's header, or above both charts with Compare on */
 /* the name of the program in chart u */
-const progN=()=>P.user.lib||(P.user.code?'Your code':'Your log');
+const progN=()=>P.user.lib||(P.user.code?'Your code':P.user.log?P.user.name:'Your log');
+/* a log from elsewhere: what was done to it */
+const info=()=>P.traces.u[S.run].info;
+function source1(){const f=info(),L=['Drawn from your file. Its stage names are translated to the ones of this guide; see the table in the panel.'];if(f.t0)L.push(`Cycle 0 is cycle ${f.t0.toLocaleString('en')} in the file.`);if(f.flushed)L.push(`${f.flushed.toLocaleString('en')} row${f.flushed>1?'s were':' was'} thrown away by the core (✕).`);if(f.none)L.push(`${f.none.toLocaleString('en')} without any stage ${f.none>1?'are':'is'} left out.`);if(f.lanes)L.push('Extra lanes, such as stalls, are not drawn.');if(f.again)L.push('Some stages are entered more than once; the first time is drawn.');return `<p class="hon">${L.join(' ')}</p>`}
 const design=b=>{const k=b==='u'?'r'+GB(b)[1]:b;return `<a href="${XS}tree/${P.rtl[k]}">XiangShan ${P.rtl[k].slice(0,8)}</a>, ${P.rtlcfg[k]}`};
-const honest=()=>`<p class="hon">The real ${S.cmp?'designs':GB(main()).toUpperCase()+' design'}, simulated clock by clock with Verilator. ${order().map(b=>(S.cmp?brN(b)+': ':'')+design(b)).join('; ')}. The memory behind the caches is a simple model.${shown().some(R3L)?' The register-read stage (g) is left out of the V3 chart, because its log is faulty: <a href="#trust">why</a>.':''}</p>`;
+const honest=()=>ANY(main())?source1():`<p class="hon">The real ${S.cmp?'designs':GB(main()).toUpperCase()+' design'}, simulated clock by clock with Verilator. ${order().map(b=>(S.cmp?brN(b)+': ':'')+design(b)).join('; ')}. The memory behind the caches is a simple model.${shown().some(R3L)?' The register-read stage (g) is left out of the V3 chart, because its log is faulty: <a href="#trust">why</a>.':''}</p>`;
 function chart(b){const R=rowsOf(b),G=SEG[b][S.run];let h='',it=null;
  for(let i=0;i<R.length;i++){const r=R[i];
   if(r.text){if(r.sk!==it){it=r.sk;if(it||r.loops)h+=`<div class="ptr" role="presentation"><span>${esc(r.sec[0].toUpperCase()+r.sec.slice(1))}</span></div>`}}
   else if(r.iter!==it){it=r.iter;if(it||!S.g)h+=`<div class="ptr" role="presentation"><span>${it?`Loop trip ${it}`:i?'After the loop':'Before the loop'}</span></div>`}
   if(S.g&&grp(r)){const n=r.uops,u=r.text?' style="height:'+Math.max(34,n*4+2)+'px;--lh:'+Math.max(4,32/n)+'px"':'',w=r.text?'micro-ops':'pieces',g=G.slice(i,i+n);
    h+=`<div class="pr g" role="row" data-r="${i}" data-n="${n}"${u}><div class="pl" role="rowheader" title="${esc(txt(r))}, ${n} ${w}">${lab(r)}<em>${n} ${w}</em></div><div class="pt" role="presentation">${g.map((x,l)=>x.map(s=>segHTML(b,i+l,s,l)).join('')).join('')}</div></div>`;i+=n-1;continue}
-  h+=`<div class="pr" role="row" data-r="${i}"><div class="pl" role="rowheader" title="${esc(label(r))}">${lab(r)}${r.uops?` <em>[${r.uop+1}/${r.uops}]</em>`:r.part!=null?` <em>[${PT[r.part]}]</em>`:''}</div><div class="pt" role="presentation">${G[i].map(s=>segHTML(b,i,s)).join('')}</div></div>`}
- return `<div class="pc" data-br="${b}"><div class="phead"><p><b>${b==='u'?progN()+' on the':'memcpy on the'} ${full(b)}, ${S.run} (${copy(b)}):</b> ${last(b,S.run)} cycles from first fetch to last commit.</p>${P.traces[b][S.run].cut?`<p><b>Only the first ${R.length.toLocaleString('en')} of ${P.traces[b][S.run].cut.toLocaleString('en')} rows are drawn.</b> The Konata log has all of them; or use a smaller size.</p>`:''}
+  h+=`<div class="pr" role="row" data-r="${i}"><div class="pl" role="rowheader" title="${esc(label(r))}${r.flushed?', thrown away':''}">${r.flushed?'<u>✕</u> ':''}${lab(r)}${r.uops?` <em>[${r.uop+1}/${r.uops}]</em>`:r.part!=null?` <em>[${PT[r.part]}]</em>`:''}</div><div class="pt" role="presentation">${G[i].map(s=>segHTML(b,i,s)).join('')}</div></div>`}
+ return `<div class="pc" data-br="${b}"><div class="phead"><p><b>${ANY(b)?esc(progN())+(P.traces.u.warm&&P.traces.u.cold?', '+S.run:''):`${b==='u'?esc(progN())+' on the':'memcpy on the'} ${full(b)}, ${S.run} (${copy(b)})`}:</b> ${last(b,S.run)} cycles ${ANY(b)&&!info().hasC?'from the first stage to the end of the last':'from first fetch to last commit'}.</p>${P.traces[b][S.run].cut?`<p><b>Only the first ${R.length.toLocaleString('en')} of ${P.traces[b][S.run].cut.toLocaleString('en')} rows are drawn.</b> The Konata log has all of them; or use a smaller size.</p>`:''}
 ${two()?'':honest()}</div>
 <div class="psw"><div class="ps" tabindex="0" role="grid" aria-readonly="true" aria-label="Pipeline chart, ${full(b)}, ${S.run} run. Arrow keys move, plus and minus zoom." data-br="${b}"><div class="pi"><div class="prul" aria-hidden="true"><div class="co">Cycle</div><div class="tk"></div></div>${h}</div></div></div></div>`}
 function draw(keep){const old=keep&&$('.ps'),sc=old?[old.scrollLeft,old.scrollTop]:null;
  {const k=new Set(shown().flatMap(b=>SEG[b][S.run].flatMap(x=>x.map(s=>s.k))));for(const b of $$('#pleg button')){b.hidden=!k.has(b.dataset.k)&&b.dataset.k!=='b';if(b.hidden&&S.st===b.dataset.k)S.st=null}}   /* no key for a stage that these charts do not have */
- fig.classList.toggle('cmp',two());fig.classList.toggle('grpd',S.g);fig.classList.toggle('big',main()==='u'&&rowsOf('u').length>60);
+ fig.classList.toggle('cmp',two());fig.classList.toggle('grpd',S.g);fig.classList.toggle('few',main()==='u'&&rowsOf('u').length<=24);fig.classList.toggle('big',main()==='u'&&rowsOf('u').length>60);
  const Lx=b=>last(b,S.run);
  zoom.innerHTML=(S.cmp?`<div class="pcaut"><p><b>The same program on both real designs.</b> V2 needs ${Lx('r2')} cycles, V3 needs ${Lx('r3')}. <span class="more">Each runs in its own full-size configuration, so cache sizes differ too. This is one small loop, not a general speed ratio. </span><a href="#trust">How far to trust this</a></p></div>${honest()}`:'')+shown().map(chart).join('');
  for(const p of $$('.ps')){p.addEventListener('scroll',()=>{for(const q of $$('.ps'))if(q!==p){if(q.scrollLeft!==p.scrollLeft)q.scrollLeft=p.scrollLeft;if(q.scrollTop!==p.scrollTop)q.scrollTop=p.scrollTop}},{passive:true})}
@@ -250,18 +253,21 @@ function rowPanel(b,r,c,live){const R=rowsOf(b)[r],k=kind(R),at=R.at,s=segAt(b,r
  const zero=ST.some(x=>at[x[0]]!=null&&!SEG[b][S.run][r].some(y=>y.k===x[0]));
  return `<div class="tag"><b style="--c:var(--${{f:'sF',d:'sF',r:'sF',D:'sF',i:'sI',a:'sI',g:'sI',e:'sX',b:'sX',w:'sW',c:'sW'}[cur||'e']})"></b><span>${esc(txt(R))}</span></div>
 <p class="sub">${R.text?(R.uops?`Micro-op ${R.uop+1} of ${R.uops}, `:''):R.uops?`Piece ${R.uop+1} of ${R.uops}, `:R.part==='addr'?'Address micro-op, ':R.part!=null?`Micro-op ${R.part+1} of 2, `:''}${R.text&&!R.uops?where(R)[0].toUpperCase()+where(R).slice(1):where(R)}. Row ${r+1} of ${rowsOf(b).length}.</p>
-<dl>${R.text?(R.n>=0&&P.user.code?`<dt>${P.user.lib?'Line':'Your line'}</dt><dd>${R.n+1}: <code>${esc(P.user.asm[R.n][0].trim())}</code></dd>`:'')+(R.fused?'<dt>Joined</dt><dd>The core joined two instructions into one micro-op.</dd>':''):`<dt>Micro-op</dt><dd>${esc(R.op[0].toUpperCase()+R.op.slice(1))}</dd>`}<dt>PC</dt><dd><code>0x${R.pc.toString(16)}</code></dd>${R.addr!=null?`<dt>Address</dt><dd><code>0x${R.addr.toString(16)}</code></dd>`:''}
+<dl>${R.text?(R.n>=0&&P.user.code?`<dt>${P.user.lib?'Line':'Your line'}</dt><dd>${R.n+1}: <code>${esc(P.user.asm[R.n][0].trim())}</code></dd>`:'')+(R.fused?'<dt>Joined</dt><dd>The core joined two instructions into one micro-op.</dd>':''):`<dt>Micro-op</dt><dd>${esc(R.op[0].toUpperCase()+R.op.slice(1))}</dd>`}<dt>PC</dt><dd>${R.pcx===null?'not in the log':`<code>0x${R.pcx||R.pc.toString(16)}</code>`}</dd>${R.flushed?'<dt>Thrown away</dt><dd>The core fetched this instruction but did not commit it.</dd>':''}${R.addr!=null?`<dt>Address</dt><dd><code>0x${R.addr.toString(16)}</code></dd>`:''}
 ${c!=null&&s?`<dt>Cycle ${c}</dt><dd>${esc(STX(b,s.k))}</dd>`:''}${dataLine(b,r)}</dl>
 ${stageRows(b,r,cur)}
-${zero?'<p class="note">0 cycles: the next stage was entered in the same cycle, so the chart shows that one.</p>':''}${b==='u'&&R3L(b)&&at.a!=null&&at.e==null?'<p class="note">V3 does not log when floating-point and vector arithmetic starts to execute, so issue (<b>a</b>) includes it.</p>':''}${k==='mv'?'<p class="note">No issue or execute stage was recorded for this move.</p>':''}
+${zero?'<p class="note">0 cycles: the next stage was entered in the same cycle, so the chart shows that one.</p>':''}${b==='u'&&R3L(b)&&at.a!=null&&at.e==null?'<p class="note">V3 does not log when floating-point and vector arithmetic starts to execute, so issue (<b>a</b>) includes it.</p>':''}${k==='mv'&&at.a==null?'<p class="note">No issue or execute stage was recorded for this move.</p>':''}
 ${cur?(links(b,k,cur).length?`<h3>${esc(ST[SI[cur]][1])} in the ${GB(b).toUpperCase()} guide</h3>${linkUL(b,links(b,k,cur))}`:''):'<p class="note">Select a stage to get links to its blocks in the guide.</p>'}`}
 function stagePanel(k){const s=ST[SI[k]],by=new Map();for(const x of Object.keys(KN))for(const [t,h] of links(BR,x,k)){const e=by.get(h)||{t,k:[]};if(!e.k.includes(KN[x]))e.k.push(KN[x]);by.set(h,e)}
  const all=Object.keys(KN).length;
  return `<div class="tag">${key(k)}<span>${esc(s[1])}</span></div><p>${esc(STX(main(),k))}</p><h3>In the ${BR.toUpperCase()} guide</h3><ul class="glk">${[...by].map(([h,e])=>`<li><a href="../${h}">${esc(e.t)} ›</a>${e.k.length<all?` <span>${esc(e.k.join(', '))}</span>`:''}</li>`).join('')}</ul><p class="note">The other stages are faded in the chart.</p>`}
 function notePanel(n){return `<div class="tag"><b style="--c:var(--blue)"></b><span>${esc(n.title)}</span></div><p>${n.text}</p><p class="note">${[n.br&&full(n.br),n.run&&n.run+' run',n.cycles&&`cycles ${n.cycles[0]} to ${n.cycles[1]}`].filter(Boolean).join(', ')}</p>`}
+/* stage names of the file -> stages of the guide; a change redraws the chart */
+function mapTable(){const f=info();return `<h3>Stage names</h3><table class="pst pmap"><thead><tr><th scope="col">In your file</th><th scope="col">In the guide</th></tr></thead><tbody>${f.names.map(([n,k],i)=>`<tr><th scope="row"><code>${esc(n)}</code></th><td><select data-map="${i}" aria-label="${esc(n)} in the guide"${P.user.remap?'':' disabled'}><option value="">part of the stage before</option>${ST.map(s=>`<option value="${s[0]}"${s[0]===k?' selected':''}>${s[0]}: ${esc(SN[s[0]]||s[1])}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table><p class="note">Translated by name, so a stage can be wrong if your core uses a name differently. Change it here. Names with the same stage are drawn as one block.</p>`}
+panel.addEventListener('change',e=>{const i=e.target.dataset.map;if(i==null)return;P.user.remap(info().names[i][0],e.target.value);const x=panel.querySelector(`[data-map="${i}"]`);x&&x.focus({preventScroll:true})});
 function userPanel(){const U=P.user,t=P.traces.u;return `<div class="tag"><b style="--c:var(--mute)"></b><span>${esc(U.lib||(U.code?'Your code':U.name||'Your log'))}, cycle by cycle</span></div>${U.about?`<p>${U.about}</p>`:''}
-<table class="pst"><thead><tr><th scope="col">Cycles</th><th scope="col">${GB('u').toUpperCase()}</th></tr></thead><tbody>${['warm','cold'].filter(q=>t[q]).map(q=>`<tr><th scope="row">${q==='cold'?'Cold, first run':'Warm, last run'}</th><td>${last('u',q)}</td></tr>`).join('')}</tbody></table>
-${U.runs?`<p>Every run: ${esc(U.runs)} cycles.</p>`:''}<p class="note">First fetch to last commit. The warm run is usually the one to look at: caches and branch prediction have seen the code before.</p>
+<table class="pst"><thead><tr><th scope="col">Cycles</th><th scope="col">${U.any?'Log':GB('u').toUpperCase()}</th></tr></thead><tbody>${['warm','cold'].filter(q=>t[q]).map(q=>`<tr><th scope="row">${U.any&&!(t.warm&&t.cold)?'Whole log':q==='cold'?'Cold, first run':'Warm, last run'}</th><td>${last('u',q)}</td></tr>`).join('')}</tbody></table>
+${U.any?mapTable():''}${U.runs?`<p>Every run: ${esc(U.runs)} cycles.</p>`:''}${U.any?'':'<p class="note">First fetch to last commit. The warm run is usually the one to look at: caches and branch prediction have seen the code before.</p>'}
 <p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
 function homePanel(){if(main()==='u')return userPanel();const bs=order(),T=[];
  if(bs.includes('r2'))T.push('The V2 design splits each <code>vle8.v</code> and <code>vse8.v</code> into 9 micro-ops: one copies the address, then 8 pieces move 16 bytes each. With <code>vsetvli</code> as 2 micro-ops, that makes 98 rows.');
@@ -285,12 +291,12 @@ function setRun(r){if(r===S.run)return;S.run=r;if(S.sel&&S.sel.c!=null)S.sel.c=c
 function setCmp(v){if(v===S.cmp)return;S.cmp=v;rebase();source(true)}
 /* the program of the list: 'memcpy', the id of a ready-made one, or 'user' */
 const PROG={};
-function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of ['warm','cold'])if(u[r]){P.traces.u[r]=u[r];SEG.u[r]=u[r].rows.map(x=>segs(x.at))}
+function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of ['warm','cold'])if(u[r]){P.traces.u[r]=u[r];SEG.u[r]=u[r].rows.map(x=>segs(x.at,x.end))}
  if(!u[S.run])S.run=u.warm?'warm':'cold'}
 /* Compare shows memcpy only: another program turns it off, like a click on the button */
 function cmpOff(){if(!S.cmp)return;const c=$('#xscmp');if(c&&c.getAttribute('aria-pressed')==='true')c.click();S.cmp=false}
-function setM(m){if(m==='user'&&!PROG.user){bar();window.XSOwn&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp)return;
- if(m!=='memcpy'){cmpOff();use(m)}S.m=m;S.sel=S.note=S.st=S.src=S.selK=null;S.z=null;window.XSOwn&&XSOwn.shut();source()}
+function setM(m,again){if(m==='user'&&!PROG.user){bar();window.XSOwn&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
+ if(m!=='memcpy'){cmpOff();use(m)}S.m=m;S.sel=S.note=S.st=S.src=S.selK=null;S.z=null;if(window.XSOwn){XSOwn.shut();again||XSOwn.clearMsg()}source()}
 /* own.js calls these with {warm, cold: {cycles, rows}, asm: [[line, n]], code, name, runs, lib} */
 function addProgram(id,u){PROG[id]=u;bar()}
 function setUser(u,quiet){if(!quiet)cmpOff();PROG.user=u;use('user');S.sel=S.note=S.st=S.src=S.selK=null;S.m='user';S.z=null;source()}
@@ -329,23 +335,25 @@ panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
 $('#pbar').innerHTML=`<label class="psel">Program <select id="prog"></select></label><span class="pgrp" role="group" aria-label="Which copy"><button type="button" class="chip" data-run="warm" title="A later copy: the loop branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st copy">Cold</button></span>
 <span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button></span>
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
-<a class="btn" id="dl" download>Konata log</a>`;
+<a class="btn" id="dl" download>Konata log</a>
+<button type="button" class="btn" id="popen" title="Draw a Konata log from your computer. It is read in this browser only. You can also drop it on the chart.">Open log</button>`;
 function bar(){const own=main()==='u';for(const b of $$('#pbar [data-run]')){b.setAttribute('aria-pressed',String(b.dataset.run===S.run));b.disabled=own&&!P.traces.u[b.dataset.run]}
+ $('#pbar [data-run]').parentNode.hidden=own&&P.user.any&&!(P.traces.u.warm&&P.traces.u.cold);
  $('#pbar [data-view=loop]').textContent=own?'Compact':'Whole loop';$('#pbar [data-view=all]').textContent=own?'Every micro-op':'Every piece';
  for(const b of $$('#pbar [data-view]'))b.setAttribute('aria-pressed',String((b.dataset.view==='loop')===S.g));
  /* the list: memcpy, the ready-made programs (one that this design cannot run is listed but not selectable), the user's own code */
  const lib=(window.XS_PROGRAMS||[]).map(p=>PROG[p.id]?`<option value="${p.id}">${esc(p.label)}</option>`:`<option disabled>${esc(p.label)} (${p.design===BR?'not loaded':p.design.toUpperCase()+' only'})</option>`).join(''),u=PROG.user,
-  h=`<optgroup label="Ready-made"><option value="memcpy">memcpy, vector, 512 bytes</option>${lib}</optgroup><optgroup label="Your own"><option value="user">${u?u.code?'Your code':esc(u.name||'Your log'):'Run your own code…'}</option></optgroup>`,sel=$('#prog');
+  h=`<optgroup label="Ready-made"><option value="memcpy">memcpy, vector, 512 bytes</option>${lib}</optgroup><optgroup label="Your own">${Object.keys(PROG).filter(k=>PROG[k].log).map(k=>`<option value="${k}">${esc(PROG[k].name)}</option>`).join('')}<option value="user">${u?u.code?'Your code':esc(u.name||'Your log'):'Run your own code…'}</option></optgroup>`,sel=$('#prog');
  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}sel.value=S.cmp?'memcpy':S.m;
  const f=file(main());$('#dl').href=href(main());$('#dl').download=f;$('#dl').title=f}
 const href=b=>b==='u'&&!P.user.lib?P.user.url(S.run):SITE+'pipeline-chart/'+file(b);
-const file=b=>b==='u'&&!P.user.lib?`mycode-${S.run}.log`:`${b==='u'?P.user.lib:'memcpy'}-rtl-kmh${GB(b)}-${S.run}.log`;
+const file=b=>b==='u'&&P.user.log?P.user.name.replace(/[^\w.-]+/g,'_')+(P.traces.u.warm&&P.traces.u.cold?'-'+S.run:'')+'.log':b==='u'&&!P.user.lib?`mycode-${S.run}.log`:`${b==='u'?P.user.lib:'memcpy'}-rtl-kmh${GB(b)}-${S.run}.log`;
 $('#prog').addEventListener('change',e=>setM(e.target.value));
 $('#pbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.run){const n=S.note;if(n&&n.run&&n.run!==b.dataset.run)S.note=null;setRun(b.dataset.run)}
  else if(b.dataset.view){const g=b.dataset.view==='loop';if(g===S.g&&S.z==null)return;S.g=g;S.z=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);else if(S.note&&(S.note.rows||[]).length)reveal(S.note.br||main(),S.note.rows[0],...(S.note.cycles||[]));renderPanel();setURL()}
  else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else toggleFit()});
 /* only stages that show up somewhere in the traces */
-const USED=new Set();for(const b in SEG)for(const r in SEG[b])for(const x of SEG[b][r])for(const s of x)USED.add(s.k);
+const USED=new Set(['D']);for(const b in SEG)for(const r in SEG[b])for(const x of SEG[b][r])for(const s of x)USED.add(s.k);
 $('#pleg').innerHTML=ST.filter(s=>USED.has(s[0])).map(s=>`<button type="button" data-k="${s[0]}" aria-pressed="false" title="${esc(s[1])}">${key(s[0])}${LN[s[0]]}</button>`).join('');
 $('#pleg2').innerHTML='Solid: work. Pale: mostly waiting. <span id="legz"></span>';
 $('#pleg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=S.st===b.dataset.k?null:b.dataset.k;S.sel=S.note=S.src=null;S.st=k;mark();renderPanel();readout();setURL()});
@@ -363,7 +371,7 @@ $('#pcode').addEventListener('click',e=>{if(e.target.closest('#pedit')){window.X
  if(S.sel&&rowsOf(S.sel.b)[S.sel.r].n===n){const y=rowsOf(S.sel.b)[S.sel.r],q=R.findIndex(x=>x.n===n&&(M==='u'?x.inst>y.inst:x.iter>y.iter));if(q>=0)r=q}select(M,r,null);S.src=n;mark();reveal(M,r,(SEG[M][S.run][r][1]||SEG[M][S.run][r][0]).x)});
 
 /* ---------- notes ---------- */
-let WL=[];function forMe(n){return main()==='u'?n.br==='u'&&n.p===P.user.lib&&(!n.ub||n.ub===GB('u')):!n.br||shown().includes(n.br)||n.br==='rtl'&&S.cmp}
+let WL=[];function forMe(n){return main()==='u'?n.br==='u'&&n.p===(P.user.any?'log':P.user.lib)&&(!n.ub||n.ub===GB('u')):!n.br||shown().includes(n.br)||n.br==='rtl'&&S.cmp}
 function notes(){WL=(NT.watch||[]).filter(forMe);
  $('#watchL').innerHTML=WL.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${n===S.note}"><b class="t">${esc(n.title)}</b><span>${n.text.replace(/<a\b[^>]*>|<\/a>/gi,'')}</span><small>${[n.br?full(n.br):'',n.run?n.run+' run':'',n.cycles?`cycles ${n.cycles[0]} to ${n.cycles[1]}`:''].filter(Boolean).join(' · ')}</small></button>`).join('')||(main()==='u'?'<p>These notes are written by hand for the ready-made programs. Pick one from the list above the chart to see them.</p>':'<p>No notes yet.</p>');
  $('#trustL').innerHTML=(NT.trust||[]).filter(forMe).map(n=>`<div><h3>${esc(n.title)}</h3><p>${n.text}</p>${(n.src||[]).length?`<p class="src">Source: ${n.src.map(([t,h])=>`<a href="${esc(safe(h))}">${esc(t)}</a>`).join(', ')}</p>`:''}</div>`).join('')||'<p>No notes yet.</p>'}
@@ -392,7 +400,8 @@ const LOG={r2:[['f','frontend/IFU.scala',997],['d','backend/decode/DecodeStage.s
 const RUNS={r2:'In copies 2 to 4 the loop branch is still mispredicted and the copy takes 101 to 109 cycles; from the 5th on it takes 94 or 95.',r3:'The first four copies take 88, 46, 89 and 90 cycles, because loop branches are still mispredicted; from the 5th on a copy takes 36 or 37.'};
 const PATCH={r2:'As shipped, that trace keeps only the first micro-op of a split instruction, so a small patch adds the others. The patch changes only the log: with and without it, every instruction is fetched and committed in the same cycle.',
  r3:'As shipped, that trace does not log when an instruction reaches the decoder or when a store address enters its pipe, so a small patch adds both. The patch only adds log lines. The register-read stage is logged, but for the wrong instruction, so it is left out here.'};
-function made(){const own=main()==='u',D=own?['r'+GB('u')[1]]:order(),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
+function made(){if(ANY(main())){$('#madeL').innerHTML='<p>This chart was drawn in your browser from the log you opened. The guide did not simulate anything and does not know which design the log comes from.</p>';return}
+ const own=main()==='u',D=own?['r'+GB('u')[1]]:order(),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
 $('#madeL').innerHTML=(own?`<p>${P.user.lib?esc(P.user.lib):'Your code'} ran on the same simulator as the memcpy example. A small wrapper calls it several times, with a wait between the runs. Cold is the first run, warm the last.${P.user.made?' '+P.user.made:''}</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
 <p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patch, program and build steps</a>.</p>
 <table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${LOG[d].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX(d,k))} <span class="note">${F(d,f,l)}${d==='r3'&&k==='d'?', logged by our patch':''}</span></td></tr>`).join('')}</tbody></table>`).join('')+`

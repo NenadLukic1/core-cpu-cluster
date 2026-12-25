@@ -255,6 +255,7 @@ sheets:{
   ['<b>Whole loop / Every piece</b>','All 4 trips, with the 8 pieces of a vle8 or vse8 as thin lanes in one row; or each piece on its own row, with letters. For other programs than memcpy: <b>Compact / Every micro-op</b>',''],
   ['<b>−</b> <b>+</b> <b>Fit</b>','Cycle width; Fit shows every cycle','<kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd>'],
   ['<b>Konata log</b>','The trace of this chart as a Kanata log file',''],
+  ['<b>Open log</b>','Draw any Konata log of RISC-V code, or drop the file on the chart. Its stage names are translated to the ones of the guide, and you can change that in the panel. The file stays in this browser',''],
   ['Chart'],
   ['Hover','Name the row, cycle and stage above the chart','','desk'],
   ['{Click} a cell','Its micro-op, every stage with its cycles, and links to the matching blocks in the panel',''],

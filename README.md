@@ -8,7 +8,7 @@ An interactive, single-page explainer of how a **core**, a **CPU** and a **clust
 - [CHI Link](https://nenadlukic1.github.io/core-cpu-cluster/l2-chi-l3-guide/): how the Kunminghu V2 L2 cache connects to the L3 over AMBA CHI, with transaction steppers, a TxnID decoder and a snoop explorer.
 - [Schedulers guide](https://nenadlukic1.github.io/core-cpu-cluster/scheduler-guide/): inside the four Kunminghu V2 schedulers (integer, floating-point, vector and memory) and their issue queues.
 - [Core blocks guide](https://nenadlukic1.github.io/core-cpu-cluster/core-blocks/): one level below the core diagram: the parts inside each Kunminghu V2 block, from the branch predictor to the TLBs.
-- [Instruction Pipeline Diagram](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): a Konata-style chart with one row per micro-op and one column per cycle, from the real design (RTL, simulated with Verilator). Pick a ready-made program from the list: a vector memcpy (V2 and V3) or a vector memset (V2 only).
+- [Instruction Pipeline Diagram](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/): a Konata-style chart with one row per micro-op and one column per cycle, from the real design (RTL, simulated with Verilator). Pick a ready-made program from the list: a vector memcpy (V2 and V3) or a vector memset (V2 only). **Open log** draws any Konata log of RISC-V code: its stage names are translated to the ones of the guide, and the file stays in your browser.
 
 ## Simulating the real design
 

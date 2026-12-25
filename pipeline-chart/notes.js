@@ -47,6 +47,12 @@ watch:[
   text:'The <code>bnez</code> of trip 1 executes in cycle 16, and trip 2 is fetched only in 24. The same happens after trips 2, 3 and 4. In the warm run trip 2 is fetched in cycle 1.'}
 ],
 trust:[
+ {title:'Your file, not our simulation',br:'u',p:'log',
+  text:'The cycles are the ones in the log. Nothing checks how the log was made or whether a real design behaves like this.'},
+ {title:'Stage names are translated',br:'u',p:'log',
+  text:'Other tools use other stage names. The guide matches them to its own stages by name, and by place in the pipeline where a short name such as <code>D</code>, <code>R</code> or <code>I</code> can mean two things. The table next to the chart shows the result, and you can change it. The chart draws the first time an instruction enters a stage, and a stage lasts until the next one.'},
+ {title:'Links describe XiangShan',br:'u',p:'log',
+  text:'The links in the panel open the matching stage of XiangShan Kunminghu. If your log is from another core, its blocks can work differently.'},
  {title:'The real design, in a simulator',br:'u',p:'memset',
   text:'These cycles come from the V2 source code itself (RTL), compiled with Verilator and run clock by clock, on the same simulator as memcpy. It is not a measurement of a chip: the memory behind the caches is a simple model.',
   src:[['design, V2 RTL',X.replace('blob/','tree/')+'f2145ad6dd8cd2568711123c28ea5859ef1a60f6'],['program','https://github.com/NenadLukic1/core-cpu-cluster/blob/main/rtl-sim/examples/memset.S']]},

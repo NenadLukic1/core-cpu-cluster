@@ -27,39 +27,82 @@ function kindOf(t,uop,uops,v3){const [op,...a]=t.split(' + ').pop().split(' '),q
  if(op==='mv')return 'mv';if(op==='vsetvli'&&q[0]!=='zero'&&q[1]!=='zero')return 'vset';
  if(/^vle(8|16|32|64)\.v$/.test(op))return !v3&&uops>1&&uop===0?'va':'vl';if(/^vse(8|16|32|64)\.v$/.test(op))return !v3&&uops>1&&uop===0?'va':'vs';
  if(ALU.test(op))return 'alu';if(COND.test(op))return 'br';if(/^(l[bhwd]u?|fl[hwd])$/.test(op))return 'ld';if(/^(s[bhwd]|fs[hwd])$/.test(op))return 'st';return 'x'}
-function parse(text){if(!/^Kanata\t/.test(text))throw Error('This is not a Konata log. The first line should start with "Kanata".');
- const by=new Map(),R=[];let t=0,runs='';const d=text.match(/kunminghu-(v[23])\b/),design=d?d[1]:BR;   /* the log says which design it is from */
- for(const l of text.split(/\r?\n/)){const f=l.split('\t');
-  if(f[0]==='C=')t=+f[1];else if(f[0]==='C')t+=+f[1];
-  else if(f[0]==='I'){const r={at:{},see:{},text:'',n:-1};by.set(f[1],r);R.push(r)}
+/* A log from another tool has its own stage names. They are translated to the letters of this guide: by the usual names, and where a
+   short name can mean two things, by its place in the pipeline and by the other names in the same log. The user can change the result. */
+const NAMES={f:'f if ic icache itlb fe ft fet fetch fch pc npc pcgen bp bpu pred pf pd predec predecode ib ibuf ibuff ibuffer instbuf fb fq fetchbuffer ifu',d:'d dc dec id de decode',r:'rn ren rnm rename ra rat al alloc allocate',
+ D:'ds dp di dis disp dispatch dq',i:'iq sc sch sched schedule scheduler wait wat rs q queue issq issuequeue rdy ready wk wakeup',a:'i is iss issue sel select pick arb og',g:'rr rf rg rd rrd reg regread rread read of opread',
+ e:'e x ex exe exec execute eu fu alu mul div fpu agu ag lsu ls ld st load store m ma mm mem memory mt dm dcache dtlb br bru mac',b:'by byp bypass fwd forward',w:'w wb wr write writeback cp cpl cmpl complete completed done fin finish',c:'c cm cmt com commit ret retire rt graduate'};
+const WORD={};for(const k in NAMES)for(const x of NAMES[k].split(' '))WORD[x]=k;
+/* pos: [name, mean place in the pipeline, 0 to 1], in pipeline order -> {name: letter, or '' when unknown} */
+function translate(pos){const all=pos.map(x=>x[0]);if(all.every(n=>/^[fdrDiagebwc]$/.test(n))&&all.some(n=>/[fdr]/.test(n)))return Object.fromEntries(all.map(n=>[n,n]));
+ const M={},low=n=>n.toLowerCase().replace(/[^a-z]/g,''),is=(k,n)=>all.some((x,j)=>x!==n&&low(x).length>1&&WORD[low(x)]===k),after=(n,k)=>{const j=all.indexOf(n);return all.some((x,q)=>q<j&&k.includes(M[x]||WORD[low(x)]||'-'))},before=(n,k)=>{const j=all.indexOf(n);return all.some((x,q)=>q>j&&k.includes(WORD[low(x)]||'-'))};
+ for(const n of all){const l=low(n);let k=WORD[l]||'';
+  if(l==='d'&&is('d',n))k='D';                                    /* D next to Dec: dispatch */
+  else if(l==='r')k=before(n,'Dia')&&!is('r',n)?'r':'g';          /* R before issue: rename; else register read */
+  else if(l==='i'&&!after(n,'fd')&&!is('f',n)&&all[0]===n)k='f';  /* I as the first stage: instruction fetch */
+  else if(l==='dc'&&after(n,'e'))k='e';                           /* DC after execute: data cache */
+  else if((l==='c'||l==='cmp')&&is('c',n))k='w';                  /* C next to Commit: complete */
+  else if(l==='w'&&is('w',n)&&before(n,'ae'))k='i';               /* W before issue, next to WB: waiting */
+  M[n]=k}
+ return M}
+function foreign(R,map){
+ const place=new Map(),count=new Map();for(const r of R){const u=[...new Set(r.ev.map(e=>e[0]))];u.forEach((n,i)=>{place.set(n,(place.get(n)||0)+(u.length>1?i/(u.length-1):0));count.set(n,(count.get(n)||0)+1)})}
+ /* the longest row gives the order; names it lacks go in by their mean place */
+ let top=[];for(const r of R){const u=[...new Set(r.ev.map(e=>e[0]))];if(u.length>top.length)top=u}
+ const mean=n=>place.get(n)/count.get(n),order=[...top];for(const n of place.keys())if(!order.includes(n)){let i=order.findIndex(x=>mean(x)>mean(n));order.splice(i<0?order.length:i,0,n)}
+ if(order.length>60)throw Error('This log has more than 60 different stage names.');
+ const M=translate(order.map(n=>[n]));for(const n in map||{})if(n in M)M[n]=map[n];
+ if(!order.some(n=>M[n])&&!map)throw Error('None of the stage names in this log are known: '+order.slice(0,12).join(', ')+'.');
+ const t0=R.reduce((m,r)=>Math.min(m,r.ev[0][1]),Infinity);let same=0;
+ for(const r of R){r.at={};let last='';const seen=new Set();
+  /* an unknown stage counts as part of the known stage before it (at the start: of the next one) */
+  for(const [n,t] of r.ev){const k=M[n];if(!k)continue;if(seen.has(n))same=1;seen.add(n);if(k!==last&&r.at[k]==null)r.at[k]=t-t0;last=k}
+  const ks=Object.keys(r.at);if(!ks.length)r.at.f=r.ev[0][1]-t0;else{const a=ks.reduce((p,q)=>r.at[q]<r.at[p]?q:p);r.at[a]=Math.min(r.at[a],r.ev[0][1]-t0)}
+  r.end=Math.max((r.stop==null?r.ev[r.ev.length-1][1]+1:r.stop)-t0,Math.max(...Object.values(r.at))+1);delete r.ev;delete r.stop}
+ return {names:order.map(n=>[n,M[n]||'']),t0,again:!!same}}
+function parse(text,map){text=text.replace(/^\uFEFF?\s*/,'');if(!/^Kanata\s/.test(text))throw Error('This is not a Konata log. The first line should start with "Kanata".');
+ const by=new Map();let R=[],t=0,runs='',ln=0,lanes=0,none=0;
+ /* logs from run.sh and from this guide say which design they are from; every other log is translated */
+ const d=/simulated with Verilator/.test(text)&&text.match(/kunminghu-(v[23])\b/),any=!d,design=d?d[1]:BR,num=v=>{if(!/^\s*-?\d+\s*$/.test(v||''))throw Error(`Line ${ln} of the log should have a cycle number.`);return +v};
+ for(const l of text.split(/\r?\n/)){ln++;const f=l.split('\t');
+  if(f[0]==='C=')t=num(f[1]);else if(f[0]==='C')t+=num(f[1]);
+  else if(f[0]==='I'){const r={at:{},see:{},ev:[],text:'',n:-1};by.set(f[1],r);R.push(r)}
   else if(f[0]==='L'){const r=by.get(f[1]),v=f.slice(3).join('\t');if(!r)continue;
-   if(f[2]==='0'){const m=v.match(/^\s*([0-9a-f]+):\s*(.*)$/i);r.pc=m?parseInt(m[1],16):0;let s=m?m[2]:v;const u=s.match(/^(.*) \[(\d+)\/(\d+)\]$/);if(u){s=u[1];r.uop=u[2]-1;r.uops=+u[3]}r.text=s.replace(/ \[(t0|vl|address)\]$/,'').replace(/\b[0-9a-f]{6,} <([^>]+)>/,'$1').replace(/,\s*/g,', ')||'?'}
+   if(f[2]==='0'){const m=v.match(any?/^\s*(?:0x([0-9a-f]{1,16})\b:?|([0-9a-f]{4,16}):)\s*(?:\((?:0x)?[0-9a-f]{4,8}\)\s*)?(.*)$/i:/^\s*([0-9a-f]+)():\s*(.*)$/i);r.pcx=m?(m[1]||m[2]).toLowerCase():null;let s=(m?m[3]:v).replace(/\\n[\s\S]*$/,'').trim().replace(/\t/g,' ');const u=s.match(/^(.*) \[(\d+)\/(\d+)\]$/);if(u){s=u[1];r.uop=u[2]-1;r.uops=+u[3]}r.text=s.replace(/ \[(t0|vl|address)\]$/,'').replace(/\b[0-9a-f]{6,} <([^>]+)>/,'$1').replace(/,\s*/g,', ')||'?'}
    else{if(/^[a-zD] \d+(, [a-zD] \d+)*$/.test(v))for(const x of v.split(', ')){const [k,c]=x.split(' ');r.at[k]=+c}
     let m=v.match(/^\\nLine (\d+)$/);if(m)r.n=m[1]-1;if(/joined into one micro-op/.test(v))r.fused=true;m=v.match(/\\nCycles per run: ([\d, ]+)/);if(m)runs=m[1]}}
-  else if(f[0]==='S'){const r=by.get(f[1]);if(r)r.see[f[3]]=t}}
+  else if(f[0]==='S'){const r=by.get(f[1]),n=(f[3]||'').trim();if(!r||!n)continue;r.see[n]=t;if(any){(r.lane??=f[2]);if(f[2]==='0'&&r.lane!=='0'){r.lane='0';r.ev=[]}if(f[2]===r.lane){r.ev.push([n,t]);r.stop=null}else lanes=1}}
+  else if(any&&f[0]==='E'){const r=by.get(f[1]);if(r&&f[2]===r.lane)r.stop=t}
+  else if(any&&f[0]==='R'){const r=by.get(f[1]);if(r){if(r.stop==null)r.stop=t;if(f[3]==='1')r.flushed=true}}}
  if(!R.length)throw Error('The log has no instructions in it.');
- for(const r of R){if(!Object.keys(r.at).length)r.at=r.see;delete r.see;for(const k in r.at)if(!'fdrDiagebwc'.includes(k))throw Error('This log has other pipeline stages than the ones this chart knows. Use a log from run.sh.');if(!Object.keys(r.at).length)throw Error('A row in the log has no cycles.')}
+ let info=null;if(any){for(const r of R)if(!r.ev.length)r.ev=Object.entries(r.at).sort((a,b)=>a[1]-b[1]);const n=R.length;R=R.filter(r=>r.ev.length);none=n-R.length;if(!R.length)throw Error('No instruction in this log has a pipeline stage.');info={...foreign(R,map),lanes,none}}
+ {const big=R.some(r=>r.pcx&&r.pcx.length>13),lo=big&&R.reduce((m,r)=>{if(!r.pcx)return m;const v=BigInt('0x'+r.pcx);return m==null||v<m?v:m},null);for(const r of R)r.pc=!r.pcx?0:big?Number(BigInt('0x'+r.pcx)-lo):parseInt(r.pcx,16)}
+ const noPC=any&&R.some(r=>!r.pcx);
+ for(const r of R){if(!Object.keys(r.at).length)r.at=r.see;delete r.see;delete r.ev;delete r.lane;for(const k in r.at)if(!'fdrDiagebwc'.includes(k))throw Error('This log has a stage that this chart does not know: '+k+'.');if(!Object.keys(r.at).length)throw Error('A row in the log has no cycles.')}
  /* the micro-ops of one instruction must be complete and next to each other, or they are shown as single rows */
  for(let i=0;i<R.length;i++){const n=R[i].uops;if(!n)continue;let ok=R[i].uop===0&&i+n<=R.length;for(let j=0;ok&&j<n;j++)ok=R[i+j].uop===j&&R[i+j].uops===n&&R[i+j].pc===R[i].pc;if(ok)i+=n-1;else{delete R[i].uop;delete R[i].uops}}
  /* loops: a branch or jump back to an earlier address starts the next trip */
  let inst=-1,p=null;const heads=new Set(),step=[];
- R.forEach((r,i)=>{if(!(p&&r.pc===p.pc&&(r.uop>0||p.uops==null&&r.uops==null&&r.at.f===p.at.f&&/^v/.test(r.text)))){inst++;if(p){const op=p.text.split(' + ').pop().split(' ')[0],back=/^(b|j$)/.test(op)&&r.pc<=p.pc;if(back)heads.add(r.pc);step[i]=back?p.pc:-1}else step[i]=-1}r.inst=inst;r.kind=kindOf(r.text,r.uop,r.uops,design==='v3');p=r});
+ /* wrong-path instructions, and logs without addresses, say nothing about loops */
+ const all=R;if(any)R=R.filter(r=>!r.flushed);
+ R.forEach((r,i)=>{if(!(p&&r.pc===p.pc&&(r.uop>0||p.uops==null&&r.uops==null&&r.at.f===p.at.f&&/^v/.test(r.text)))){inst++;if(p&&!noPC){const op=p.text.split(' + ').pop().split(' ')[0],back=/^(b|j$)/.test(op)&&r.pc<=p.pc;if(back)heads.add(r.pc);step[i]=back?p.pc:-1}else step[i]=-1}r.inst=inst;r.kind=kindOf(r.text,r.uop,r.uops,design==='v3');p=r});
  const name=new Map(),ends=new Map();step.forEach((e,i)=>{if(e>=0)ends.set(R[i].pc,Math.max(ends.get(R[i].pc)||0,e))});
  let sk=0,sec='before the loop',trip=new Map(),open=[];
  R.forEach((r,i)=>{if(step[i]!=null){while(open.length&&(r.pc>ends.get(open[open.length-1])||r.pc<open[open.length-1])){const h=open.pop();trip.delete(h);if(!heads.has(r.pc)){sk++;sec=open.length?title(open[open.length-1])+', after the inner loop':'after the loop'}}
    if(heads.has(r.pc)){if(open[open.length-1]!==r.pc)open.push(r.pc);trip.set(r.pc,(trip.get(r.pc)||0)+1);sk++;sec=title(r.pc)}}
   r.sk=sk;r.sec=heads.size?sec:'no loop';r.loops=heads.size>0;function title(h){const l=R.find(x=>x.pc===h);return heads.size===1?'loop trip '+trip.get(h):`loop at ${l.n>=0?'line '+(l.n+1):h.toString(16)}, trip ${trip.get(h)}`}});
- const total=R.reduce((m,r)=>Math.max(m,r.at.c||0),0)+1,cut=R.length>MAXROWS?R.length:0,rows=cut?R.slice(0,MAXROWS):R;
+ if(all.length>R.length){let q=R[0]||{sk:0,sec:'no loop',loops:false};for(const r of all)if(r.flushed)Object.assign(r,{sk:q.sk,sec:q.sec,loops:q.loops,inst:q.inst,kind:kindOf(r.text,r.uop,r.uops,design==='v3')});else q=r;R=all}
+ const hasC=R.some(r=>r.at.c!=null),total=(any&&!hasC?R.reduce((m,r)=>Math.max(m,r.end),0):R.reduce((m,r)=>Math.max(m,r.at.c||0),0))+1,cut=R.length>MAXROWS?R.length:0,rows=cut?R.slice(0,MAXROWS):R;
  /* never cut an instruction in half */
  if(cut)while(rows.length&&rows[rows.length-1].uops&&rows[rows.length-1].uop!==rows[rows.length-1].uops-1)rows.pop();
- return {rows,total,cut,runs,design,cycles:rows.reduce((m,r)=>Math.max(m,...Object.values(r.at)),0)+1}}
+ if(info)Object.assign(info,{hasC,flushed:R.filter(r=>r.flushed).length});
+ return {rows,total,cut,runs,design,info,cycles:rows.reduce((m,r)=>Math.max(m,...Object.values(r.at),(r.end||0)-1),0)+1}}
 /* the logs of one program, ready for the chart */
-function build(logs,code,name){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k]);const a=u.warm||u.cold;if(u.warm&&u.cold&&u.warm.design!==u.cold.design)throw Error('One log is from V2 and the other from V3.');u.runs=a.runs;u.design=a.design;
+function build(logs,code,name,map){const u={code:!!code,name};for(const k of ['warm','cold'])if(logs[k])u[k]=parse(logs[k],map);const a=u.warm||u.cold;u.any=!!a.info;if(u.warm&&u.cold&&(u.warm.design!==u.cold.design||!u.warm.info!==!u.cold.info))throw Error('One log is from V2 and the other from V3.');u.runs=a.runs;u.design=a.design;
  if(code)u.asm=code.replace(/\s+$/,'').split(/\r?\n/).map((l,i)=>[l,i]);
- else{const pcs=new Map();for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)if(!pcs.has(r.pc))pcs.set(r.pc,r.text);const s=[...pcs.keys()].sort((x,y)=>x-y),at=new Map(s.map((x,i)=>[x,i]));u.asm=s.map((x,i)=>[pcs.get(x),i]);for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)r.n=at.get(r.pc)}
- u.text=r=>logs[r]||'';return u}
-let urls=[];
-function show(logs,code,name,quiet){const u=build(logs,code,name);urls.forEach(x=>URL.revokeObjectURL(x));const made={};urls=[];u.url=r=>{if(!made[r]&&logs[r]){made[r]=URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'}));urls.push(made[r])}return made[r]||'#'};
+ else{const pcs=new Map(),free=['warm','cold'].some(k=>u[k]&&u[k].rows.some(r=>!r.pcx)),id=r=>free?r.text:r.pc;for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)if(!pcs.has(id(r)))pcs.set(id(r),r.text);const s=[...pcs.keys()];if(!free)s.sort((x,y)=>x-y);const at=new Map(s.map((x,i)=>[x,i]));u.asm=s.map((x,i)=>[pcs.get(x),i]);for(const k of ['warm','cold'])if(u[k])for(const r of u[k].rows)r.n=at.get(id(r))}
+ u.text=r=>logs[r]||'';const made={};u.url=r=>made[r]||(made[r]=logs[r]?URL.createObjectURL(new Blob([logs[r]],{type:'text/plain'})):'#');return u}
+function show(logs,code,name,quiet){const u=build(logs,code,name);
  X.setUser(u,quiet);put('sessionStorage',KU,JSON.stringify({logs,code,name}))}
 
 /* ---------- the editor ---------- */
@@ -81,7 +124,7 @@ cd core-cpu-cluster/rtl-sim</pre></li>
 <li>Put the ${V} simulator, <code>emu</code>, in that folder, unpacked and executable. ${BR==='v3'?'It is a different file from the V2 one, and both can be there under any name that starts with <code>emu</code>. If you do not have it, see <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#v3">how it was built</a>: there is no build script for V3 yet':'If you do not have it, <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#build-the-simulator-once">build it</a> (up to two hours)'}.</li>
 <li>Start the helper, and leave it running:<pre>python3 serve.py</pre></li></ol>
 <p>Then press <b>Show Konata</b>. If the browser asks whether this site may connect to your device or local network, allow it. In Safari, use the local copy: <a href="http://127.0.0.1:${PORT}/${PAGE}">127.0.0.1:${PORT}/${PAGE}</a>.</p></details>
-<details id="olog"><summary>Open a log instead</summary><p>Have a <code>.log</code> file from <code>run.sh</code>, or from Claude? Choose the cold log, the warm log or both. They are read in this browser only.</p><input type="file" id="ofile" accept=".log,.txt,text/plain" multiple aria-label="Konata log files"></details>`;
+<details id="olog"><summary>Open a log instead</summary><p>Any Konata log of RISC-V code: from <code>run.sh</code>, from your own core or from another simulator. Other stage names are translated to the ones of this guide. Several files are fine; each gets its own place in the Program list. They are read in this browser only.</p><input type="file" id="ofile" accept=".log,.txt,text/plain" multiple aria-label="Konata log files"></details>`;
 const code=$('#ocode'),st=$('#ost'),go=$('#ogo'),stop=$('#ostop');
 code.value=get('localStorage','xs-code')||SAMPLE;$('#oruns').value=opt.runs||8;$('#osize').value=opt.size||512;$('#ocyc').value=opt.cycles||50000;
 code.addEventListener('input',()=>put('localStorage','xs-code',code.value));
@@ -146,14 +189,27 @@ go.onclick=run;code.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKe
 stop.onclick=async()=>{if(!job)return;const own=job.code!=null;try{await api('/api/stop/'+job.id,{},!!job.far)}catch(e){lost(!!job.far);return}if(!own){job=null;stop.hidden=true;say('The other run was stopped. Press Show Konata again.')}else poll()};
 $('#oclose').onclick=()=>edit(false);
 $('#oreset').onclick=()=>{if(code.value.trim()&&code.value!==SAMPLE&&!$('#oreset').dataset.sure){$('#oreset').dataset.sure=1;$('#oreset').textContent='Replace my code?';setTimeout(()=>{delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example'},4000);return}delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example';code.value=SAMPLE;put('localStorage','xs-code',null);code.focus()};
-$('#ofile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;try{if(fs.length>2)throw Error('Choose at most two files: the cold and the warm log.');const logs={};for(const f of fs){if(f.size>5e7)throw Error(f.name+' is too large (over 50 MB).');const k=/cold/i.test(f.name)?'cold':/warm/i.test(f.name)?'warm':logs.warm?'cold':'warm';if(logs[k])throw Error('Both files look like the '+k+' log.');logs[k]=await f.text()}
- show(logs,null,fs[0].name.replace(/-(cold|warm)\.log$|\.log$/i,''));say('');edit(false,true)}catch(x){say(esc(x.message),1)}});
-window.XSOwn={edit,parse,show,unsupported,shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
+/* ---------- opened logs: each gets its own entry in the Program list, kept in this browser tab ---------- */
+let LG=[];const KL='xs-logs',keepLogs=()=>put('sessionStorage',KL,JSON.stringify(LG));
+const lmsg=document.createElement('div');lmsg.className='lmsg';lmsg.id='lmsg';lmsg.setAttribute('role','status');$('#pbar').after(lmsg);
+const lsay=h=>{lmsg.innerHTML=h?`<div class="omsg bad">${h}</div>`:'';say(h||'',1)};
+function put1(i){const l=LG[i],id='log'+(i+1),u=build(l.logs,null,l.name,l.map);u.log=true;
+ u.remap=(n,k)=>{l.map={...(l.map||{}),[n]:k};put1(i);keepLogs();X.setM(id,true)};X.addProgram(id,u);return id}
+async function openLogs(fs){fs=[...fs];if(!fs.length)return;const bad=[],by=new Map();let last='';
+ for(const f of fs)try{if(f.size>5e7)throw Error('It is larger than 50 MB.');const m=f.name.replace(/\.(log|txt|kanata)$/i,'').match(/^(.*?)[-_. ]?\b(cold|warm)$/i)||[0,f.name.replace(/\.(log|txt|kanata)$/i,''),''],k=m[2].toLowerCase()||'warm',n=m[1]||'log',t=await f.text();parse(t);
+   if(!by.has(n)||by.get(n)[k])by.set(by.has(n)?n+' '+(by.size+1):n,{[k]:t});else by.get(n)[k]=t}catch(e){bad.push([f.name,e.message])}
+ for(const [name,logs] of by)try{let i=LG.findIndex(l=>l.name===name);if(i<0){i=LG.length;LG.push(null)}const old=LG[i];LG[i]={name,logs};try{last=put1(i)}catch(e){if(old)LG[i]=old;else LG.pop();throw e}}catch(e){bad.push([name,e.message])}
+ keepLogs();lsay(bad.map(([n,e])=>`<b>${esc(n)}</b> was not opened. ${esc(e)}`).join('<br>'));if(last){edit(false,true);X.setM(last,true)}}
+$('#ofile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';openLogs(f)});
+$('#popen').addEventListener('click',()=>$('#ofile').click());
+{const z=$('#zfig'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');z.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();z.classList.add('drop')}});z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))z.classList.remove('drop')});z.addEventListener('drop',e=>{z.classList.remove('drop');if(has(e)){e.preventDefault();openLogs(e.dataTransfer.files)}})}
+window.XSOwn={edit,parse,show,unsupported,openLogs,translate,clearMsg:()=>{lmsg.innerHTML=''},shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
 
 /* ---------- the ready-made programs (programs.js) ---------- */
 for(const p of window.XS_PROGRAMS||[])if(p.design===BR)try{X.addProgram(p.id,Object.assign(build(p.logs,p.code,p.id),{lib:p.id,about:p.about,made:p.made}));if(new URLSearchParams(location.search).get('m')===p.id&&!X.S.cmp)X.setM(p.id)}catch(e){console.error(e)}
 
-/* ---------- after a reload: the last result, and a run that is still going ---------- */
+/* ---------- after a reload: opened logs, the last result, and a run that is still going ---------- */
+try{LG=(JSON.parse(get('sessionStorage',KL))||[]).filter(l=>l&&l.logs);LG.forEach((l,i)=>put1(i));const m=new URLSearchParams(location.search).get('m');if(/^log\d+$/.test(m)&&LG[m.slice(3)-1]&&!X.S.cmp)X.setM(m)}catch(e){}
 try{const u=new URLSearchParams(location.search).get('m')==='user'&&JSON.parse(get('sessionStorage',KU));if(u&&u.logs)show(u.logs,u.code,u.name,true)}catch(e){}
 try{const j=JSON.parse(get('sessionStorage',KJ));if(j&&j.id&&(!j.far||OFFER)){job=j;edit(true,true);running(true);poll()}}catch(e){}
 if(get('sessionStorage','xs-open')){put('sessionStorage','xs-open',null);edit(true)}

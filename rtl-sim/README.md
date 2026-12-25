@@ -26,7 +26,7 @@ This runs on V2. For V3, with the V3 `emu` in this folder:
 ./run.sh --design v3 mycode.S
 ```
 
-It compiles the code, simulates 8 runs of it and writes two Konata logs to `out/mycode/`: `mycode-cold.log` (the first run) and `mycode-warm.log` (the last run, with caches and branch prediction warmed up). Open them in Konata.
+It compiles the code, simulates 8 runs of it and writes two Konata logs to `out/mycode/`: `mycode-cold.log` (the first run) and `mycode-warm.log` (the last run, with caches and branch prediction warmed up). Open them in Konata, or with **Open log** on the Instruction Pipeline Diagram page.
 
 Try it with `examples/memcpy.S` (vector copy), `examples/memset.S` (vector fill, V2 only) or `examples/sum.S` (a plain loop).
 
