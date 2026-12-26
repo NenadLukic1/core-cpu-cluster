@@ -2,7 +2,7 @@
 
 With this, people paste code into the guide and see the chart with nothing to install. The simulators and scripts live on one small server. Only people with an access key can use it.
 
-**Status:** the server, the sandbox, the page and Caddy were tested together in a cloud container (Ubuntu 24.04). `setup.sh` itself and the systemd service have not been run on a rented machine yet.
+**Status:** the server, the sandbox, the page and Caddy run on a rented machine with 2 CPU cores and 4 GB (Hetzner CX23, Ubuntu 24.04), set up with the steps below on 26 December 2026.
 
 ## What you need
 

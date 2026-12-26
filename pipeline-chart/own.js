@@ -10,9 +10,9 @@ const MAXROWS=2000,KU=BR==='v3'?'xs-user-v3':'xs-user',KJ=BR==='v3'?'xs-job-v3':
 /* inside claude.ai the page may not connect to anything */
 const SHUT=!/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 
-/* The server. SERVER is the address that everybody is offered; while it is empty, the editor appears only after a visit with ?server=https://...
+/* The server. SERVER is the address that everybody is offered; while it is empty, the editor appears only after a visit with ?server=https://..., which also chooses another server.
    A key belongs to one address: another address, for example from somebody's link, never gets it. */
-const SERVER='';
+const SERVER='https://xiangshan-sim.duckdns.org';
 const clean=a=>{try{const u=new URL(/^https?:\/\//.test(a.trim())?a.trim():'https://'+a.trim());return u.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(u.hostname)?u.origin:''}catch(e){return ''}};
 let srv={};try{srv=JSON.parse(get('localStorage','xs-server'))||{}}catch(e){}
 {const q=clean(new URLSearchParams(location.search).get('server')||'')||srv.base||SERVER;if(q!==srv.base)srv={base:q,key:''}}
