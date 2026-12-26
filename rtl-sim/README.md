@@ -32,7 +32,7 @@ Write only the part you want to see. It starts at the first instruction of the f
 
 ## The charts in the guide
 
-memset (V2) is `examples/memset.S`, run 8 times. memcpy is `memcpy.S`, a complete program with its own `_start` that makes 12 copies. A repeat with the scripts here gave the same cold run (123 cycles) and 95 instead of 94 cycles for the warm one, because the program was laid out slightly differently in memory.
+The programs in the list are in [`library/`](library/README.md), except two. memset (vector, V2) is `examples/memset.S`, run 8 times. memcpy (vector) is `memcpy.S`, a complete program with its own `_start` that makes 12 copies. A repeat with the scripts here gave the same cold run (123 cycles) and 95 instead of 94 cycles for the warm one, because the program was laid out slightly differently in memory.
 
 ## Versions
 
@@ -54,12 +54,13 @@ The V3 simulator was built from:
 
 One or two of the generated C++ files are too large to compile as they are. We regrouped their very long OR expressions first, which does not change the result, and compiled three files that only count statistics without optimisation.
 
-V3 differs from V2 in five ways here:
+V3 differs from V2 in these ways here:
 
 - The register-read stage of the V3 trace is not used. `DataPath.scala`, line 611, logs it with the valid signal of one cycle and the instruction of the next, so it names the wrong instruction.
 - V3 does not log when floating-point and vector arithmetic starts to execute. For those instructions, issue (`a`) lasts until write-back.
 - Parts of the vector unit are missing. XiangShan is rebuilding it, and at this commit the core stops for good at some instructions, without an exception ([XiangShan issue 6598](https://github.com/OpenXiangShan/XiangShan/issues/6598)). V2 runs them. `v3check.py` finds them right after compiling, so the run is not started: mask instructions (`vfirst.m`, `vcpop.m`, `vid.v`, `viota.m`, `vmsbf.m`, `vmsif.m`, `vmsof.m`), slides, gathers and `vcompress.vm`, floating-point and widening reductions, integer reductions of 8-bit and 16-bit elements, everything that combines a vector with an integer register (`.vx`, `.wx`, `.vxm`, `vmv.v.x`, `vmv.s.x`), floating-point compares with a register (`vmfeq.vf` and similar), and strided and indexed vector stores.
 - A vector divide that finishes in the same cycle as another operation of the same unit fails an internal check of the design and ends the simulation. The script says so.
+- `vfmacc` can give a wrong result: it sometimes starts before the number it adds to is ready. So the cycles of code that uses it, or a similar vector multiply-add, can be too low. We do not know yet whether the cause is in this version of the design or in our build of the simulator. Details: [`library/`](library/README.md).
 - A store has two parts, address and data. The trace keeps the first time either part reaches a stage.
 - V3 does not report the exit code of a program. Exceptions in your code are still found, by the address where the run ended. For a complete program with its own `_start`, an error code is not noticed.
 

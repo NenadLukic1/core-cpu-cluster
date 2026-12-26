@@ -6,7 +6,8 @@
 const X=window.XSPipe,P=window.XS_PIPE,CFG=window.XS_PIPECFG||{},BR=CFG.br==='v3'?'v3':'v2',V=BR.toUpperCase();if(!X)return;
 const $=q=>document.querySelector(q),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(s,k)=>{try{return window[s].getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{v==null?window[s].removeItem(k):window[s].setItem(k,v)}catch(e){}};
-const MAXROWS=2000,KU=BR==='v3'?'xs-user-v3':'xs-user',KJ=BR==='v3'?'xs-job-v3':'xs-job';
+/* rows drawn at most; the ready-made programs may have more (gemm scalar: about 3,600) */
+let MAXROWS=2000;const KU=BR==='v3'?'xs-user-v3':'xs-user',KJ=BR==='v3'?'xs-job-v3':'xs-job';
 /* inside claude.ai the page may not connect to anything */
 const SHUT=!/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 
@@ -192,10 +193,14 @@ async function openLogs(fs){fs=[...fs];if(!fs.length)return;const bad=[],by=new 
 $('#ofile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';openLogs(f)});
 $('#popen').addEventListener('click',()=>$('#ofile').click());
 {const z=$('#zfig'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');z.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();z.classList.add('drop')}});z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))z.classList.remove('drop')});z.addEventListener('drop',e=>{z.classList.remove('drop');if(has(e)){e.preventDefault();openLogs(e.dataTransfer.files)}})}
-window.XSOwn={can:OFFER,edit,parse,show,unsupported,openLogs,translate,clearMsg:()=>{lmsg.innerHTML=''},shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
+/* a ready-made program: lib/<id>-<design>.js holds the code and the two Konata logs, compressed */
+const LOAD={},unzip=b=>new Response(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+function load(id){const p=XS_PROGRAMS.find(x=>x.id===id),k=id+'-'+BR;return LOAD[k]||(LOAD[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=(CFG.site||'../')+'pipeline-chart/lib/'+k+'.js';s.onload=ok;s.onerror=()=>no(Error('load'));document.head.appendChild(s)})
+ .then(async()=>{const d=XS_PROGDATA[k],logs={warm:await unzip(d.warm),cold:await unzip(d.cold)};MAXROWS=5000;let u;try{u=build(logs,d.code,id)}finally{MAXROWS=2000}X.addProgram(id,Object.assign(u,{lib:id,title:p.name,about:p.about,made:p.made}))}).catch(e=>{delete LOAD[k];throw e}))}
+window.XSOwn={load,can:OFFER,edit,parse,show,unsupported,openLogs,translate,clearMsg:()=>{lmsg.innerHTML=''},shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
 
 /* ---------- the ready-made programs (programs.js) ---------- */
-for(const p of window.XS_PROGRAMS||[])if(p.design===BR)try{X.addProgram(p.id,Object.assign(build(p.logs,p.code,p.id),{lib:p.id,about:p.about,made:p.made}));if(new URLSearchParams(location.search).get('m')===p.id&&!X.S.cmp)X.setM(p.id)}catch(e){console.error(e)}
+{const m=new URLSearchParams(location.search).get('m');if((window.XS_PROGRAMS||[]).some(p=>p.id===m&&p.id!=='memcpy'&&p.on.includes(BR))&&!X.S.cmp)X.setM(m)}
 
 /* ---------- after a reload: opened logs, the last result, and a run that is still going ---------- */
 try{LG=(JSON.parse(get('sessionStorage',KL))||[]).filter(l=>l&&l.logs);LG.forEach((l,i)=>put1(i));const m=new URLSearchParams(location.search).get('m');if(/^log\d+$/.test(m)&&LG[m.slice(3)-1]&&!X.S.cmp)X.setM(m)}catch(e){}

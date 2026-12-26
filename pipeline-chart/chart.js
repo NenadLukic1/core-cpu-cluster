@@ -2,7 +2,7 @@
    Used by pipeline-chart/index.html (V2) and v3/pipeline-chart/index.html (V3).
    Data: memcpy-data.js (window.XS_PIPE), written by a script from simulation output; the cycle values are never edited.
    Charts: r2 and r3 = memcpy on the V2 and V3 designs (RTL, simulated with Verilator); u = any other program: one of the list
-   (programs.js, window.XS_PROGRAMS, read by own.js) or the user's own code. P.user is the one that is shown.
+   (listed in programs.js, window.XS_PROGRAMS; the data is in lib/ and read by own.js) or the user's own code. P.user is the one that is shown.
 
    ---------------- notes.js format (window.XS_PIPE_NOTES) ----------------
    {
@@ -10,7 +10,7 @@
       title:  'text',                 // plain text
       text:   'HTML',                 // trusted HTML from this site (b, i, code, a)
       br:     'r2' | 'r3' | 'u',      // the chart it is about; listed only while that chart is shown
-      p:      'memset',               // with br 'u': the program of the list it is about. Without p: the user's own code
+      p:      'memset',               // with br 'u': the program of the list it is about, or several in [], 'lib': all except memset, or 'any': all and the user's own code. Without p: the user's own code
       run:    'warm' | 'cold' | null, // the run it is about; a click switches to that run. null: any run
       rows:   [2, 3, ...],            // row indices in program order: the index in XS_PIPE.traces[br][run].rows
                                       //   r3 (86 rows): 0 = mv; trip k = 1-4: 21*k-20 = vsetvli, then 8 vle8 pieces,
@@ -151,7 +151,7 @@ const segHTML=(b,r,s,l)=>`<span class="s s-${s.k}${WAIT[s.k]?' w8':''}" id="x-${
 const lab=r=>{const t=r.text?r.text:r.n===1?src(1).split(', ').slice(0,2).join(', '):src(r.n),i=t.indexOf(' ');return i<0?esc(t):`${esc(t.slice(0,i))}<span class="op">${esc(t.slice(i))}</span>`};
 /* printed once: in the chart's header, or above both charts with Compare on */
 /* the name of the program in chart u */
-const progN=()=>P.user.lib||(P.user.code?'Your code':P.user.log?P.user.name:'Your log');
+const progN=()=>P.user.title||(P.user.code?'Your code':P.user.log?P.user.name:'Your log');
 /* a log from elsewhere: what was done to it */
 const info=()=>P.traces.u[S.run].info;
 function source1(){const f=info(),L=['Drawn from your file. Its stage names are translated to the ones of this guide; see the table in the panel.'];if(f.t0)L.push(`Cycle 0 is cycle ${f.t0.toLocaleString('en')} in the file.`);if(f.flushed)L.push(`${f.flushed.toLocaleString('en')} row${f.flushed>1?'s were':' was'} thrown away by the core (✕).`);if(f.none)L.push(`${f.none.toLocaleString('en')} without any stage ${f.none>1?'are':'is'} left out.`);if(f.lanes)L.push('Extra lanes, such as stalls, are not drawn.');if(f.again)L.push('Some stages are entered more than once; the first time is drawn.');return `<p class="hon">${L.join(' ')}</p>`}
@@ -265,7 +265,7 @@ function notePanel(n){return `<div class="tag"><b style="--c:var(--blue)"></b><s
 /* stage names of the file -> stages of the guide; a change redraws the chart */
 function mapTable(){const f=info();return `<h3>Stage names</h3><table class="pst pmap"><thead><tr><th scope="col">In your file</th><th scope="col">In the guide</th></tr></thead><tbody>${f.names.map(([n,k],i)=>`<tr><th scope="row"><code>${esc(n)}</code></th><td><select data-map="${i}" aria-label="${esc(n)} in the guide"${P.user.remap?'':' disabled'}><option value="">part of the stage before</option>${ST.map(s=>`<option value="${s[0]}"${s[0]===k?' selected':''}>${s[0]}: ${esc(SN[s[0]]||s[1])}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table><p class="note">Translated by name, so a stage can be wrong if your core uses a name differently. Change it here. Names with the same stage are drawn as one block.</p>`}
 panel.addEventListener('change',e=>{const i=e.target.dataset.map;if(i==null)return;P.user.remap(info().names[i][0],e.target.value);const x=panel.querySelector(`[data-map="${i}"]`);x&&x.focus({preventScroll:true})});
-function userPanel(){const U=P.user,t=P.traces.u;return `<div class="tag"><b style="--c:var(--mute)"></b><span>${esc(U.lib||(U.code?'Your code':U.name||'Your log'))}, cycle by cycle</span></div>${U.about?`<p>${U.about}</p>`:''}
+function userPanel(){const U=P.user,t=P.traces.u;return `<div class="tag"><b style="--c:var(--mute)"></b><span>${esc(U.title||(U.code?'Your code':U.name||'Your log'))}, cycle by cycle</span></div>${U.about?`<p>${U.about}</p>`:''}
 <table class="pst"><thead><tr><th scope="col">Cycles</th><th scope="col">${U.any?'Log':GB('u').toUpperCase()}</th></tr></thead><tbody>${['warm','cold'].filter(q=>t[q]).map(q=>`<tr><th scope="row">${U.any&&!(t.warm&&t.cold)?'Whole log':q==='cold'?'Cold, first run':'Warm, last run'}</th><td>${last('u',q)}</td></tr>`).join('')}</tbody></table>
 ${U.any?mapTable():''}${U.runs?`<p>Every run: ${esc(U.runs)} cycles.</p>`:''}${U.any?'':'<p class="note">First fetch to last commit. The warm run is usually the one to look at: caches and branch prediction have seen the code before.</p>'}
 <p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
@@ -289,17 +289,19 @@ function select(b,r,c,k){S.sel={b,r,c};S.selK=k||null;S.note=S.st=S.src=null;S.h
 function clear(){S.sel=S.note=S.st=S.src=S.selK=null;S.hov=null;mark();renderPanel();readout();setURL()}
 function setRun(r){if(r===S.run)return;S.run=r;if(S.sel&&S.sel.c!=null)S.sel.c=clampC(S.sel.b,S.sel.r,S.sel.c);S.selK=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);renderPanel();readout();konata();setURL()}
 function setCmp(v){if(v===S.cmp)return;S.cmp=v;rebase();source(true)}
-/* the program of the list: 'memcpy', the id of a ready-made one, or 'user' */
-const PROG={};
+/* the program of the list: 'memcpy', the id of a ready-made one (its data is loaded when it is chosen), or 'user' */
+const PROG={},LIB=m=>m==='memcpy'?null:(window.XS_PROGRAMS||[]).find(p=>p.id===m);let want=null;
 function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of ['warm','cold'])if(u[r]){P.traces.u[r]=u[r];SEG.u[r]=u[r].rows.map(x=>segs(x.at,x.end))}
  if(!u[S.run])S.run=u.warm?'warm':'cold'}
 /* Compare shows memcpy only: another program turns it off, like a click on the button */
 function cmpOff(){if(!S.cmp)return;const c=$('#xscmp');if(c&&c.getAttribute('aria-pressed')==='true')c.click();S.cmp=false}
-function setM(m,again){if(m==='user'&&!PROG.user){bar();CAN()&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
+function setM(m,again){const l=LIB(m);want=m;
+ if(l&&!PROG[m]){if(!l.on.includes(BR)||!window.XSOwn)return;pread.textContent=`Loading ${l.name}…`;fig.setAttribute('aria-busy','true');XSOwn.load(m).then(()=>want===m&&setM(m,again),()=>{if(want===m)pread.textContent=`${l.name} could not be loaded. Check the connection and choose it again.`}).finally(()=>want===m&&fig.removeAttribute('aria-busy'));return}
+ fig.removeAttribute('aria-busy');if(m==='user'&&!PROG.user){bar();CAN()&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
  if(m!=='memcpy'){cmpOff();use(m)}S.m=m;S.sel=S.note=S.st=S.src=S.selK=null;S.z=null;if(window.XSOwn){XSOwn.shut();again||XSOwn.clearMsg()}source()}
 /* own.js calls these with {warm, cold: {cycles, rows}, asm: [[line, n]], code, name, runs, lib} */
 function addProgram(id,u){PROG[id]=u;bar()}
-function setUser(u,quiet){if(!quiet)cmpOff();PROG.user=u;use('user');S.sel=S.note=S.st=S.src=S.selK=null;S.m='user';S.z=null;source()}
+function setUser(u,quiet){want='user';if(!quiet)cmpOff();PROG.user=u;use('user');S.sel=S.note=S.st=S.src=S.selK=null;S.m='user';S.z=null;source()}
 function source(keep){prog();
  draw(keep);made();if(S.sel&&!keep)reveal(S.sel.b,S.sel.r,S.sel.c);notes();renderPanel();readout();konata();setURL()}
 function pick(e){const row=e.target.closest('.pr');if(!row)return null;const p=row.closest('.ps'),b=p.dataset.br,t=row.querySelector('.pt').getBoundingClientRect();let r=+row.dataset.r;const s=e.target.closest('.s');
@@ -332,7 +334,7 @@ panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
  if(w!=='clear'){const n=panel.querySelector(`[data-a="${w}"]:not([disabled])`)||panel.querySelector('[data-a=clear]');n&&n.focus({preventScroll:true})}});
 
 /* ---------- controls above the chart, and the legend ---------- */
-$('#pbar').innerHTML=`<label class="psel">Program <select id="prog"></select></label><span class="pgrp" role="group" aria-label="Which copy"><button type="button" class="chip" data-run="warm" title="A later copy: the loop branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st copy">Cold</button></span>
+$('#pbar').innerHTML=`<span class="psel"><span id="progl">Program</span> <button type="button" id="prog" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="progl progn"><span id="progn"></span></button></span><span class="pgrp" role="group" aria-label="Which run"><button type="button" class="chip" data-run="warm" title="A later run: caches are filled and most branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st run">Cold</button></span>
 <span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button></span>
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
 <a class="btn" id="dl" download>Konata log</a>
@@ -343,14 +345,35 @@ function bar(){const own=main()==='u';for(const b of $$('#pbar [data-run]')){b.s
  $('#pbar [data-run]').parentNode.hidden=own&&P.user.any&&!(P.traces.u.warm&&P.traces.u.cold);
  $('#pbar [data-view=loop]').textContent=own?'Compact':'Whole loop';$('#pbar [data-view=all]').textContent=own?'Every micro-op':'Every piece';
  for(const b of $$('#pbar [data-view]'))b.setAttribute('aria-pressed',String((b.dataset.view==='loop')===S.g));
- /* the list: memcpy, the ready-made programs (one that this design cannot run is listed but not selectable), the user's own code */
- const lib=(window.XS_PROGRAMS||[]).map(p=>PROG[p.id]?`<option value="${p.id}">${esc(p.label)}</option>`:`<option disabled>${esc(p.label)} (${p.design===BR?'not loaded':p.design.toUpperCase()+' only'})</option>`).join(''),u=PROG.user,
-  h=`<optgroup label="Ready-made"><option value="memcpy">memcpy, vector, 512 bytes</option>${lib}</optgroup>${Object.keys(PROG).some(k=>PROG[k].log)||u||CAN()?'<optgroup label="Your own">':''}${Object.keys(PROG).filter(k=>PROG[k].log).map(k=>`<option value="${k}">${esc(PROG[k].name)}</option>`).join('')}${u||CAN()?`<option value="user">${u?u.code?'Your code':esc(u.name||'Your log'):'Run your own code…'}</option>`:''}</optgroup>`,sel=$('#prog');
- if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}sel.value=S.cmp?'memcpy':S.m;
+ const u=PROG.user,m=S.cmp?'memcpy':S.m,t=title(m);$('#progn').textContent=t;$('#prog').dataset.value=m;$('#prog').title=t;if(!pop.hidden)items();
  const f=file(main());$('#dl').href=href(main());$('#dl').download=f;$('#dl').title=f}
-const href=b=>b==='u'&&!P.user.lib?P.user.url(S.run):SITE+'pipeline-chart/'+file(b);
+const href=b=>b==='u'?P.user.url(S.run):SITE+'pipeline-chart/'+file(b);
 const file=b=>b==='u'&&P.user.log?P.user.name.replace(/[^\w.-]+/g,'_')+(P.traces.u.warm&&P.traces.u.cold?'-'+S.run:'')+'.log':b==='u'&&!P.user.lib?`mycode-${S.run}.log`:`${b==='u'?P.user.lib:'memcpy'}-rtl-kmh${GB(b)}-${S.run}.log`;
-$('#prog').addEventListener('change',e=>setM(e.target.value));
+/* the list of programs opens under the button, with a search box on top: ready-made ones by group, opened logs, the user's own code */
+function title(m){const p=LIB(m);return m==='memcpy'?'memcpy, vector':p?p.name:m==='user'?(PROG.user?PROG.user.code?'Your code':PROG.user.name||'Your log':'Run your own code…'):PROG[m]?PROG[m].name:m}
+const pop=document.createElement('div');pop.className='pmenu';pop.id='pmenu';pop.hidden=true;pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Choose a program');
+pop.innerHTML='<input type="search" id="progq" placeholder="Search functions" aria-label="Search functions" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="progs" aria-autocomplete="list"><div id="progs" role="listbox" aria-label="Programs" tabindex="-1"></div>';document.body.appendChild(pop);
+const pq=$('#progq'),pl=$('#progs');let act=null;
+function items(){const words=pq.value.toLowerCase().split(/[\s,]+/).filter(Boolean),G=new Map(),put=(g,m,name,sub,off,more)=>{if(!words.every(w=>`${g} ${name} ${sub} ${more||''}`.toLowerCase().includes(w)))return;if(!G.has(g))G.set(g,[]);G.get(g).push({m,name,sub,off})};
+ for(const p of window.XS_PROGRAMS||[])if(p.id==='memcpy')put(p.group,'memcpy',p.name,p.size,false,p.find);else{const on=p.on.includes(BR);put(p.group,p.id,p.name,on?p.size:`${p.on.map(v=>v.toUpperCase()).join(', ')} only: ${p.only}`,!on,p.find)}
+ for(const k of Object.keys(PROG))if(PROG[k].log)put('Your own',k,PROG[k].name,'opened log');
+ if(PROG.user||CAN())put('Your own','user',title('user'),PROG.user?'':'on the real design');
+ const cur=S.cmp?'memcpy':S.m;let h='',n=0;for(const [g,l] of G){h+=`<div role="group" aria-label="${esc(g)}"><div class="pg" aria-hidden="true">${esc(g)}</div>`+l.map(x=>`<div role="option" id="po${n++}" data-m="${esc(x.m)}" aria-selected="${x.m===cur}"${x.off?' aria-disabled="true"':''}><span>${esc(x.name)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:''}</div>`).join('')+'</div>'}
+ pl.innerHTML=h||'<p class="pnone">No functions match.</p>';const o=opts();go(words.length?o[0]:o.find(e=>e.dataset.m===cur)||o[0])}
+const opts=()=>[...pl.querySelectorAll('[role=option]:not([aria-disabled])')];
+function go(e){if(act)act.classList.remove('act');act=e||null;if(!e){pq.removeAttribute('aria-activedescendant');return}e.classList.add('act');pq.setAttribute('aria-activedescendant',e.id);
+ const g=pl.getBoundingClientRect(),q=e.getBoundingClientRect(),f=opts()[0]===e;if(f)pl.scrollTop=0;else if(q.top<g.top+30)pl.scrollTop-=g.top+30-q.top;else if(q.bottom>g.bottom)pl.scrollTop+=q.bottom-g.bottom+4}
+function place(){const b=$('#prog').getBoundingClientRect(),w=Math.min(400,innerWidth-16),dn=innerHeight-b.bottom-14,up=b.top-14,flip=dn<260&&up>dn;pop.style.width=w+'px';pop.style.left=Math.max(8,Math.min(b.left,innerWidth-w-8))+'px';pop.style.maxHeight=Math.max(180,Math.min(520,flip?up:dn))+'px';pop.style.top=flip?'auto':b.bottom+6+'px';pop.style.bottom=flip?innerHeight-b.top+6+'px':'auto'}
+function menu(on,back){if(on===!pop.hidden)return;pop.hidden=!on;$('#prog').setAttribute('aria-expanded',String(on));if(on){pq.value='';place();items();pq.focus({preventScroll:true})}else{act=null;pl.innerHTML='';if(back)$('#prog').focus({preventScroll:true})}}
+$('#prog').addEventListener('click',()=>menu(pop.hidden));$('#prog').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();menu(true)}});
+const take=e=>{const m=e.dataset.m;menu(false,m!=='user');setM(m)};
+pl.addEventListener('mousedown',e=>e.preventDefault());pl.addEventListener('click',e=>{const o=e.target.closest('[role=option]');if(o&&!o.hasAttribute('aria-disabled'))take(o)});
+pl.addEventListener('pointermove',e=>{const o=e.target.closest('[role=option]:not([aria-disabled])');if(o&&o!==act&&e.pointerType!=='touch'){if(act)act.classList.remove('act');act=o;o.classList.add('act');pq.setAttribute('aria-activedescendant',o.id)}});
+pq.addEventListener('input',items);
+pq.addEventListener('keydown',e=>{const o=opts(),i=o.indexOf(act),k=e.key;if(k==='Escape'){e.preventDefault();e.stopPropagation();if(pq.value){pq.value='';items()}else menu(false,true)}else if(k==='Enter'){e.preventDefault();act&&take(act)}else if(k==='Tab')menu(false,true);
+ else if(k==='ArrowDown'||k==='ArrowUp'||k==='PageDown'||k==='PageUp'){e.preventDefault();o.length&&go(o[Math.max(0,Math.min(o.length-1,i+({ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8})[k]))])}});
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!e.target.closest('#pmenu,#prog'))menu(false)});
+addEventListener('resize',()=>pop.hidden||place());addEventListener('scroll',e=>{if(!pop.hidden&&e.target!==pl)place()},true);
 $('#pbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.run){const n=S.note;if(n&&n.run&&n.run!==b.dataset.run)S.note=null;setRun(b.dataset.run)}
  else if(b.dataset.view){const g=b.dataset.view==='loop';if(g===S.g&&S.z==null)return;S.g=g;S.z=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);else if(S.note&&(S.note.rows||[]).length)reveal(S.note.br||main(),S.note.rows[0],...(S.note.cycles||[]));renderPanel();setURL()}
  else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else toggleFit()});
@@ -363,7 +386,7 @@ $('#pleg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ---------- the program: the user's code, line by line ---------- */
 /* a comment after an instruction goes on its own line above it: the box is narrow */
 function prog(){const own=main()==='u',used=own&&new Set(rowsOf('u').map(r=>r.n));
- $('#pcode').innerHTML=`<div class="pch"><h2>${own?P.user.lib||(P.user.code?'Your code':'The instructions'):'memcpy'}</h2>${CAN()?`<button type="button" class="btn" id="pedit">${own&&P.user.code&&!P.user.lib?'Edit':'Run your own code'}</button>`:''}</div><pre>`+(own?P.user.asm.map(([l,n])=>[l,used.has(n)?n:null]):P.asm).map(([l,n])=>{const i=l.indexOf('#'),t=esc(i<0?l:l.slice(0,i).trimEnd()),k=i<0?'':`<span class="lb">${esc(l.match(/^ */)[0]+l.slice(i))}</span>`;return k+(k&&!t.trim()?'':n==null?`<span class="lb">${t}</span>`:`<button type="button" data-n="${n}">${t}</button>`)}).join('')+'</pre>'}
+ $('#pcode').innerHTML=`<div class="pch"><h2>${own?P.user.title||(P.user.code?'Your code':'The instructions'):'memcpy, vector'}</h2>${CAN()?`<button type="button" class="btn" id="pedit">${own&&P.user.code&&!P.user.lib?'Edit':'Run your own code'}</button>`:''}</div><pre>`+(own?P.user.asm.map(([l,n])=>[l,used.has(n)?n:null]):P.asm).map(([l,n])=>{const i=l.indexOf('#'),t=esc(i<0?l:l.slice(0,i).trimEnd()),k=i<0?'':`<span class="lb">${esc(l.match(/^ */)[0]+l.slice(i))}</span>`;return k+(k&&!t.trim()?'':n==null?`<span class="lb">${t}</span>`:`<button type="button" data-n="${n}">${t}</button>`)}).join('')+'</pre>'}
 $('#pcode').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('button[data-n]'),n=b?+b.dataset.n:null;if(n!==S.src){S.src=n;mark()}});
 $('#pcode').addEventListener('pointerleave',()=>{if(S.src!=null&&!(document.activeElement&&document.activeElement.closest('#pcode'))){S.src=null;mark()}});
 $('#pcode').addEventListener('focusin',e=>{const b=e.target.closest('button[data-n]');if(b){S.src=+b.dataset.n;mark()}});
@@ -373,9 +396,9 @@ $('#pcode').addEventListener('click',e=>{if(e.target.closest('#pedit')){window.X
  if(S.sel&&rowsOf(S.sel.b)[S.sel.r].n===n){const y=rowsOf(S.sel.b)[S.sel.r],q=R.findIndex(x=>x.n===n&&(M==='u'?x.inst>y.inst:x.iter>y.iter));if(q>=0)r=q}select(M,r,null);S.src=n;mark();reveal(M,r,(SEG[M][S.run][r][1]||SEG[M][S.run][r][0]).x)});
 
 /* ---------- notes ---------- */
-let WL=[];function forMe(n){return main()==='u'?n.br==='u'&&n.p===(P.user.any?'log':P.user.lib)&&(!n.ub||n.ub===GB('u')):!n.br||shown().includes(n.br)||n.br==='rtl'&&S.cmp}
+let WL=[];function forMe(n){return main()==='u'?n.br==='u'&&(n.p==='any'?!P.user.any:n.p==='lib'?!!P.user.lib&&P.user.lib!=='memset':Array.isArray(n.p)?n.p.includes(P.user.lib):n.p===(P.user.any?'log':P.user.lib))&&(!n.ub||n.ub===GB('u')):!n.br||shown().includes(n.br)||n.br==='rtl'&&S.cmp}
 function notes(){WL=(NT.watch||[]).filter(forMe);
- $('#watchL').innerHTML=WL.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${n===S.note}"><b class="t">${esc(n.title)}</b><span>${n.text.replace(/<a\b[^>]*>|<\/a>/gi,'')}</span><small>${[n.br?full(n.br):'',n.run?n.run+' run':'',n.cycles?`cycles ${n.cycles[0]} to ${n.cycles[1]}`:''].filter(Boolean).join(' · ')}</small></button>`).join('')||(main()==='u'?'<p>These notes are written by hand for the ready-made programs. Pick one from the list above the chart to see them.</p>':'<p>No notes yet.</p>');
+ $('#watchL').innerHTML=WL.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${n===S.note}"><b class="t">${esc(n.title)}</b><span>${n.text.replace(/<a\b[^>]*>|<\/a>/gi,'')}</span><small>${[n.br?full(n.br):'',n.run?n.run+' run':'',n.cycles?`cycles ${n.cycles[0]} to ${n.cycles[1]}`:''].filter(Boolean).join(' · ')}</small></button>`).join('')||(main()==='u'?`<p>${P.user.lib?'There are no notes for this program yet.':'These notes are written by hand for some of the ready-made programs.'} Programs with notes: <b>memcpy, vector</b>${[...new Set((NT.watch||[]).filter(n=>n.br==='u'&&n.p&&n.p!=='log'&&(!n.ub||n.ub===BR)).map(n=>n.p))].filter(p=>LIB(p)&&LIB(p).on.includes(BR)).map(p=>`, <b>${esc(LIB(p).name)}</b>`).join('')}.</p>`:'<p>No notes yet.</p>');
  $('#trustL').innerHTML=(NT.trust||[]).filter(forMe).map(n=>`<div><h3>${esc(n.title)}</h3><p>${n.text}</p>${(n.src||[]).length?`<p class="src">Source: ${n.src.map(([t,h])=>`<a href="${esc(safe(h))}">${esc(t)}</a>`).join(', ')}</p>`:''}</div>`).join('')||'<p>No notes yet.</p>'}
 function showNote(i,stay){const n=WL[i];if(!n)return;S.sel=S.st=S.src=null;S.note=n;if(n.run&&n.run!==S.run)setRun(n.run);mark();const b=n.br||main(),rs=n.rows||[];
  if(rs.length){const lo=Math.min(...rs),hi=Math.max(...rs);reveal(b,hi);reveal(b,lo,...(n.cycles||[]))}
@@ -395,7 +418,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  logText(b).then(t=>DLS.save({filename:f,data:t})).then(()=>{pread.textContent='Saved '+f+'. Konata opens it like a .log file.'},x=>{if(x&&x.code==='declined')return;pread.textContent=x&&x.code==='rate_limited'?'A save is already open. Try again in a moment.':'This view cannot save files. The log is on the GitHub version of this page.'})});
 
 /* ---------- Konata, and how the traces were made ---------- */
-function konata(){bar();$('#konataL').innerHTML=`<ol style="margin:0 0 10px;padding-left:1.3em"><li>Download the trace: ${shown().map(b=>`<a href="${href(b)}" download="${file(b)}" data-b="${b}">${DLS?file(b).replace(/\.log$/,'.txt'):file(b)}</a>`).join(', ')}.</li><li>Go to <a href="https://shioyadan.github.io/Konata/" target="_blank" rel="noopener">shioyadan.github.io/Konata</a> and open the file there.</li></ol><p class="note">Konata is a pipeline viewer by Ryota Shioya. The files hold the same cycles as this chart and follow the copy selected above the chart. Konata shows each letter once and then counts the cycles, and it picks its own colours for each file. It also counts the commit cycle, so its total is one higher.</p>`}
+function konata(){bar();$('#konataL').innerHTML=`<ol style="margin:0 0 10px;padding-left:1.3em"><li>Download the trace: ${shown().map(b=>`<a href="${href(b)}" download="${file(b)}" data-b="${b}">${DLS?file(b).replace(/\.log$/,'.txt'):file(b)}</a>`).join(', ')}.</li><li>Go to <a href="https://shioyadan.github.io/Konata/" target="_blank" rel="noopener">shioyadan.github.io/Konata</a> and open the file there.</li></ol><p class="note">Konata is a pipeline viewer by Ryota Shioya. The files hold the same cycles as this chart and follow the run selected above the chart. Konata shows each letter once and then counts the cycles, and it picks its own colours for each file. It also counts the commit cycle, so its total is one higher.</p>`}
 /* where each stage is logged, V2 and V3 RTL */
 const LOG={r2:[['f','frontend/IFU.scala',997],['d','backend/decode/DecodeStage.scala',90],['r','backend/rename/Rename.scala',99],['i','backend/issue/IssueQueue.scala',117],['a','backend/datapath/DataPath.scala',604],['g','backend/datapath/DataPath.scala',605],['e','backend/fu/FuncUnit.scala',109],['b','backend/fu/FuncUnit.scala',110],['w','backend/rob/Rob.scala',154],['c','backend/rob/Rob.scala',820]],
  r3:[['f','frontend/ifu/Ifu.scala',638],['d','backend/vector/Decoder/DecodeStage.scala',103],['r','backend/rename/Rename.scala',108],['i','backend/issue/IssueQueue.scala',99],['a','backend/datapath/DataPath.scala',610],['e','backend/fu/FuncUnit.scala',176],['b','backend/fu/FuncUnit.scala',177],['w','backend/rob/Rob.scala',2116],['c','backend/rob/Rob.scala',2100]]};
@@ -404,7 +427,7 @@ const PATCH={r2:'As shipped, that trace keeps only the first micro-op of a split
  r3:'As shipped, that trace does not log when an instruction reaches the decoder or when a store address enters its pipe, so a small patch adds both. The patch only adds log lines. The register-read stage is logged, but for the wrong instruction, so it is left out here.'};
 function made(){if(ANY(main())){$('#madeL').innerHTML='<p>This chart was drawn in your browser from the log you opened. The guide did not simulate anything and does not know which design the log comes from.</p>';return}
  const own=main()==='u',D=own?['r'+GB('u')[1]]:order(),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
-$('#madeL').innerHTML=(own?`<p>${P.user.lib?esc(P.user.lib):'Your code'} ran on the same simulator as the memcpy example. A small wrapper calls it several times, with a wait between the runs. Cold is the first run, warm the last.${P.user.made?' '+P.user.made:''}</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
+$('#madeL').innerHTML=(own?`<p>${P.user.lib?esc(P.user.title):'Your code'} ran on the same simulator as the memcpy example. A small wrapper calls it ${P.user.lib?'8':'several'} times, with a wait between the runs. Cold is the first run, warm the last.${P.user.made?' '+P.user.made:''}</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
 <p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patches and programs</a>.</p>
 <table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${LOG[d].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX(d,k))} <span class="note">${F(d,f,l)}${d==='r3'&&k==='d'?', logged by our patch':''}</span></td></tr>`).join('')}</tbody></table>`).join('')+`
 <p class="note">A stage lasts until the next recorded one. The trace keeps the first time an instruction reaches a stage, so a retry makes the stage before the next one look longer.</p>`}
@@ -428,14 +451,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.cont
 const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){const id=en.target.id;$$('#sideL a[data-t]').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id))}},{rootMargin:'-30% 0px -60% 0px'});
 $$('#sideL a[data-t]').forEach(a=>{const t=document.getElementById(a.dataset.t);t&&io.observe(t)});
 /* a click on empty space clears the selection */
-document.addEventListener('click',e=>{if(e.button||e.defaultPrevented||!(S.sel||S.note||S.st))return;const t=e.target;if(!t.closest||!t.isConnected||t.closest('a,button,input,select,label,table,.pcode,.panel,.pc,.pleg,.pbar,.pread,.side,.sidefab,.sidebk,.xsbr,.xsh-menu,.xsh-back,#xsh-tour'))return;const s=getSelection&&getSelection();if(s&&!s.isCollapsed)return;clear()});
+document.addEventListener('click',e=>{if(e.button||e.defaultPrevented||!(S.sel||S.note||S.st))return;const t=e.target;if(!t.closest||!t.isConnected||t.closest('a,button,input,select,label,table,.pcode,.panel,.pc,.pleg,.pbar,.pread,.side,.sidefab,.sidebk,.xsbr,.pmenu,.xsh-menu,.xsh-back,#xsh-tour'))return;const s=getSelection&&getSelection();if(s&&!s.isCollapsed)return;clear()});
 
 /* ---------- start ---------- */
 addEventListener('xs-compare',e=>setCmp(!!(e.detail&&e.detail.on)));
 prog();bar();draw();notes();renderPanel();readout();konata();made();
-{const x=(window.XS_PROGRAMS||[]).find(p=>p.id===Q.get('m'));if(x&&x.design!==BR)pread.textContent=`${x.id} is only here for ${x.design.toUpperCase()}: ${x.only}. This is memcpy.`}
+{const x=LIB(Q.get('m'));if(x&&!x.on.includes(BR))pread.textContent=`${x.name} is only here for ${x.on.map(v=>v.toUpperCase()).join(', ')}: ${x.only}. This is memcpy.`}
 if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);
 addEventListener('resize',()=>{if(two())heights()});
 let fw=0;new ResizeObserver(()=>{const w=fig.clientWidth;if(w===fw)return;fw=w;size();mark()}).observe(fig);
-window.XSPipe={redraw:()=>{bar();prog()},S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram};
+window.XSPipe={redraw:()=>{bar();prog()},S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram,program:m=>PROG[m]};
 })();
