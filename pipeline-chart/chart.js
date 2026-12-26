@@ -30,7 +30,7 @@
    ---------------- URL parameters ----------------
    run=cold       the 1st copy (default: warm: the 12th copy)
    m=memset       a program of the list (default: memcpy)
-   g=0            every piece on its own row (default: the whole loop, the 8 pieces of each vle8 / vse8 as lanes in one row)
+   g=1            the whole loop, the 8 pieces of each vle8 / vse8 as lanes in one row (default: every piece on its own row)
    z=fit | 3..28  pixels per cycle (default: whole loop: fit; every piece: fits when there is room, else 12)
    rr=N  c=N      selected row (index as above; 0..97 on V2, 0..85 on V3) and cycle, in the memcpy chart
    m=user         the user's own code (own.js keeps the last result in this browser tab)
@@ -125,13 +125,13 @@ window.XS_PIPELINKS={links,kinds:Object.keys(KN),stages:ST.map(s=>s[0])};   /* f
 
 /* ---------- state ---------- */
 const Q=new URLSearchParams(location.search);
-const S={run:Q.get('run')==='cold'?'cold':'warm',m:'memcpy',g:Q.get('g')!=='0',z:null,cmp:false,sel:null,st:null,note:null,src:null,hov:null};
+const S={run:Q.get('run')==='cold'?'cold':'warm',m:'memcpy',g:Q.get('g')==='1',z:null,cmp:false,sel:null,st:null,note:null,src:null,hov:null};
 {const z=Q.get('z');if(z==='fit')S.z='fit';else if(z!=null&&+z>=3&&+z<=28)S.z=+z;
  try{S.cmp=localStorage.getItem('xs-compare')==='1'}catch(e){}
  const r=Q.get('rr'),c=Q.get('c'),M=main();if(r!=null&&/^\d+$/.test(r)&&+r<P.traces[M][S.run].rows.length)S.sel={b:M,r:+r,c:c!=null&&/^\d+$/.test(c)?clampC(M,+r,+c):null}}
 function clampC(b,r,c){const g=SEG[b][S.run][r],e=g[g.length-1];return Math.max(g[0].x,Math.min(c,e.x+e.d-1))}
 function setURL(){try{const u=new URL(location.href),p=u.searchParams,put=(k,v)=>v==null?p.delete(k):p.set(k,v);
- put('run',S.run==='cold'?'cold':null);put('g',S.g?null:'0');put('z',S.z==null?null:S.z==='fit'?'fit':String(+S.z.toFixed(2)));put('m',S.m==='memcpy'?null:S.m);const M=S.sel&&S.sel.b!=='u'?S.sel.b:null;put('r',null);put('rr',M?S.sel.r:null);put('c',M&&S.sel.c!=null?S.sel.c:null);
+ put('run',S.run==='cold'?'cold':null);put('g',S.g?'1':null);put('z',S.z==null?null:S.z==='fit'?'fit':String(+S.z.toFixed(2)));put('m',S.m==='memcpy'?null:S.m);const M=S.sel&&S.sel.b!=='u'?S.sel.b:null;put('r',null);put('rr',M?S.sel.r:null);put('c',M&&S.sel.c!=null?S.sel.c:null);
  history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 /* Compare (V2 with V3) shows memcpy, the program that ran on both designs */
 function shown(){return S.cmp?[RB,RO]:S.m==='memcpy'?[RB]:['u']}
@@ -335,7 +335,7 @@ panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
 
 /* ---------- controls above the chart, and the legend ---------- */
 $('#pbar').innerHTML=`<span class="psel"><span id="progl">Program</span> <button type="button" id="prog" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="progl progn"><span id="progn"></span></button></span><span class="pgrp" role="group" aria-label="Which run"><button type="button" class="chip" data-run="warm" title="A later run: caches are filled and most branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st run">Cold</button></span>
-<span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button></span>
+<span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button></span>
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
 <a class="btn" id="dl" download>Konata log</a>
 <button type="button" class="btn" id="popen" title="Draw a Konata log from your computer. It is read in this browser only. You can also drop it on the chart.">Open log</button>`;

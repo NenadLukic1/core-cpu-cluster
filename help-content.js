@@ -252,7 +252,7 @@ sheets:{
   ['<b>Run your own code</b>','Paste your own assembly and see its chart on this design. It runs on a server, and you need an access key from the person who runs it. The page says whether V3 can run the code, and the server estimates the time first and refuses runs of more than an hour',''],
   ['<b>Program</b>','Pick a ready-made chart or your own code. Type in the box to search by name, type or topic, for example <b>f64 vector</b> or <b>matrix</b>. On V3, programs that it cannot run yet are grey',' <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>'],
   ['<b>Warm / Cold</b>','A later run (caches filled, most branches learned) or the 1st run',''],
-  ['<b>Whole loop / Every piece</b>','All 4 trips, with the 8 pieces of a vle8 or vse8 as thin lanes in one row; or each piece on its own row, with letters. For other programs than memcpy: <b>Compact / Every micro-op</b>',''],
+  ['<b>Every piece / Whole loop</b>','Each piece of a vle8 or vse8 on its own row, with letters; or all 4 trips, with the 8 pieces as thin lanes in one row. For other programs than memcpy: <b>Every micro-op / Compact</b>',''],
   ['<b>−</b> <b>+</b> <b>Fit</b>','Cycle width; Fit shows every cycle','<kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd>'],
   ['<b>Konata log</b>','The trace of this chart as a Kanata log file',''],
   ['<b>Open log</b>','Draw any Konata log of RISC-V code, or drop the file on the chart. Its stage names are translated to the ones of the guide, and you can change that in the panel. The file stays in this browser',''],
