@@ -20,7 +20,6 @@ def names(): return sorted(f[:-2] for f in os.listdir(HERE) if f.endswith('.S') 
 def build(name, d, qemu, runs=RUNS):
     """prog.elf, prog.bin and prog.dis in the folder d"""
     fn = MACRO.get(name, name.split('-')[0])
-    if qemu and fn in ('exp', 'log', 'sin'): runs = 128
     o = [f'-DRUNS={runs}', f'-DFN_{fn}', f"-DVECTOR={int('vector' in name)}", f"-DELT={4 if 'f32' in name else 8}", f'-DTOL={TOL}', f'-I{HERE}'] + ['-DQEMU'] * qemu
     base = [CC, '-mabi=lp64d', '-mno-relax', '-fno-pic', '-mcmodel=medany', '-g', *o]
     exe = lambda *a: subprocess.run([*a], check=True, cwd=d)

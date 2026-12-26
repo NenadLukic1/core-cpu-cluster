@@ -19,7 +19,7 @@ python3 library.py check
 python3 library.py run --design v2 --emu /path/to/emu -o out/dot dot-vector-f32
 ```
 
-The programs are short on purpose. The scalar memory and string functions need data aligned to 8 bytes. log, exp and sin leave out special inputs such as infinity; on the 128 test inputs they are at most 1 unit in the last place away from the C library (for sin: of a number just below 1).
+The programs are short on purpose. The scalar memory and string functions need data aligned to 8 bytes. log, exp and sin take a whole array per call, `f(n, x, y)`, in both versions: the vector loop calculates one vector of numbers per trip, the scalar loop one number. They leave out special inputs such as infinity; on the 128 test inputs they are at most 1 unit in the last place away from the C library (for sin: of a number just below 1).
 
 V3 cannot run `dot-vector-*`, `memchr-vector`, `strlen-vector`, `strcmp-vector`, `ycc-vector` and `idct-vector` yet: parts of its vector unit are missing ([XiangShan issue 6598](https://github.com/OpenXiangShan/XiangShan/issues/6598)).
 

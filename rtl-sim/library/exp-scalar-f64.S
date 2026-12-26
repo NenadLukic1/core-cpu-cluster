@@ -1,46 +1,53 @@
-# double exp(double x): e to the power x, for results that are normal numbers
-# x = n * ln 2 + r, so exp(x) = 2^n * exp(r); exp(r) is a polynomial. fa0 = x
+# void exp(size_t n, const double *x, double *y): y[i] = e to the power x[i], for results that are normal numbers
+# x = n * ln 2 + r, so exp(x) = 2^n * exp(r); exp(r) is a polynomial. a0 = n, a1 = x, a2 = y
+# One call covers the whole array; no element needs the result of another one
 exp:
     la       t0, table
     fld      ft0, 0(t0)
     fld      ft1, 8(t0)
     fld      ft2, 16(t0)
-    fmul.d   ft3, fa0, ft0
-    fcvt.l.d t1, ft3, rne              # n, rounded to the nearest whole number
-    fcvt.d.l ft3, t1
-    fnmsub.d fa1, ft3, ft1, fa0        # r = x - n * ln 2, in two steps
-    fnmsub.d fa1, ft3, ft2, fa1
-    fld      fa0, 24(t0)
+    fld      ft3, 24(t0)
     fld      ft4, 32(t0)
-    fmadd.d  fa0, fa0, fa1, ft4        # Horner: p = p * r + next coefficient
-    fld      ft4, 40(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 48(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 56(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 64(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 72(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 80(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 88(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 96(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 104(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 112(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 120(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
-    fld      ft4, 128(t0)
-    fmadd.d  fa0, fa0, fa1, ft4
+    fld      ft5, 40(t0)
+    fld      ft6, 48(t0)
+    fld      ft7, 56(t0)
+    fld      ft8, 64(t0)
+    fld      ft9, 72(t0)
+    fld      ft10, 80(t0)
+    fld      ft11, 88(t0)
+    fld      fa7, 96(t0)
+    fld      fa6, 104(t0)
+    fld      fa5, 112(t0)
+    fld      fa4, 120(t0)
+    fld      fa3, 128(t0)
+loop:
+    fld      fa2, 0(a1)
+    fmul.d   fa1, fa2, ft0
+    fcvt.l.d t1, fa1, rne              # n, rounded to the nearest whole number
+    fcvt.d.l fa1, t1
+    fnmsub.d fa2, fa1, ft1, fa2        # r = x - n * ln 2, in two steps
+    fnmsub.d fa2, fa1, ft2, fa2
+    fmadd.d  fa0, ft3, fa2, ft4        # Horner: p = p * r + next coefficient
+    fmadd.d  fa0, fa0, fa2, ft5
+    fmadd.d  fa0, fa0, fa2, ft6
+    fmadd.d  fa0, fa0, fa2, ft7
+    fmadd.d  fa0, fa0, fa2, ft8
+    fmadd.d  fa0, fa0, fa2, ft9
+    fmadd.d  fa0, fa0, fa2, ft10
+    fmadd.d  fa0, fa0, fa2, ft11
+    fmadd.d  fa0, fa0, fa2, fa7
+    fmadd.d  fa0, fa0, fa2, fa6
+    fmadd.d  fa0, fa0, fa2, fa5
+    fmadd.d  fa0, fa0, fa2, fa4
+    fmadd.d  fa0, fa0, fa2, fa3
     slli     t1, t1, 52                # add n to the exponent bits
     fmv.x.d  t2, fa0
     add      t1, t1, t2
-    fmv.d.x  fa0, t1
+    sd       t1, 0(a2)
+    addi     a1, a1, 8
+    addi     a2, a2, 8
+    addi     a0, a0, -1
+    bnez     a0, loop
     ret
     .section .rodata
     .balign  64

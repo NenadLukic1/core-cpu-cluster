@@ -164,29 +164,12 @@ static int far(bits a, bits b) {
 #endif
 }
 void setup(void) {}
-#if VECTOR
 static bits out[N + 1] ALIGNED;
 void before(int run) { ARGS(N, (u64)X, (u64)out); }
 int check(void) {
     for (int i = 0; i < N; i++) if (far(out[i], Y[i])) return 1;
     return out[N] != 0;
 }
-#else
-/* one number; in QEMU every run takes another one, so that all of them are tested */
-#ifdef QEMU
-static int at = RUNS, bad;
-void before(int run) {
-    if (at < RUNS && far((bits)result.fa0, Y[at])) bad = 1;
-    at = run - 1;
-    union { bits b; real r; } u = { X[at] };
-    args.f[0] = box(u.r);
-}
-int check(void) { return bad || far((bits)result.fa0, Y[0]); }
-#else
-void before(int run) { union { bits b; real r; } u = { X[5] }; args.f[0] = box(u.r); }
-int check(void) { return far((bits)result.fa0, Y[5]); }
-#endif
-#endif
 
 #elif defined(FN_idct)
 /* the fields that the function reads, at their place in the structures of libjpeg-turbo */

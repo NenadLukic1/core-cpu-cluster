@@ -114,8 +114,6 @@ trust:[
   text:'This version needs data that is aligned to 8 bytes, and, where it takes a size, a multiple of 8. A real library also handles every other case, which adds instructions before and after the loop.'},
  {title:'Shorter than a library function',br:'u',p:['log','exp','sin'].flatMap(f=>['vector','scalar'].flatMap(k=>['f32','f64'].map(t=>f+'-'+k+'-'+t))),
   text:'This version leaves out special inputs: infinity, not-a-number and results too large or too small for the type. It was written for this guide and tested on 128 numbers: sin from -20 to 20, exp from -10 to 10, log from 0.0025 to about 1000.'},
- {title:'Vector and scalar do different work',br:'u',p:['log','exp','sin'].flatMap(f=>['vector','scalar'].flatMap(k=>['f32','f64'].map(t=>f+'-'+k+'-'+t))),
-  text:'The scalar version calculates one number, the vector version 128. To compare them, divide the vector cycles by 128.'},
  {title:'From libjpeg-turbo',br:'u',p:['ycc-vector','ycc-scalar','idct-vector','idct-scalar'],
   text:'The functions are from libjpeg-turbo at commit a09e1684, not changed, and compiled with Clang 20 at -O2 for a vector length of 128 bits. This software is based in part on the work of the Independent JPEG Group.',
   src:[['libjpeg-turbo','https://github.com/libjpeg-turbo/libjpeg-turbo/tree/a09e1684e478f24a7d37b2413e4e4367b0157541'],['licences','https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim/library/jpeg']]},
