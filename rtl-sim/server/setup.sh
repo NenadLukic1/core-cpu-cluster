@@ -12,7 +12,11 @@ HERE=$(dirname "$(realpath "$0")"); SIM=$(dirname "$HERE"); ADDR=${1:-}
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q python3 bubblewrap gcc-riscv64-linux-gnu libsqlite3-0 zlib1g libzstd1 caddy
+apt-get install -y -q python3 bubblewrap gcc-riscv64-linux-gnu libsqlite3-0 zlib1g libzstd1 xz-utils caddy
+
+# the simulators may be copied here as .xz files
+for f in "$SIM"/emu*.xz; do [ -f "$f" ] || continue; [ -f "${f%.xz}" ] || xz -dk "$f"; done
+for f in "$SIM"/emu*; do case $f in *.xz|*.py) ;; *) [ ! -f "$f" ] || chmod 755 "$f";; esac; done
 
 id xs-server >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin xs-server
 install -d -m 750 -g xs-server /etc/xs-server

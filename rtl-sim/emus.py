@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Finds the simulator (emu) for a design. Each emu holds the XiangShan commit it was built from, so the file name does not matter.
 
-Used by run.sh, konata.py and serve.py. On its own:  python3 emus.py v3  prints the path of the V3 simulator."""
+Used by run.sh, konata.py and server/server.py. On its own:  python3 emus.py v3  prints the path of the V3 simulator."""
 import mmap, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DESIGNS = {'v2': {'commit': 'f2145ad6dd8cd2568711123c28ea5859ef1a60f6', 'branch': 'kunminghu-v2', 'config': 'KunminghuV2Config'},
@@ -32,10 +32,9 @@ def runs(path):
 
 
 def candidates():
-    """The usual places, in order: $EMU, files in this folder whose name starts with emu, and the output folder of build.sh"""
+    """The usual places, in order: $EMU, and files in this folder whose name starts with emu"""
     out = [os.environ.get('EMU')]
     out += [os.path.join(HERE, n) for n in sorted(os.listdir(HERE)) if n.startswith('emu') and not n.endswith(('.py', '.xz'))]
-    out.append(os.path.expanduser('~/xs-v2/v2/build/verilator-compile/emu'))
     return [os.path.abspath(p) for p in out if p and runs(p)]
 
 

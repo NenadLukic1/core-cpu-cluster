@@ -249,7 +249,7 @@ sheets:{
   ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; the copy, view, zoom and selection stay',''],
   ['<b>↑ Up</b>','Back to the core drawing on the main page',''],
   ['Above the chart'],
-  ['<b>Run your own code</b>','Paste your own assembly and see its chart on this design. It runs on your computer, through a small helper program; the editor explains the setup, or on a server if somebody gave you access to one. It also opens Konata logs made with run.sh',''],
+  ['<b>Run your own code</b>','Paste your own assembly and see its chart on this design. It runs on a server, and you need an access key for it. Shown only when the page knows a server',''],
   ['<b>Program</b>','Pick a ready-made chart (memcpy, or memset on V2) or your own code',''],
   ['<b>Warm / Cold</b>','A later copy (loop branches already learned) or the 1st copy (loop branches mispredicted)',''],
   ['<b>Whole loop / Every piece</b>','All 4 trips, with the 8 pieces of a vle8 or vse8 as thin lanes in one row; or each piece on its own row, with letters. For other programs than memcpy: <b>Compact / Every micro-op</b>',''],

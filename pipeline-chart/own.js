@@ -1,24 +1,22 @@
-/* "Run your own code" on the Instruction Pipeline Diagram page (V2 and V3): the editor, the connection to the helper (rtl-sim/serve.py)
-   and the reader for the Konata logs it sends back. The code goes only to the helper on the user's own computer,
-   or to a server (rtl-sim/server) if the user chooses one and has an access key for it.
+/* The Instruction Pipeline Diagram page (V2 and V3): the reader for Konata logs, and "Run your own code": the editor and the connection to the
+   server (rtl-sim/server). The editor is offered only when the page knows a server; running code needs an access key for it.
    Kept in this browser: the text of the editor, shared by V2 and V3, the server and its key (localStorage), and the last result of each page (sessionStorage). */
 (function(){
 'use strict';
 const X=window.XSPipe,P=window.XS_PIPE,CFG=window.XS_PIPECFG||{},BR=CFG.br==='v3'?'v3':'v2',V=BR.toUpperCase();if(!X)return;
 const $=q=>document.querySelector(q),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(s,k)=>{try{return window[s].getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{v==null?window[s].removeItem(k):window[s].setItem(k,v)}catch(e){}};
-const MAXROWS=2000,PORT=8750,LOCAL=location.port===String(PORT)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const BASE=LOCAL?'':'http://127.0.0.1:'+PORT,PAGE=(BR==='v3'?'v3/':'')+'pipeline-chart/',GUIDE='https://nenadlukic1.github.io/core-cpu-cluster/'+PAGE,KU=BR==='v3'?'xs-user-v3':'xs-user',KJ=BR==='v3'?'xs-job-v3':'xs-job';
+const MAXROWS=2000,KU=BR==='v3'?'xs-user-v3':'xs-user',KJ=BR==='v3'?'xs-job-v3':'xs-job';
 /* inside claude.ai the page may not connect to anything */
-const SHUT=!LOCAL&&!/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const SHUT=!/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 
-/* The server. SERVER is the address that everybody is offered; while it is empty, the choice appears only after a visit with ?server=https://...
+/* The server. SERVER is the address that everybody is offered; while it is empty, the editor appears only after a visit with ?server=https://...
    A key belongs to one address: another address, for example from somebody's link, never gets it. */
 const SERVER='';
 const clean=a=>{try{const u=new URL(/^https?:\/\//.test(a.trim())?a.trim():'https://'+a.trim());return u.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(u.hostname)?u.origin:''}catch(e){return ''}};
 let srv={};try{srv=JSON.parse(get('localStorage','xs-server'))||{}}catch(e){}
-{const q=clean(new URLSearchParams(location.search).get('server')||'')||srv.base||SERVER;if(q!==srv.base)srv={base:q,key:'',on:!!q}}
-const OFFER=!LOCAL&&!SHUT&&!!srv.base;
+{const q=clean(new URLSearchParams(location.search).get('server')||'')||srv.base||SERVER;if(q!==srv.base)srv={base:q,key:''}}
+const OFFER=!SHUT&&!!srv.base;
 
 /* ---------- Konata log -> rows ---------- */
 const ALU=/^(li|lui|mv|addi?w?|subw?|andi?|ori?|xori?|slli?w?|srli?w?|srai?w?|slti?u?|not|negw?|seqz|snez|sext\.w)$/,COND=/^(beq|bne|blt|bge|bltu|bgeu|bgt|ble|bgtu|bleu|beqz|bnez|bltz|bgez|blez|bgtz|ret)$/;
@@ -112,32 +110,22 @@ box.innerHTML=`<div class="pch"><h2>Run your own code</h2><button type="button" 
 <label class="ol" for="ocode">RISC-V assembly for the real ${V} design</label>
 <textarea id="ocode" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="ohint"></textarea>
 <p class="note" id="ohint">Starts at the first line, with <code>a0</code> = destination, <code>a1</code> = source, <code>a2</code> = size in bytes. Do not overwrite <code>ra</code>.</p>
-<div class="owhere"${OFFER?'':' hidden'}><label>Run on <select id="owhere"><option value="">this computer</option><option value="1">server</option></select></label><label id="okeyl">Access key <input id="okey" type="password" autocomplete="off" spellcheck="false" maxlength="100"></label><p class="note" id="osrv"></p></div>
-<div class="oopt"><label>Runs <input id="oruns" type="number" min="1" max="50" step="1" inputmode="numeric"></label><label>Size (a2) <input id="osize" type="number" min="1" max="65536" step="1" inputmode="numeric"></label><label>Cycle limit <input id="ocyc" type="number" min="1000" max="5000000" step="1000" inputmode="numeric"></label></div>
+<div class="owhere"><label id="okeyl">Access key <input id="okey" type="password" autocomplete="off" spellcheck="false" maxlength="100"></label><p class="note" id="osrv"></p></div>
+<div class="oopt"><label>Runs <input id="oruns" type="number" min="1" max="50" step="1" inputmode="numeric"></label><label>Size (a2) <input id="osize" type="number" min="1" max="65536" step="1" inputmode="numeric"></label><label>Cycle limit <input id="ocyc" type="number" min="1000" max="100000" step="1000" inputmode="numeric"></label></div>
 <div class="obtn"><button type="button" class="btn go" id="ogo">Show Konata</button><button type="button" class="btn" id="ostop" hidden>Stop</button><button type="button" class="btn" id="oreset">Memcpy example</button></div>
 <div id="ost" role="status"></div>
-<details id="oset"><summary>Set up the helper, once</summary>
-<p>A web page cannot run the simulator itself. A small helper on your computer does it, so your code does not leave your computer. The helper needs Linux, or Windows with WSL, on an Intel or AMD processor.</p>
-<ol><li>Get the project:<pre>git clone https://github.com/NenadLukic1/core-cpu-cluster
-cd core-cpu-cluster/rtl-sim</pre></li>
-<li>Install the compiler:<pre>sudo apt install gcc-riscv64-linux-gnu python3 xz-utils libsqlite3-0 zlib1g libzstd1</pre></li>
-<li>Put the ${V} simulator, <code>emu</code>, in that folder, unpacked and executable. ${BR==='v3'?'It is a different file from the V2 one, and both can be there under any name that starts with <code>emu</code>. If you do not have it, see <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#v3">how it was built</a>: there is no build script for V3 yet':'If you do not have it, <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim#build-the-simulator-once">build it</a> (up to two hours)'}.</li>
-<li>Start the helper, and leave it running:<pre>python3 serve.py</pre></li></ol>
-<p>Then press <b>Show Konata</b>. If the browser asks whether this site may connect to your device or local network, allow it. In Safari, use the local copy: <a href="http://127.0.0.1:${PORT}/${PAGE}">127.0.0.1:${PORT}/${PAGE}</a>.</p></details>
-<details id="olog"><summary>Open a log instead</summary><p>Any Konata log of RISC-V code: from <code>run.sh</code>, from your own core or from another simulator. Other stage names are translated to the ones of this guide. Several files are fine; each gets its own place in the Program list. They are read in this browser only.</p><input type="file" id="ofile" accept=".log,.txt,text/plain" multiple aria-label="Konata log files"></details>`;
+<details id="olog"><summary>Open a log instead</summary><p>Any Konata log of RISC-V code: from this guide, from your own core or from another simulator. Other stage names are translated to the ones of this guide. Several files are fine; each gets its own place in the Program list. They are read in this browser only.</p><input type="file" id="ofile" accept=".log,.txt,text/plain" multiple aria-label="Konata log files"></details>`;
 const code=$('#ocode'),st=$('#ost'),go=$('#ogo'),stop=$('#ostop');
-code.value=get('localStorage','xs-code')||SAMPLE;$('#oruns').value=opt.runs||8;$('#osize').value=opt.size||512;$('#ocyc').value=opt.cycles||50000;
+code.value=get('localStorage','xs-code')||SAMPLE;$('#oruns').value=opt.runs||8;$('#osize').value=opt.size||512;$('#ocyc').value=Math.min(opt.cycles||50000,100000);
 code.addEventListener('input',()=>put('localStorage','xs-code',code.value));
 for(const i of ['#oruns','#osize','#ocyc'])$(i).addEventListener('change',()=>put('localStorage','xs-opt',JSON.stringify(vals())));
 const vals=()=>({runs:+$('#oruns').value,size:+$('#osize').value,cycles:+$('#ocyc').value});
 function edit(on,quiet){box.hidden=!on;$('#pcode').hidden=on;if(on&&!quiet){code.focus({preventScroll:true});if(box.getBoundingClientRect().top>innerHeight-120||box.getBoundingClientRect().top<0)box.scrollIntoView({block:'start',behavior:'instant'})}else if(!on&&!quiet){const e=$('#pedit');e&&e.focus({preventScroll:true})}}
 function say(h,bad){st.innerHTML=h?`<div class="omsg${bad?' bad':''}">${h}</div>`:''}
-const remote=()=>OFFER&&!!srv.on;
-function where(){$('#okeyl').hidden=$('#osrv').hidden=!remote();$('#oset').hidden=remote();$('#osrv').innerHTML=`Your code goes to <b>${esc(srv.base.replace(/^https?:\/\//,''))}</b>. It is deleted there when the run ends, and the result one hour later. The key stays in this browser.`}
 const keep=()=>put('localStorage','xs-server',JSON.stringify(srv));
-if(OFFER){$('#owhere').value=srv.on?'1':'';$('#okey').value=srv.key||'';where();$('#owhere').onchange=e=>{srv.on=!!e.target.value;keep();where();say('')};$('#okey').oninput=e=>{srv.key=e.target.value.trim();keep()}}
-/* a run that has started stays where it was started, also when the choice changes */
-const api=async(path,body,far=remote())=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),body===undefined?20000:60000);try{const r=await fetch((far?srv.base:BASE)+path,{method:body===undefined?'GET':'POST',headers:{'X-XS-Guide':'1',...(far?{Authorization:'Bearer '+srv.key}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:c.signal,cache:'no-store'});return {status:r.status,...await r.json()}}finally{clearTimeout(t)}};
+$('#osrv').innerHTML=`Your code goes to <b>${esc(srv.base.replace(/^https?:\/\//,''))}</b>. It is deleted there when the run ends, and the result one hour later. The key stays in this browser.`;
+$('#okey').value=srv.key||'';$('#okey').oninput=e=>{srv.key=e.target.value.trim();keep()};if(srv.base)keep();
+const api=async(path,body)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),body===undefined?20000:60000);try{const r=await fetch(srv.base+path,{method:body===undefined?'GET':'POST',headers:{'X-XS-Guide':'1',Authorization:'Bearer '+srv.key,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:c.signal,cache:'no-store'});return {status:r.status,...await r.json()}}finally{clearTimeout(t)}};
 const clock=s=>s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s';
 /* ---------- V3: vector instructions that this version cannot finish. The same rules as rtl-sim/v3check.py ---------- */
 const V3NO=[['mask','the vector mask unit is missing',/^(vcpop\.m|vpopc\.m|vfirst\.m|vms[bio]f\.m|viota\.m|vid\.v)$/],['perm','the vector permutation unit (slides and gathers) is missing',/^(vf?slide\w+\.v[xif]|vrgather(ei16)?\.v[vxi]|vcompress\.vm)$/],
@@ -145,7 +133,7 @@ const V3NO=[['mask','the vector mask unit is missing',/^(vcpop\.m|vpopc\.m|vfirs
  ['xreg','the vector unit cannot read an integer register',/^(v\w+\.(vx|wx|vxm)|vmv\.v\.x|vmv\.s\.x|vneg\.v|vncvt\.x\.x\.w|vwcvtu?\.x\.x\.v)$/],
  ['freg','comparing with a floating-point register can stop the core',/^vmf(eq|ne|lt|le|gt|ge)\.vf$/],['store','strided and indexed vector stores never finish',/^(vss(seg\d)?e\d+\.v|vs[uo]x(seg\d)?ei\d+\.v)$/]];
 const whyNot=(op,sew)=>{const r=V3NO.find(x=>x[2].test(op));return r&&(r[0]!=='red16'||sew===8||sew===16)?r[1]:''};
-/* [line, instruction, reason]; the helper repeats the check on the compiled code, which also sees macros */
+/* [line, instruction, reason]; the server repeats the check on the compiled code, which also sees macros */
 function unsupported(text){const out=[];let sew=0;text.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).split(/\r?\n/).forEach((l,i)=>{for(let s of l.replace(/(#|\/\/).*/,'').split(';')){
   s=s.trim().replace(/^([\w.$]+:\s*)+/,'');const op=s.split(/\s/)[0].toLowerCase();if(/^vset/.test(op)){const m=s.match(/\be(\d+)\b/i);sew=m?+m[1]:0}
   const w=whyNot(op,sew);if(w)out.push([i+1,op,w])}});return out}
@@ -159,24 +147,19 @@ function refuse(list){const n=list.length;say(`<b>Not started:</b> V3 cannot run
  if(!dlg.open)dlg.showModal();dlg.addEventListener('close',()=>{const l=code.value.split('\n'),a=l.slice(0,list[0][0]-1).join('\n').length+(list[0][0]>1?1:0);if(box.hidden||!l[list[0][0]-1])return;code.focus();code.setSelectionRange(a,a+l[list[0][0]-1].length);code.scrollTop=Math.max(0,(list[0][0]-4)*20)},{once:true})}
 let job=null,timer=0;
 function running(on){go.disabled=on;stop.hidden=!on;go.textContent=on?'Running…':'Show Konata'}
-function lost(far=remote()){running(false);if(far){say('<b>The server does not answer.</b> Try again in a minute, or run on this computer.',1);return}
- say(SHUT?`This copy of the guide cannot connect to the helper. Use the <a href="${GUIDE}">website</a>, or open a log file below.`:'<b>The helper does not answer.</b> Start it on this computer (see below). If it is running, check that the browser allows this site to connect to your device.',1);$(SHUT?'#olog':'#oset').open=true}
+function lost(){running(false);say('<b>The server does not answer.</b> Try again in a minute.',1)}
 async function run(){const v=vals();put('localStorage','xs-code',code.value);
  if(!code.value.trim()){say('Paste some code first.',1);code.focus();return}
  for(const i of ['#oruns','#osize','#ocyc'])if(!$(i).checkValidity()||!$(i).value){say(`${$(i).parentNode.firstChild.data.trim()} must be a whole number from ${(+$(i).min).toLocaleString('en')} to ${(+$(i).max).toLocaleString('en')}${i==='#ocyc'?', in steps of 1,000':''}.`,1);$(i).focus();return}
  if(BR==='v3'){const no=unsupported(code.value);if(no.length){refuse(no);return}}
- if(SHUT){lost();return}
- const far=remote();if(far&&!/^[\w-]+$/.test(srv.key||'')){say('Enter your access key. You get it from the person who runs the server.',1);$('#okey').focus();return}
- running(true);stop.hidden=true;say(far?'Connecting to the server…':'Connecting to the helper…');let r;try{
-  /* a helper from before V3 support would run V3 requests on V2 */
-  if(BR==='v3'){r=await api('/api/status',undefined,far);if(!far&&!r.designs){running(false);say('<b>The helper is an older version, for V2 only.</b> Stop it, run <code>git pull</code> in its folder and start it again.',1);return}}
-  r=await api('/api/run',{code:code.value,design:BR,...v},far)}catch(e){lost(far);return}
- if(r.status===409&&r.id){job={id:r.id,code:null,far};say(esc(r.message),1);running(false);stop.hidden=false;return}
- if(r.status!==200){running(false);say(esc(r.message||'The request was refused.'),1);if(r.status===401)$('#okey').focus();if(r.status===503&&!far)$('#oset').open=true;return}
- job={id:r.id,code:code.value,far};put('sessionStorage',KJ,JSON.stringify(job));running(true);poll()}
+ if(!/^[\w-]+$/.test(srv.key||'')){say('Enter your access key. You get it from the person who runs the server.',1);$('#okey').focus();return}
+ running(true);stop.hidden=true;say('Connecting to the server…');let r;try{
+  r=await api('/api/run',{code:code.value,design:BR,...v})}catch(e){lost();return}
+ if(r.status!==200){running(false);say(esc(r.message||'The request was refused.'),1);if(r.status===401)$('#okey').focus();return}
+ job={id:r.id,code:code.value};put('sessionStorage',KJ,JSON.stringify(job));running(true);poll()}
 let miss=0;
 async function poll(){clearTimeout(timer);const j=job;if(!j)return;let r;
- try{r=await api('/api/job/'+j.id,undefined,!!j.far);miss=0}catch(e){if(job!==j)return;if(++miss<4){timer=setTimeout(poll,2000);return}miss=0;job=null;put('sessionStorage',KJ,null);lost(!!j.far);return}
+ try{r=await api('/api/job/'+j.id,undefined);miss=0}catch(e){if(job!==j)return;if(++miss<4){timer=setTimeout(poll,2000);return}miss=0;job=null;put('sessionStorage',KJ,null);lost();return}
  if(job!==j)return;
  if(r.state==='queued'){say(`Waiting for a free place on the server: <b>${r.ahead?r.ahead+' ahead of you':'you are next'}</b>.`);timer=setTimeout(poll,2500);return}
  if(r.state==='running'){say(`Simulating the real ${V} design: <b>${clock(r.seconds)}</b>. The memcpy example takes about ${BR==='v3'?5:3} minutes with 8 runs. You can keep reading the guide in another tab.`);timer=setTimeout(poll,1500);return}
@@ -186,7 +169,7 @@ async function poll(){clearTimeout(timer);const j=job;if(!j)return;let r;
  else{const no=BR==='v3'?[...(r.message||'').matchAll(/^Line (\d+): (v\S+) (.+)$/gm)].filter(m=>V3NO.some(x=>x[2].test(m[2]))).map(m=>[+m[1],m[2],m[3]]):[];if(no.length&&/V3 cannot run/.test(r.message)){refuse(no);return}
   say(`<b>It did not run.</b><br>${esc(r.message||'Unknown problem').replace(/\n/g,'<br>')}`,1)}}
 go.onclick=run;code.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!go.disabled){e.preventDefault();run()}});
-stop.onclick=async()=>{if(!job)return;const own=job.code!=null;try{await api('/api/stop/'+job.id,{},!!job.far)}catch(e){lost(!!job.far);return}if(!own){job=null;stop.hidden=true;say('The other run was stopped. Press Show Konata again.')}else poll()};
+stop.onclick=async()=>{if(!job)return;try{await api('/api/stop/'+job.id,{})}catch(e){lost();return}poll()};
 $('#oclose').onclick=()=>edit(false);
 $('#oreset').onclick=()=>{if(code.value.trim()&&code.value!==SAMPLE&&!$('#oreset').dataset.sure){$('#oreset').dataset.sure=1;$('#oreset').textContent='Replace my code?';setTimeout(()=>{delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example'},4000);return}delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example';code.value=SAMPLE;put('localStorage','xs-code',null);code.focus()};
 /* ---------- opened logs: each gets its own entry in the Program list, kept in this browser tab ---------- */
@@ -203,7 +186,7 @@ async function openLogs(fs){fs=[...fs];if(!fs.length)return;const bad=[],by=new 
 $('#ofile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';openLogs(f)});
 $('#popen').addEventListener('click',()=>$('#ofile').click());
 {const z=$('#zfig'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');z.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();z.classList.add('drop')}});z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))z.classList.remove('drop')});z.addEventListener('drop',e=>{z.classList.remove('drop');if(has(e)){e.preventDefault();openLogs(e.dataTransfer.files)}})}
-window.XSOwn={edit,parse,show,unsupported,openLogs,translate,clearMsg:()=>{lmsg.innerHTML=''},shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
+window.XSOwn={can:OFFER,edit,parse,show,unsupported,openLogs,translate,clearMsg:()=>{lmsg.innerHTML=''},shut:()=>{if(!box.hidden&&!job)edit(false,true)}};
 
 /* ---------- the ready-made programs (programs.js) ---------- */
 for(const p of window.XS_PROGRAMS||[])if(p.design===BR)try{X.addProgram(p.id,Object.assign(build(p.logs,p.code,p.id),{lib:p.id,about:p.about,made:p.made}));if(new URLSearchParams(location.search).get('m')===p.id&&!X.S.cmp)X.setM(p.id)}catch(e){console.error(e)}
@@ -211,6 +194,7 @@ for(const p of window.XS_PROGRAMS||[])if(p.design===BR)try{X.addProgram(p.id,Obj
 /* ---------- after a reload: opened logs, the last result, and a run that is still going ---------- */
 try{LG=(JSON.parse(get('sessionStorage',KL))||[]).filter(l=>l&&l.logs);LG.forEach((l,i)=>put1(i));const m=new URLSearchParams(location.search).get('m');if(/^log\d+$/.test(m)&&LG[m.slice(3)-1]&&!X.S.cmp)X.setM(m)}catch(e){}
 try{const u=new URLSearchParams(location.search).get('m')==='user'&&JSON.parse(get('sessionStorage',KU));if(u&&u.logs)show(u.logs,u.code,u.name,true)}catch(e){}
-try{const j=JSON.parse(get('sessionStorage',KJ));if(j&&j.id&&(!j.far||OFFER)){job=j;edit(true,true);running(true);poll()}}catch(e){}
-if(get('sessionStorage','xs-open')){put('sessionStorage','xs-open',null);edit(true)}
+try{const j=JSON.parse(get('sessionStorage',KJ));if(j&&j.id&&OFFER){job=j;edit(true,true);running(true);poll()}}catch(e){}
+if(get('sessionStorage','xs-open')){put('sessionStorage','xs-open',null);if(OFFER)edit(true)}
+if(OFFER)X.redraw();
 })();

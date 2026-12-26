@@ -89,7 +89,7 @@ trust:[
   text:'Only the timing is shown. Nothing checks that your code computes the right result. If it has to retry something, for example after a data-cache bank conflict, the stage looks longer and the reason is not recorded.'},
  {title:'The real design, in a simulator',br:'r2',
   text:'These cycles come from the V2 source code itself (RTL), compiled with Verilator and run clock by clock. They are what this design does with this program. It is not a measurement of a chip: the memory behind the caches is a simple model. In this loop the data is already in the L1 cache.',
-  src:[['design, V2 RTL',X.replace('blob/','tree/')+'f2145ad6dd8cd2568711123c28ea5859ef1a60f6'],['patch, program and build steps','https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim']]},
+  src:[['design, V2 RTL',X.replace('blob/','tree/')+'f2145ad6dd8cd2568711123c28ea5859ef1a60f6'],['patches and programs','https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim']]},
  {title:'94 cycles, for this program',br:'r2',
   text:'From the 5th copy on, each copy takes 94 or 95 cycles, in a pattern that repeats every 4 copies. Copies 2 to 4 take 101 to 109, because the loop branch is still mispredicted. Another size, other registers or other code around the copy will give other numbers: with <code>v8</code> instead of <code>v0</code> it is 88 or 89.',
   src:[['overwriting v0 counts as reading it, V2 RTL',A+'backend/decode/DecodeStage.scala#L243-L247'],['old values of other registers are ignored, V2 RTL',A+'backend/issue/EntryBundles.scala#L330']]},

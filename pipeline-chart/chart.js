@@ -295,7 +295,7 @@ function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of [
  if(!u[S.run])S.run=u.warm?'warm':'cold'}
 /* Compare shows memcpy only: another program turns it off, like a click on the button */
 function cmpOff(){if(!S.cmp)return;const c=$('#xscmp');if(c&&c.getAttribute('aria-pressed')==='true')c.click();S.cmp=false}
-function setM(m,again){if(m==='user'&&!PROG.user){bar();window.XSOwn&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
+function setM(m,again){if(m==='user'&&!PROG.user){bar();CAN()&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
  if(m!=='memcpy'){cmpOff();use(m)}S.m=m;S.sel=S.note=S.st=S.src=S.selK=null;S.z=null;if(window.XSOwn){XSOwn.shut();again||XSOwn.clearMsg()}source()}
 /* own.js calls these with {warm, cold: {cycles, rows}, asm: [[line, n]], code, name, runs, lib} */
 function addProgram(id,u){PROG[id]=u;bar()}
@@ -337,13 +337,15 @@ $('#pbar').innerHTML=`<label class="psel">Program <select id="prog"></select></l
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
 <a class="btn" id="dl" download>Konata log</a>
 <button type="button" class="btn" id="popen" title="Draw a Konata log from your computer. It is read in this browser only. You can also drop it on the chart.">Open log</button>`;
+/* running code needs a server that the page knows (own.js) */
+function CAN(){return !!(window.XSOwn&&XSOwn.can)}
 function bar(){const own=main()==='u';for(const b of $$('#pbar [data-run]')){b.setAttribute('aria-pressed',String(b.dataset.run===S.run));b.disabled=own&&!P.traces.u[b.dataset.run]}
  $('#pbar [data-run]').parentNode.hidden=own&&P.user.any&&!(P.traces.u.warm&&P.traces.u.cold);
  $('#pbar [data-view=loop]').textContent=own?'Compact':'Whole loop';$('#pbar [data-view=all]').textContent=own?'Every micro-op':'Every piece';
  for(const b of $$('#pbar [data-view]'))b.setAttribute('aria-pressed',String((b.dataset.view==='loop')===S.g));
  /* the list: memcpy, the ready-made programs (one that this design cannot run is listed but not selectable), the user's own code */
  const lib=(window.XS_PROGRAMS||[]).map(p=>PROG[p.id]?`<option value="${p.id}">${esc(p.label)}</option>`:`<option disabled>${esc(p.label)} (${p.design===BR?'not loaded':p.design.toUpperCase()+' only'})</option>`).join(''),u=PROG.user,
-  h=`<optgroup label="Ready-made"><option value="memcpy">memcpy, vector, 512 bytes</option>${lib}</optgroup><optgroup label="Your own">${Object.keys(PROG).filter(k=>PROG[k].log).map(k=>`<option value="${k}">${esc(PROG[k].name)}</option>`).join('')}<option value="user">${u?u.code?'Your code':esc(u.name||'Your log'):'Run your own code…'}</option></optgroup>`,sel=$('#prog');
+  h=`<optgroup label="Ready-made"><option value="memcpy">memcpy, vector, 512 bytes</option>${lib}</optgroup>${Object.keys(PROG).some(k=>PROG[k].log)||u||CAN()?'<optgroup label="Your own">':''}${Object.keys(PROG).filter(k=>PROG[k].log).map(k=>`<option value="${k}">${esc(PROG[k].name)}</option>`).join('')}${u||CAN()?`<option value="user">${u?u.code?'Your code':esc(u.name||'Your log'):'Run your own code…'}</option>`:''}</optgroup>`,sel=$('#prog');
  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}sel.value=S.cmp?'memcpy':S.m;
  const f=file(main());$('#dl').href=href(main());$('#dl').download=f;$('#dl').title=f}
 const href=b=>b==='u'&&!P.user.lib?P.user.url(S.run):SITE+'pipeline-chart/'+file(b);
@@ -361,7 +363,7 @@ $('#pleg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ---------- the program: the user's code, line by line ---------- */
 /* a comment after an instruction goes on its own line above it: the box is narrow */
 function prog(){const own=main()==='u',used=own&&new Set(rowsOf('u').map(r=>r.n));
- $('#pcode').innerHTML=`<div class="pch"><h2>${own?P.user.lib||(P.user.code?'Your code':'The instructions'):'memcpy'}</h2><button type="button" class="btn" id="pedit">${own&&P.user.code&&!P.user.lib?'Edit':'Run your own code'}</button></div><pre>`+(own?P.user.asm.map(([l,n])=>[l,used.has(n)?n:null]):P.asm).map(([l,n])=>{const i=l.indexOf('#'),t=esc(i<0?l:l.slice(0,i).trimEnd()),k=i<0?'':`<span class="lb">${esc(l.match(/^ */)[0]+l.slice(i))}</span>`;return k+(k&&!t.trim()?'':n==null?`<span class="lb">${t}</span>`:`<button type="button" data-n="${n}">${t}</button>`)}).join('')+'</pre>'}
+ $('#pcode').innerHTML=`<div class="pch"><h2>${own?P.user.lib||(P.user.code?'Your code':'The instructions'):'memcpy'}</h2>${CAN()?`<button type="button" class="btn" id="pedit">${own&&P.user.code&&!P.user.lib?'Edit':'Run your own code'}</button>`:''}</div><pre>`+(own?P.user.asm.map(([l,n])=>[l,used.has(n)?n:null]):P.asm).map(([l,n])=>{const i=l.indexOf('#'),t=esc(i<0?l:l.slice(0,i).trimEnd()),k=i<0?'':`<span class="lb">${esc(l.match(/^ */)[0]+l.slice(i))}</span>`;return k+(k&&!t.trim()?'':n==null?`<span class="lb">${t}</span>`:`<button type="button" data-n="${n}">${t}</button>`)}).join('')+'</pre>'}
 $('#pcode').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('button[data-n]'),n=b?+b.dataset.n:null;if(n!==S.src){S.src=n;mark()}});
 $('#pcode').addEventListener('pointerleave',()=>{if(S.src!=null&&!(document.activeElement&&document.activeElement.closest('#pcode'))){S.src=null;mark()}});
 $('#pcode').addEventListener('focusin',e=>{const b=e.target.closest('button[data-n]');if(b){S.src=+b.dataset.n;mark()}});
@@ -403,7 +405,7 @@ const PATCH={r2:'As shipped, that trace keeps only the first micro-op of a split
 function made(){if(ANY(main())){$('#madeL').innerHTML='<p>This chart was drawn in your browser from the log you opened. The guide did not simulate anything and does not know which design the log comes from.</p>';return}
  const own=main()==='u',D=own?['r'+GB('u')[1]]:order(),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
 $('#madeL').innerHTML=(own?`<p>${P.user.lib?esc(P.user.lib):'Your code'} ran on the same simulator as the memcpy example. A small wrapper calls it several times, with a wait between the runs. Cold is the first run, warm the last.${P.user.made?' '+P.user.made:''}</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
-<p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patch, program and build steps</a>.</p>
+<p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patches and programs</a>.</p>
 <table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${LOG[d].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX(d,k))} <span class="note">${F(d,f,l)}${d==='r3'&&k==='d'?', logged by our patch':''}</span></td></tr>`).join('')}</tbody></table>`).join('')+`
 <p class="note">A stage lasts until the next recorded one. The trace keeps the first time an instruction reaches a stage, so a retry makes the stage before the next one look longer.</p>`}
 
@@ -435,5 +437,5 @@ prog();bar();draw();notes();renderPanel();readout();konata();made();
 if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);
 addEventListener('resize',()=>{if(two())heights()});
 let fw=0;new ResizeObserver(()=>{const w=fig.clientWidth;if(w===fw)return;fw=w;size();mark()}).observe(fig);
-window.XSPipe={S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram};
+window.XSPipe={redraw:()=>{bar();prog()},S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram};
 })();

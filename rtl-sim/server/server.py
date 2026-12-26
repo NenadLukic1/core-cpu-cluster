@@ -7,7 +7,7 @@
   python3 server.py check         runs a small program in the sandbox on every simulator found
   python3 server.py run           starts the server on 127.0.0.1; a web server such as Caddy adds HTTPS in front of it
 
-It speaks the same protocol as ../serve.py, plus keys, a queue and a sandbox for every run. The code is deleted when the run ends,
+Every run waits in a queue and gets its own sandbox. The code is deleted when the run ends,
 and the result one hour later. The log of the server has names and times, never code."""
 import argparse, collections, hashlib, hmac, json, os, re, secrets, signal, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 SIM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SIM)
 import emus
-from serve import MAX_CODE, tidy
+MAX_CODE = 200_000
 LIMITS = {'runs': (1, 50, 8, 'Runs'), 'size': (1, 65536, 512, 'Size'), 'cycles': (1000, 100_000, 50_000, 'Cycle limit')}
 FILES = ('run.sh', 'konata.py', 'emus.py', 'v3check.py', 'wrap.S', 'l.ld')      # all that a run can see of this folder
 MAX_LOG = 30_000_000
@@ -112,6 +112,19 @@ def simulate(job):
                 if os.path.getsize(f) > MAX_LOG: return {'state': 'error', 'message': 'The result is too large. Use a smaller size.'}
                 with open(f) as g: logs[k] = g.read()
         return {'state': 'done', 'logs': logs} if logs else {'state': 'error', 'message': clean(text) or 'The run failed without a message.'}
+
+
+def tidy(text, folder):
+    """Compiler messages without the temporary path: 'Line 3: unrecognized opcode ...'"""
+    src = re.escape(os.path.join(folder, 'mycode.S'))
+    out = []
+    for l in text.splitlines():
+        l = re.sub(src + r':(\d+)(:\d+)?: (Error: |error: |fatal error: )?', r'Line \1: ', l)
+        if not l.strip() or 'Assembler messages' in l or l.startswith(('compilation terminated', 'collect2:', 'Simulating ')): continue
+        l = re.sub(r'^(Error: )', '', l)
+        l = re.sub(r' ?(Addresses are in|Full output:) \S+', '', l)
+        out.append(l.replace(folder + '/', '').replace('--max-cycles', 'cycle limit').replace('smaller -n', 'smaller number of runs'))
+    return '\n'.join(out[:20])
 
 
 def clean(text): return re.sub(r'/work/out/|/work/|/sim/', '', tidy(text, '/work'))

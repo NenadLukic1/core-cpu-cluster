@@ -1,6 +1,6 @@
 # Run code on a server
 
-With this, people paste code into the guide and see the chart without a clone, without `emu` and without the helper. The simulators and scripts live on one small server. Only people with an access key can use it.
+With this, people paste code into the guide and see the chart with nothing to install. The simulators and scripts live on one small server. Only people with an access key can use it.
 
 **Status:** the server, the sandbox, the page and Caddy were tested together in a cloud container (Ubuntu 24.04). `setup.sh` itself and the systemd service have not been run on a rented machine yet.
 
@@ -8,7 +8,7 @@ With this, people paste code into the guide and see the chart without a clone, w
 
 - A server with Ubuntu 24.04, an **Intel or AMD** processor (not ARM), 2 CPU cores and 4 GB of memory. One run uses one core and about 200 MB.
 - An address for it, such as `sim.example.com`: a domain or subdomain whose A record points to the server. HTTPS needs a name; the certificate is free and Caddy gets it by itself.
-- Ports 80 and 443 open. The unpacked `emu` files for V2, V3 or both.
+- Ports 80 and 443 open. The `emu` files for V2, V3 or both, packed (`.xz`) or not.
 
 Do not offer the `emu` files for download: they contain OpenNCB, which has no licence. On the server they are never sent to anyone. Ask the OpenNCB authors before you open the server to the public.
 
@@ -23,24 +23,23 @@ sudo git clone https://github.com/NenadLukic1/core-cpu-cluster /opt/core-cpu-clu
 From your computer, copy the simulators to it. Any name that starts with `emu` works:
 
 ```
-scp emu-v2 emu-v3 root@sim.example.com:/opt/core-cpu-cluster/rtl-sim/
+scp emu*.xz root@sim.example.com:/opt/core-cpu-cluster/rtl-sim/
 ```
 
 On the server again:
 
 ```
-sudo chmod 755 /opt/core-cpu-cluster/rtl-sim/emu-v2 /opt/core-cpu-cluster/rtl-sim/emu-v3
 sudo bash /opt/core-cpu-cluster/rtl-sim/server/setup.sh sim.example.com
 sudo python3 /opt/core-cpu-cluster/rtl-sim/server/server.py add ana
 ```
 
-`setup.sh` installs the packages, tries every simulator in the sandbox, and starts the service. It replaces `/etc/caddy/Caddyfile` (an existing one is kept next to it), so use a machine that has no other websites. `add` prints the access key once; give it to that person privately.
+`setup.sh` installs the packages, unpacks the simulators, tries every simulator in the sandbox, and starts the service. It replaces `/etc/caddy/Caddyfile` (an existing one is kept next to it), so use a machine that has no other websites. `add` prints the access key once; give it to that person privately.
 
-Then open the guide with the address at the end, once per browser. **Run on: server** appears in the editor:
+Then open the guide with the address at the end, once per browser. **Run your own code** appears, and the editor asks for the key:
 
 `https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/?server=https://sim.example.com`
 
-To offer the choice to every visitor, put the address into `SERVER` in `pipeline-chart/own.js`. A key is still needed.
+To show the editor to every visitor, put the address into `SERVER` in `pipeline-chart/own.js`. A key is still needed.
 
 ## Look after it
 

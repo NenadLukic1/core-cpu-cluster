@@ -4,7 +4,7 @@ usage() { cat <<'U'
 Usage: ./run.sh [options] mycode.S
 
   --design v2|v3   which core to run on (default: v2, or the design of the file given with --emu)
-  --emu FILE       the simulator (default: the first one for that design in $EMU, ./emu*, ~/xs-v2/v2/build/verilator-compile/emu)
+  --emu FILE       the simulator (default: the first one for that design in $EMU or ./emu*)
   -o DIR           output folder (default: out/<name of the file>)
   -n RUNS          how many times to run the code (default 8). The first run is "cold", the last one "warm"
   --size BYTES     value of a2, and how much of the source buffers is filled (default 512, at most 65536)
@@ -42,7 +42,7 @@ fi
 if [ "$STAGE" != compile ]; then
 [ -n "$EMU$DESIGN" ] || EMU=$ENVEMU
 if [ -z "$EMU" ]; then
-  D=${DESIGN:-v2}; EMU=$(python3 -I "$HERE/emus.py" "$D") || die "no ${D^^} simulator found. It must be unpacked and executable. Pass --emu FILE, or see README.md for how to build it"
+  D=${DESIGN:-v2}; EMU=$(python3 -I "$HERE/emus.py" "$D") || die "no ${D^^} simulator found. It must be unpacked and executable. Pass --emu FILE"
 fi
 [ -f "$EMU" ] || die "no such file: $EMU"
 case "$EMU" in *.xz) die "$EMU is compressed. Unpack it first: xz -dk '$EMU'";; esac

@@ -12,7 +12,7 @@ An interactive, single-page explainer of how a **core**, a **CPU** and a **clust
 
 ## Simulating the real design
 
-[`rtl-sim/`](rtl-sim/) rebuilds a cycle-by-cycle simulator of the real Kunminghu V2 design (RTL) with Verilator and runs your own assembly on it, or on the V3 design if you have its simulator: one command turns a `.S` file into a Konata log. With the helper `serve.py` running, you can also paste the code into the Instruction Pipeline Diagram page and see the chart there. [`rtl-sim/server/`](rtl-sim/server/) does the same on a server, for people with an access key. With Claude, follow [`WITH-CLAUDE.md`](rtl-sim/WITH-CLAUDE.md).
+[`rtl-sim/`](rtl-sim/) has the programs, patches and scripts behind the pipeline charts. [`rtl-sim/server/`](rtl-sim/server/) puts the simulators of the real V2 and V3 designs (RTL) on a server, so that people with an access key can paste assembly into the guide and see its chart, with nothing to install.
 
 ## Run locally
 
