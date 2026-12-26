@@ -9,21 +9,25 @@
 
 Every run waits in a queue and gets its own sandbox. The code is deleted when the run ends,
 and the result one hour later. The log of the server has names and times, never code."""
-import argparse, collections, hashlib, hmac, json, os, re, secrets, signal, subprocess, sys, tempfile, threading, time
+import argparse, collections, hashlib, hmac, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.dont_write_bytecode = True
 SIM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SIM)
 import emus
 MAX_CODE = 200_000
-LIMITS = {'runs': (1, 50, 8, 'Runs'), 'size': (1, 65536, 512, 'Size'), 'cycles': (1000, 100_000, 50_000, 'Cycle limit')}
+LIMITS = {'runs': (1, 50, 8, 'Runs'), 'size': (1, 65536, 512, 'Size'), 'cycles': (1000, 400_000, 50_000, 'Cycle limit')}
 FILES = ('run.sh', 'konata.py', 'emus.py', 'v3check.py', 'wrap.S', 'l.ld')      # all that a run can see of this folder
 MAX_LOG = 30_000_000
 KEEP = 3600                      # seconds that a result is kept
 PER_PERSON, QUEUE = 3, 20        # waiting or running at once
 ARGS = None
 LOCK = threading.Condition()
-JOBS, WAITING = {}, collections.deque()
+JOBS, NEW, WAITING = {}, collections.deque(), collections.deque()       # NEW: to be compiled and estimated; WAITING: for a simulator
+# The estimate: cycles = start + runs * RUN + size * BYTE + instructions * (LOW to HIGH). Measured on both designs with small programs.
+START, RUN, BYTE = {'v2': 4430, 'v3': 8570}, {'v2': 1125, 'v3': 1166}, {'v2': 0.25, 'v3': 0.125}
+LOW, HIGH, HIGH_VECTOR = 0.25, 1.6, 5
+SPEED = {'v2': 115.0, 'v3': 72.0}       # simulated cycles per second; the server corrects this after every run
 
 
 # ---------- access keys ----------
@@ -93,25 +97,77 @@ def kill(p):
     except ProcessLookupError: pass
 
 
+def about(seconds):
+    m = round(seconds / 60)
+    return 'less than a minute' if m < 1 else f'{m} minute' + 's' * (m > 1) if m < 90 else f'{seconds / 3600:.0f} hours' if m < 6000 else 'days'
+
+
+def estimate(design, opt, count, vector):
+    """How long the simulation takes: {'low': seconds, 'high': seconds, 'cycles': at least so many}"""
+    base = START[design] + opt['runs'] * RUN[design] + opt['size'] * BYTE[design]
+    low, high = base * 0.9 + count * LOW, base * 1.1 + count * (HIGH_VECTOR if vector else HIGH)
+    return {'low': round(low / SPEED[design]), 'high': round(high * 1.3 / SPEED[design]), 'cycles': round(low)}
+
+
+def too_long(job, e):
+    """Why the run is not started, or None"""
+    o, less = job['opt'], 'Use fewer runs, a smaller size or fewer loop trips.'
+    if e['low'] > ARGS.minutes * 60:
+        return f"Not started: this would take at least {about(e['low'])}, and the limit is {about(ARGS.minutes * 60)}. {less}"
+    if e['cycles'] > o['cycles']:
+        hi = LIMITS['cycles'][1]
+        need = -(-e['cycles'] * 3 // 2000) * 1000
+        return f"Not started: this needs at least {e['cycles']:,} cycles, and the cycle limit is {o['cycles']:,}. " + (f'Set the cycle limit to {need:,} or more, or use fewer runs.' if need <= hi else less)
+
+
+def options(job): return ['-n', str(job['opt']['runs']), '--size', str(job['opt']['size']), '--max-cycles', str(job['opt']['cycles'])]
+
+
+def prepare(job):
+    """Compiles the code and estimates the time. Returns a result if the job ends here"""
+    d, code = job['dir'], job.pop('code')
+    with open(os.path.join(d, 'mycode.S'), 'w') as f: f.write(code if code.endswith('\n') else code + '\n')
+    limits = ['--as=2000000000', '--fsize=100000000', '--cpu=60']
+    rc, text, late = step(job, d, None, limits, ['--stage', 'compile', *options(job)], 90)
+    if job['stop']: return {'state': 'stopped'}
+    if late or rc: return {'state': 'error', 'message': clean(text) or 'The compiler ran out of time, memory or disk. Is there a very large .rept or .space in the code?'}
+    rc, text, late = step(job, d, None, limits, ['--stage', 'count', *options(job)], 90)
+    if job['stop']: return {'state': 'stopped'}
+    if text.rstrip().endswith('count: endless'):
+        return {'state': 'error', 'message': f'Not started: the code does not end, or it would take far longer than {about(ARGS.minutes * 60)}. Look for an endless loop.'}
+    n = re.search(r'^count: (\d{1,18})$', text, re.M)
+    if n:                        # without a count, for example after an exception, the run starts without an estimate
+        e = estimate(job['design'], job['opt'], int(n[1]), re.search(r'^\s*([\w.$]+:\s*)*v[a-z]', code, re.M | re.I))
+        no = too_long(job, e)
+        if no: return {'state': 'error', 'message': no}
+        with LOCK: job['estimate'] = e
+
+
 def simulate(job):
-    o = job.pop('opt')
-    code = job.pop('code')
-    with tempfile.TemporaryDirectory(prefix='xs-server-') as d:
-        with open(os.path.join(d, 'mycode.S'), 'w') as f: f.write(code if code.endswith('\n') else code + '\n')
-        args = ['-n', str(o['runs']), '--size', str(o['size']), '--max-cycles', str(o['cycles'])]
-        rc, text, late = step(job, d, None, ['--as=2000000000', '--fsize=100000000', '--cpu=60'], ['--stage', 'compile', *args], 90)
-        if job['stop']: return {'state': 'stopped'}
-        if late or rc: return {'state': 'error', 'message': clean(text) or 'The compiler ran out of time, memory or disk. Is there a very large .rept or .space in the code?'}
-        rc, text, late = step(job, d, find_emu(job['design']), ['--fsize=1000000000'], ['--stage', 'simulate', '--emu', '/emu', *args], ARGS.minutes * 60)
-        if job['stop']: return {'state': 'stopped'}
-        if late: return {'state': 'error', 'message': f'The run was stopped after {ARGS.minutes} minutes. Use fewer runs or a smaller size.'}
-        logs = {}
-        for k in ('cold', 'warm'):
-            f = os.path.join(d, 'out', f'mycode-{k}.log')
-            if rc == 0 and os.path.isfile(f) and not os.path.islink(f):
-                if os.path.getsize(f) > MAX_LOG: return {'state': 'error', 'message': 'The result is too large. Use a smaller size.'}
-                with open(f) as g: logs[k] = g.read()
-        return {'state': 'done', 'logs': logs} if logs else {'state': 'error', 'message': clean(text) or 'The run failed without a message.'}
+    """The simulation of a prepared job"""
+    d = job['dir']
+    t = time.time()
+    rc, text, late = step(job, d, find_emu(job['design']), ['--fsize=2000000000'], ['--stage', 'simulate', '--emu', '/emu', *options(job)], ARGS.minutes * 60)
+    if job['stop']: return {'state': 'stopped'}
+    if late: return {'state': 'error', 'message': f'The run was stopped after {about(ARGS.minutes * 60)}. Use fewer runs or a smaller size.'}
+    learn(job, time.time() - t)
+    logs = {}
+    for k in ('cold', 'warm'):
+        f = os.path.join(d, 'out', f'mycode-{k}.log')
+        if rc == 0 and os.path.isfile(f) and not os.path.islink(f):
+            if os.path.getsize(f) > MAX_LOG: return {'state': 'error', 'message': 'The result is too large. Use a smaller size.'}
+            with open(f) as g: logs[k] = g.read()
+    return {'state': 'done', 'logs': logs} if logs else {'state': 'error', 'message': clean(text) or 'The run failed without a message.'}
+
+
+def learn(job, seconds):
+    """The speed of this machine, for the next estimates"""
+    f = os.path.join(job['dir'], 'out', 'emu.log')
+    if not os.path.isfile(f) or os.path.islink(f): return
+    with open(f, errors='replace') as g: m = re.search(r'cycleCnt = ([\d,]{1,15})', g.read(5_000_000))
+    if m and seconds > 5:
+        v = int(m[1].replace(',', '')) / seconds
+        with LOCK: SPEED[job['design']] += (min(max(v, 5), 2000) - SPEED[job['design']]) / 2
 
 
 def tidy(text, folder):
@@ -133,18 +189,44 @@ def clean(text): return re.sub(r'/work/out/|/work/|/sim/', '', tidy(text, '/work
 def find_emu(design): return emus.find(design, ARGS.emu)
 
 
+def finish(job, res):
+    shutil.rmtree(job['dir'], ignore_errors=True)
+    with LOCK:
+        job.pop('code', None)
+        job.update(res, end=time.time())
+    say(f'{job["name"]}: {job["design"]} {job["state"]} after {job["end"] - job.get("start", job["asked"]):.0f} s')
+
+
+def attempt(work, job):
+    try: return work(job)
+    except Exception as e:
+        say(f'{job["name"]}: {type(e).__name__}: {e}')
+        return {'state': 'error', 'message': 'The server had a problem. Try again later.'}
+
+
+def preparer():
+    """Compiles and estimates at once, also while the simulators are busy, so that mistakes and long runs do not wait in the queue"""
+    while True:
+        with LOCK:
+            while not NEW: LOCK.wait()
+            job = JOBS[NEW.popleft()]
+        res = attempt(prepare, job)
+        with LOCK:
+            if job['stop'] and not res: res = {'state': 'stopped'}
+            if not res:
+                job['ready'] = True
+                WAITING.append(job['id'])
+                LOCK.notify_all()
+        if res: finish(job, res)
+
+
 def worker():
     while True:
         with LOCK:
             while not WAITING: LOCK.wait()
             job = JOBS[WAITING.popleft()]
             job.update(state='running', start=time.time())
-        try: res = simulate(job)
-        except Exception as e:
-            say(f'{job["name"]}: {type(e).__name__}: {e}')
-            res = {'state': 'error', 'message': 'The server had a problem. Try again later.'}
-        with LOCK: job.update(res, end=time.time())
-        say(f'{job["name"]}: {job["design"]} {job["state"]} after {job["end"] - job["start"]:.0f} s')
+        finish(job, attempt(simulate, job))
 
 
 def forget():
@@ -196,16 +278,18 @@ class Handler(BaseHTTPRequestHandler):
         name = self.who()
         if not name: return
         if self.path == '/api/status':
-            with LOCK: n = len(WAITING)
+            with LOCK: n = len(NEW) + len(WAITING)
             return self.reply(200, {'helper': 2, 'server': 1, 'designs': [d for d in emus.DESIGNS if find_emu(d)], 'waiting': n})
         if self.path.startswith('/api/job/'):
             with LOCK:
                 forget()
                 j = JOBS.get(self.path[9:])
                 if not j or j['name'] != name: return self.reply(404, {'message': 'This run is no longer known to the server.'})
-                r = {k: j[k] for k in ('id', 'state', 'message', 'logs') if k in j}
+                r = {k: j[k] for k in ('id', 'state', 'message', 'logs', 'estimate') if k in j}
                 r['seconds'] = round(j.get('end', time.time()) - j.get('start', j['asked']))
-                if j['state'] == 'queued': r['ahead'] = WAITING.index(j['id'])
+                if j['state'] == 'queued':
+                    r['ahead'] = WAITING.index(j['id']) if j.get('ready') else 0
+                    r['checking'] = not j.get('ready')
             return self.reply(200, r)
         self.reply(404, {'message': 'not found'})
 
@@ -217,14 +301,17 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 <= n <= MAX_CODE * 2: return self.reply(413, {'message': 'The code is too long.'})
         body = self.rfile.read(n)
         if self.path.startswith('/api/stop/'):
+            gone = False
             with LOCK:
                 j = JOBS.get(self.path[10:])
                 if j and j['name'] == name and 'end' not in j:
                     j['stop'] = True
-                    if j['state'] == 'queued':
-                        WAITING.remove(j['id'])
-                        j.update(state='stopped', end=time.time())
-                    elif j.get('proc'): kill(j['proc'])
+                    for q in (NEW, WAITING):
+                        if j['id'] in q:
+                            q.remove(j['id'])
+                            gone = True
+                    if j.get('proc'): kill(j['proc'])
+            if gone: finish(j, {'state': 'stopped'})
             return self.reply(200, {})
         if self.path != '/api/run': return self.reply(404, {'message': 'not found'})
         try:
@@ -242,11 +329,11 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             forget()
             if sum(j['name'] == name and 'end' not in j for j in JOBS.values()) >= PER_PERSON: return self.reply(429, {'message': f'You already have {PER_PERSON} runs waiting or running. Wait for one, or stop it.'})
-            if len(WAITING) >= QUEUE: return self.reply(429, {'message': 'The server is busy. Try again in a few minutes.'})
+            if len(NEW) + len(WAITING) >= QUEUE: return self.reply(429, {'message': 'The server is busy. Try again in a few minutes.'})
             i = secrets.token_hex(16)
-            JOBS[i] = {'id': i, 'name': name, 'design': design, 'state': 'queued', 'asked': time.time(), 'stop': False, 'code': code, 'opt': opt}
-            WAITING.append(i)
-            LOCK.notify()
+            JOBS[i] = {'id': i, 'name': name, 'design': design, 'state': 'queued', 'asked': time.time(), 'stop': False, 'code': code, 'opt': opt, 'dir': tempfile.mkdtemp(prefix='xs-server-')}
+            NEW.append(i)
+            LOCK.notify_all()
         self.reply(200, {'id': i})
 
 
@@ -257,10 +344,12 @@ def check():
     bad = 0
     for d in have:
         t = time.time()
-        r = simulate({'design': d, 'stop': False, 'code': 'add a0, a1, a2\nret\n', 'opt': {'runs': 1, 'size': 64, 'cycles': 20_000}})
+        job = {'design': d, 'stop': False, 'code': 'add a0, a1, a2\nret\n', 'opt': {'runs': 1, 'size': 64, 'cycles': 20_000}, 'dir': tempfile.mkdtemp(prefix='xs-server-')}
+        try: r = prepare(job) or simulate(job)
+        finally: shutil.rmtree(job['dir'], ignore_errors=True)
         ok = r['state'] == 'done'
         bad += not ok
-        say(f"{d}: {'works' if ok else r['message']} ({time.time() - t:.0f} s)")
+        say(f"{d}: {'works' if ok else r['message']} ({time.time() - t:.0f} s)" + ('' if 'estimate' in job else ', but without a time estimate'))
     sys.exit(1 if bad else 0)
 
 
@@ -273,7 +362,7 @@ def main():
     p.add_argument('--emu', action='append', default=[], help='a simulator, V2 or V3; may be given twice (default: ../emu*)')
     p.add_argument('--port', type=int, default=8760)
     p.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 1), help='runs at the same time (default: one less than the CPU cores)')
-    p.add_argument('--minutes', type=int, default=20, help='time limit of one run')
+    p.add_argument('--minutes', type=int, default=60, help='time limit of one run')
     p.add_argument('--origin', action='append', default=[], help='one more site that may use this server')
     ARGS = p.parse_args()
     ARGS.origins = {'https://nenadlukic1.github.io', *ARGS.origin}
@@ -292,6 +381,7 @@ def main():
         write_keys(keys)
         return print('Removed.')
     for _ in range(ARGS.workers): threading.Thread(target=worker, daemon=True).start()
+    threading.Thread(target=preparer, daemon=True).start()
     threading.Thread(target=cleaner, daemon=True).start()
     s = ThreadingHTTPServer(('127.0.0.1', ARGS.port), Handler)
     s.daemon_threads = True
@@ -306,8 +396,9 @@ def main():
             if j.get('proc'): kill(j['proc'])
     for _ in range(50):          # the workers delete the code of these runs
         with LOCK:
-            if not any(j['state'] == 'running' for j in JOBS.values()): break
+            if not any(j.get('proc') for j in JOBS.values()): break
         time.sleep(0.2)
+    for j in JOBS.values(): shutil.rmtree(j['dir'], ignore_errors=True)
 
 
 if __name__ == '__main__': main()

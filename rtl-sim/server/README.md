@@ -47,10 +47,14 @@ To show the editor to every visitor, put the address into `SERVER` in `pipeline-
 - Log: `journalctl -u xs-server` has names, times and results, never code.
 - Update: `sudo git -C /opt/core-cpu-cluster pull`, then run `setup.sh` again.
 
+## The time estimate
+
+Right after compiling, the server runs the code in QEMU, which counts the instructions in a moment but knows no cycles. From the count it estimates the time of the real simulation and shows it as a range. It does not start a run that would take more than an hour even at best, that never ends, or that needs more cycles than the cycle limit. The speed of the machine is measured again after every run. The range is rough: cache misses and long vector operations can make a run slower than that.
+
 ## How it keeps the server safe
 
 - Every run has its own sandbox (bubblewrap): no network, no view of other processes, and of the server's files only `/usr` and the six scripts it needs. Code can say `.include "/etc/passwd"`, but the file is not there.
 - The compiler and the simulator run separately. The compiler never sees `emu`, so `.incbin` cannot copy it into a result.
-- Limits: 200,000 characters of code, 50 runs, 100,000 cycles, 20 minutes, 60 seconds and 2 GB of memory for the compiler. Three runs waiting or running per person, 20 waiting in all.
+- Limits: 200,000 characters of code, 50 runs, 400,000 cycles, one hour (`--minutes` in `xs-server.service` changes it), 60 seconds and 2 GB of memory for the compiler. Three runs waiting or running per person, 20 waiting in all.
 - Only the hash of a key is stored. A person sees only their own runs. The code is deleted when the run ends, the result one hour later. Results are kept in memory, so a restart loses them.
 - The person who runs the server could read the code that people send. Tell them.

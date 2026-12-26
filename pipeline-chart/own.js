@@ -110,13 +110,14 @@ box.innerHTML=`<div class="pch"><h2>Run your own code</h2><button type="button" 
 <label class="ol" for="ocode">RISC-V assembly for the real ${V} design</label>
 <textarea id="ocode" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="ohint"></textarea>
 <p class="note" id="ohint">Starts at the first line, with <code>a0</code> = destination, <code>a1</code> = source, <code>a2</code> = size in bytes. Do not overwrite <code>ra</code>.</p>
+<p class="note" id="ov3" role="status"></p>
 <div class="owhere"><label id="okeyl">Access key <input id="okey" type="password" autocomplete="off" spellcheck="false" maxlength="100"></label><p class="note" id="osrv"></p></div>
-<div class="oopt"><label>Runs <input id="oruns" type="number" min="1" max="50" step="1" inputmode="numeric"></label><label>Size (a2) <input id="osize" type="number" min="1" max="65536" step="1" inputmode="numeric"></label><label>Cycle limit <input id="ocyc" type="number" min="1000" max="100000" step="1000" inputmode="numeric"></label></div>
+<div class="oopt"><label>Runs <input id="oruns" type="number" min="1" max="50" step="1" inputmode="numeric"></label><label>Size (a2) <input id="osize" type="number" min="1" max="65536" step="1" inputmode="numeric"></label><label>Cycle limit <input id="ocyc" type="number" min="1000" max="400000" step="1000" inputmode="numeric"></label></div>
 <div class="obtn"><button type="button" class="btn go" id="ogo">Show Konata</button><button type="button" class="btn" id="ostop" hidden>Stop</button><button type="button" class="btn" id="oreset">Memcpy example</button></div>
 <div id="ost" role="status"></div>
 <details id="olog"><summary>Open a log instead</summary><p>Any Konata log of RISC-V code: from this guide, from your own core or from another simulator. Other stage names are translated to the ones of this guide. Several files are fine; each gets its own place in the Program list. They are read in this browser only.</p><input type="file" id="ofile" accept=".log,.txt,text/plain" multiple aria-label="Konata log files"></details>`;
 const code=$('#ocode'),st=$('#ost'),go=$('#ogo'),stop=$('#ostop');
-code.value=get('localStorage','xs-code')||SAMPLE;$('#oruns').value=opt.runs||8;$('#osize').value=opt.size||512;$('#ocyc').value=Math.min(opt.cycles||50000,100000);
+code.value=get('localStorage','xs-code')||SAMPLE;$('#oruns').value=opt.runs||8;$('#osize').value=opt.size||512;$('#ocyc').value=Math.min(opt.cycles||50000,400000);
 code.addEventListener('input',()=>put('localStorage','xs-code',code.value));
 for(const i of ['#oruns','#osize','#ocyc'])$(i).addEventListener('change',()=>put('localStorage','xs-opt',JSON.stringify(vals())));
 const vals=()=>({runs:+$('#oruns').value,size:+$('#osize').value,cycles:+$('#ocyc').value});
@@ -126,6 +127,8 @@ const keep=()=>put('localStorage','xs-server',JSON.stringify(srv));
 $('#osrv').innerHTML=`Your code goes to <b>${esc(srv.base.replace(/^https?:\/\//,''))}</b>. It is deleted there when the run ends, and the result one hour later. The key stays in this browser.`;
 $('#okey').value=srv.key||'';$('#okey').oninput=e=>{srv.key=e.target.value.trim();keep()};if(srv.base)keep();
 const api=async(path,body)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),body===undefined?20000:60000);try{const r=await fetch(srv.base+path,{method:body===undefined?'GET':'POST',headers:{'X-XS-Guide':'1',Authorization:'Bearer '+srv.key,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:c.signal,cache:'no-store'});return {status:r.status,...await r.json()}}finally{clearTimeout(t)}};
+/* the estimate of the server: {low, high} in seconds */
+const mins=s=>Math.max(1,Math.round(s/60)),span=e=>{const a=mins(e.low),b=mins(e.high);return a===b?`about ${a} minute${a>1?'s':''}`:`about ${a} to ${b} minutes`};
 const clock=s=>s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s';
 /* ---------- V3: vector instructions that this version cannot finish. The same rules as rtl-sim/v3check.py ---------- */
 const V3NO=[['mask','the vector mask unit is missing',/^(vcpop\.m|vpopc\.m|vfirst\.m|vms[bio]f\.m|viota\.m|vid\.v)$/],['perm','the vector permutation unit (slides and gathers) is missing',/^(vf?slide\w+\.v[xif]|vrgather(ei16)?\.v[vxi]|vcompress\.vm)$/],
@@ -137,6 +140,9 @@ const whyNot=(op,sew)=>{const r=V3NO.find(x=>x[2].test(op));return r&&(r[0]!=='r
 function unsupported(text){const out=[];let sew=0;text.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).split(/\r?\n/).forEach((l,i)=>{for(let s of l.replace(/(#|\/\/).*/,'').split(';')){
   s=s.trim().replace(/^([\w.$]+:\s*)+/,'');const op=s.split(/\s/)[0].toLowerCase();if(/^vset/.test(op)){const m=s.match(/\be(\d+)\b/i);sew=m?+m[1]:0}
   const w=whyNot(op,sew);if(w)out.push([i+1,op,w])}});return out}
+/* shown on both pages while the user types: would V3 finish this code? */
+function v3note(){const l=code.value.trim()?unsupported(code.value):null,e=$('#ov3'),h=!l?'':l.length?`<b>V3 cannot run this:</b> ${l.slice(0,3).map(x=>`line ${x[0]}, <code>${esc(x[1])}</code> (${esc(x[2])})`).join('; ')}${l.length>3?`; and ${l.length-3} more`:''}.${BR==='v2'?' V2 can.':''}`:'<b>V3:</b> no known problems in this code. V3 is unfinished, so this is not a guarantee.';if(e.innerHTML!==h)e.innerHTML=h}
+let v3t=0;code.addEventListener('input',()=>{clearTimeout(v3t);v3t=setTimeout(v3note,400)});v3note();
 const dlg=document.createElement('dialog');dlg.className='nov3';dlg.setAttribute('aria-labelledby','nov3h');document.body.append(dlg);
 dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))dlg.close();if(e.target.closest('[data-v2]')){put('localStorage','xs-code',code.value);put('sessionStorage','xs-open','1')}});
 function refuse(list){const n=list.length;say(`<b>Not started:</b> V3 cannot run ${n===1?'one instruction':n+' instructions'} in this code.`,1);
@@ -161,17 +167,17 @@ let miss=0;
 async function poll(){clearTimeout(timer);const j=job;if(!j)return;let r;
  try{r=await api('/api/job/'+j.id,undefined);miss=0}catch(e){if(job!==j)return;if(++miss<4){timer=setTimeout(poll,2000);return}miss=0;job=null;put('sessionStorage',KJ,null);lost();return}
  if(job!==j)return;
- if(r.state==='queued'){say(`Waiting for a free place on the server: <b>${r.ahead?r.ahead+' ahead of you':'you are next'}</b>.`);timer=setTimeout(poll,2500);return}
- if(r.state==='running'){say(`Simulating the real ${V} design: <b>${clock(r.seconds)}</b>. The memcpy example takes about ${BR==='v3'?5:3} minutes with 8 runs. You can keep reading the guide in another tab.`);timer=setTimeout(poll,1500);return}
+ if(r.state==='queued'){say(r.checking?'Compiling your code and estimating the time…':`Waiting for a free place on the server: <b>${r.ahead?r.ahead+' ahead of you':'you are next'}</b>.${r.estimate?` Your run then takes <b>${span(r.estimate)}</b>.`:''}`);timer=setTimeout(poll,2500);return}
+ if(r.state==='running'){say(`Simulating the real ${V} design: <b>${clock(r.seconds)}</b>. ${!r.estimate?'The time for this code could not be estimated.':r.seconds>r.estimate.high+20?`It takes longer than the estimate (${span(r.estimate)}).`:`Estimate: <b>${span(r.estimate)}</b>.`} You can keep reading the guide in another tab.`);timer=setTimeout(poll,1500);return}
  job=null;put('sessionStorage',KJ,null);running(false);
  if(r.state==='done'){try{show(r.logs,j.code);say('');edit(false,true);const f=$('#zfig');if(f.getBoundingClientRect().top<0||f.getBoundingClientRect().top>innerHeight/2)f.scrollIntoView({block:'start',behavior:'instant'})}catch(e){say(esc(e.message),1)}}
  else if(r.state==='stopped')say('Stopped.');
  else{const no=BR==='v3'?[...(r.message||'').matchAll(/^Line (\d+): (v\S+) (.+)$/gm)].filter(m=>V3NO.some(x=>x[2].test(m[2]))).map(m=>[+m[1],m[2],m[3]]):[];if(no.length&&/V3 cannot run/.test(r.message)){refuse(no);return}
-  say(`<b>It did not run.</b><br>${esc(r.message||'Unknown problem').replace(/\n/g,'<br>')}`,1)}}
+  say(`${/^Not started/.test(r.message||'')?'':'<b>It did not run.</b><br>'}${esc(r.message||'Unknown problem').replace(/\n/g,'<br>')}`,1)}}
 go.onclick=run;code.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!go.disabled){e.preventDefault();run()}});
 stop.onclick=async()=>{if(!job)return;try{await api('/api/stop/'+job.id,{})}catch(e){lost();return}poll()};
 $('#oclose').onclick=()=>edit(false);
-$('#oreset').onclick=()=>{if(code.value.trim()&&code.value!==SAMPLE&&!$('#oreset').dataset.sure){$('#oreset').dataset.sure=1;$('#oreset').textContent='Replace my code?';setTimeout(()=>{delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example'},4000);return}delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example';code.value=SAMPLE;put('localStorage','xs-code',null);code.focus()};
+$('#oreset').onclick=()=>{if(code.value.trim()&&code.value!==SAMPLE&&!$('#oreset').dataset.sure){$('#oreset').dataset.sure=1;$('#oreset').textContent='Replace my code?';setTimeout(()=>{delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example'},4000);return}delete $('#oreset').dataset.sure;$('#oreset').textContent='Memcpy example';code.value=SAMPLE;put('localStorage','xs-code',null);v3note();code.focus()};
 /* ---------- opened logs: each gets its own entry in the Program list, kept in this browser tab ---------- */
 let LG=[];const KL='xs-logs',keepLogs=()=>put('sessionStorage',KL,JSON.stringify(LG));
 const lmsg=document.createElement('div');lmsg.className='lmsg';lmsg.id='lmsg';lmsg.setAttribute('role','status');$('#pbar').after(lmsg);

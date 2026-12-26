@@ -9,7 +9,8 @@ Usage: ./run.sh [options] mycode.S
   -n RUNS          how many times to run the code (default 8). The first run is "cold", the last one "warm"
   --size BYTES     value of a2, and how much of the source buffers is filled (default 512, at most 65536)
   --entry NAME     only for a complete program with its own _start: the function to chart
-  --stage NAME     compile or simulate: only that half. The server uses it to keep emu away from the compiler
+  --stage NAME     compile, count or simulate: only that part. The server uses it to keep emu away from the compiler.
+                   count runs the code in QEMU, which knows instructions but no cycles, and prints how many it has
   --try-anyway     run it even if V3 is known to hang at one of the instructions
   --max-cycles N   stop after N cycles (default 50000, roughly 10 minutes)
 
@@ -32,14 +33,14 @@ done
 [ -n "$SRC" ] || { usage >&2; exit 1; }
 [ -f "$SRC" ] || die "no such file: $SRC"
 for v in "$N" "$SIZE" "$MAX"; do [[ $v =~ ^[1-9][0-9]*$ ]] || die "not a positive whole number: $v"; done
-[[ $STAGE =~ ^(compile|simulate)?$ ]] || die "--stage must be compile or simulate"
+[[ $STAGE =~ ^(compile|count|simulate)?$ ]] || die "--stage must be compile, count or simulate"
 [[ $DESIGN =~ ^(v2|v3)?$ ]] || die "--design must be v2 or v3"
 [ "$SIZE" -le 65536 ] || die "--size can be at most 65536"
 if [ "$STAGE" != simulate ]; then
 P=riscv64-linux-gnu-
 command -v ${P}gcc >/dev/null || die "the RISC-V compiler is missing. On Ubuntu: sudo apt install gcc-riscv64-linux-gnu"
 fi
-if [ "$STAGE" != compile ]; then
+if [[ $STAGE =~ ^(simulate)?$ ]]; then
 [ -n "$EMU$DESIGN" ] || EMU=$ENVEMU
 if [ -z "$EMU" ]; then
   D=${DESIGN:-v2}; EMU=$(python3 -I "$HERE/emus.py" "$D") || die "no ${D^^} simulator found. It must be unpacked and executable. Pass --emu FILE"
@@ -52,7 +53,7 @@ fi
 KIND=$DESIGN; [ -n "$KIND" ] || [ -z "$EMU" ] || KIND=$(python3 -I "$HERE/emus.py" "$EMU")
 SRC=$(realpath "$SRC"); NAME=$(basename "$SRC"); NAME=${NAME%.*}
 OUT=${OUT:-out/$NAME}; mkdir -p "$OUT/build"; OUT=$(realpath "$OUT"); cd "$OUT"
-rm -f build/*.db trace.db "$NAME"-warm.log "$NAME"-cold.log
+[ "$STAGE" = count ] || rm -f build/*.db trace.db "$NAME"-warm.log "$NAME"-cold.log
 
 if [ "$STAGE" != simulate ]; then
 # 1. compile: on its own first, so that mistakes are reported with your file name and line
@@ -68,6 +69,15 @@ else
   "${CC[@]}" "${LINK[@]}" "-DUSER_FILE=\"$SRC\"" -o prog.elf "$HERE/wrap.S" || die "the code does not link (see above)"
 fi
 rm -f code.o
+if [ "$STAGE" = count ]; then
+  [ "$ENTRY" = user_code ] || die "count is not for a complete program"
+  "${CC[@]}" "${LINK[@]}" -DCOUNT "-DUSER_FILE=\"$SRC\"" -o count.elf "$HERE/wrap.S"
+  rc=0; timeout -s KILL 10 qemu-system-riscv64 -M virt -cpu rv64,v=true,vlen=128 -m 512M -bios none -kernel count.elf -accel tcg,tb-size=64 \
+    -icount shift=0 -display none -monitor none -serial stdio < /dev/null > count.txt 2> /dev/null || rc=$?
+  x=$(head -c 64 count.txt | tr -d '\0')
+  if [ $rc = 137 ]; then echo "count: endless"; elif [[ $x =~ ^[0-9a-f]{16}$ ]]; then echo "count: $((16#$x))"; else echo "count: unknown"; fi
+  exit 0
+fi
 ${P}objcopy -O binary prog.elf prog.bin
 ${P}objdump -d -l prog.elf > prog.dis
 # V3 stops for good at some vector instructions, and that would show only at the cycle limit, many minutes later

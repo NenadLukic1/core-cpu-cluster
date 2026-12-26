@@ -12,6 +12,7 @@ HERE=$(dirname "$(realpath "$0")"); SIM=$(dirname "$HERE"); ADDR=${1:-}
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
+apt-get install -y -q --no-install-recommends qemu-system-misc
 apt-get install -y -q python3 bubblewrap gcc-riscv64-linux-gnu libsqlite3-0 zlib1g libzstd1 xz-utils caddy
 
 # the simulators may be copied here as .xz files

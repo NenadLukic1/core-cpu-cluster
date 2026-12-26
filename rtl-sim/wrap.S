@@ -1,5 +1,6 @@
 # Bare-metal wrapper around your code. run.sh compiles it with -DRUNS, -DSIZE and -DUSER_FILE.
 # Calls your code RUNS times with a0 = destination buffer, a1 = source buffer, a2 = SIZE, a3 = second source buffer.
+# With -DCOUNT it is a program for QEMU instead: it adds up the instructions of your code and prints the sum.
 # Your code may change every register except ra; sp points to a 64 KB stack.
     .option norvc
     .section .text.start, "ax"
@@ -34,19 +35,59 @@ run:
     li      t0, 1000              # wait, so the previous copy has fully drained
 4:  addi    t0, t0, -1
     bnez    t0, 4b
+#ifdef COUNT
+    csrr    t1, minstret
+    la      t0, counted
+    ld      t2, 0(t0)
+    sub     t2, t2, t1
+    sd      t2, 0(t0)
+#endif
     call    user_code
+#ifdef COUNT
+    csrr    t1, minstret
+    la      t0, counted
+    ld      t2, 0(t0)
+    add     t2, t2, t1
+    sd      t2, 0(t0)
+#endif
     fence   rw, rw
     la      t0, runs_left
     ld      s3, 0(t0)
     addi    s3, s3, -1
     bnez    s3, run
+#ifdef COUNT
+    la      t0, counted
+    ld      s0, 0(t0)
+    li      s1, 60                # 16 hexadecimal digits to the serial port of QEMU
+    li      s2, 0x10000000
+5:  srl     t0, s0, s1
+    andi    t0, t0, 15
+    li      t1, 10
+    addi    t2, t0, 48
+    blt     t0, t1, 6f
+    addi    t2, t0, 87
+6:  sb      t2, 0(s2)
+    addi    s1, s1, -4
+    bgez    s1, 5b
+    j       off
+#endif
     li      a0, 0
     .word   0x0005006b            # end of simulation, exit code in a0
 3:  j       3b
+#ifdef COUNT
+off:                              # ends QEMU
+    li      t0, 0x100000
+    li      t1, 0x5555
+    sw      t1, 0(t0)
+    j       off
+#endif
 
     # an exception in your code ends the simulation at trap_table + 4 * cause; run.sh turns that address into a message
     .balign 4
 on_trap:
+#ifdef COUNT
+    j       off                   # no sum: the real run reports the exception
+#endif
     csrr    t0, mcause
     andi    t0, t0, 31
     slli    t0, t0, 2
@@ -77,3 +118,6 @@ buf_src2: .space 65536 + 4096
     .space 65536
 stack_top:
 runs_left: .space 8
+#ifdef COUNT
+counted: .space 8
+#endif
