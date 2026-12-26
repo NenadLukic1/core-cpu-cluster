@@ -189,3 +189,16 @@ a{color:var(--blue)}
 
 /* rows out of view are not laid out: long programs open faster */
 .fig.big .pr{content-visibility:auto;contain-intrinsic-height:auto 14px}
+
+/* full screen: only the diagram */
+.pfull{margin-left:auto}#fdet[hidden]{display:none}
+html.pfs{overflow:hidden}
+.pfs .zoom.pcz{position:fixed;inset:0;z-index:42;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;gap:0;grid-template:"fig" minmax(0,1fr)/minmax(0,1fr);background:var(--card)}
+.pfs .zoom.pcz.det{grid-template:"fig panel" minmax(0,1fr)/minmax(0,1fr) 380px}
+.pfs .pmenu{z-index:45}.pfs .pcz>.pcode,.pfs .pcz>.pedit,.pfs .pcz:not(.det)>.panel{display:none}
+.pfs .pcz>.fig{align-self:stretch;display:flex;flex-direction:column;min-width:0;min-height:0;border:0;border-radius:0}.pfs .fig>*{flex:none}
+.pfs .fig>#zoom{flex:1;min-height:0;display:flex;flex-direction:column}.pfs #zoom>*{flex:none}.pfs #zoom>.pc{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pfs .phead{flex:none;padding-block:4px}.pfs .psw{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.pfs .fig .ps{flex:1 1 0;min-height:0;max-height:none}.pfs .hon,.pfs .pcaut .more{display:none}
+.pfs .pcz.det>.panel{align-self:stretch;min-height:0;overflow:auto;border:0;border-left:1px solid var(--line);border-radius:0}
+@media(max-width:900px){.pfs .zoom.pcz.det{grid-template:"fig" minmax(0,1fr) "panel" 40%/minmax(0,1fr)}.pfs .pcz.det>.panel{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:900px),(max-height:560px){.pfs .pbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pfs .pbar>*,.pfs .pgrp{flex:none;flex-wrap:nowrap}.pfs .pfull{order:-1;margin-left:0}}

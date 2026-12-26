@@ -256,6 +256,7 @@ sheets:{
   ['<b>−</b> <b>+</b> <b>Fit</b>','Cycle width; Fit shows every cycle','<kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd>'],
   ['<b>Konata log</b>','The trace of this chart as a Kanata log file',''],
   ['<b>Open log</b>','Draw any Konata log of RISC-V code, or drop the file on the chart. Its stage names are translated to the ones of the guide, and you can change that in the panel. The file stays in this browser',''],
+  ['<b>Full screen</b>','Only the diagram, over the whole screen or window. <b>Details</b> adds the panel beside it','<kbd>Esc</kbd> leaves'],
   ['Chart'],
   ['Hover','Name the row, cycle and stage above the chart','','desk'],
   ['{Click} a cell','Its micro-op, every stage with its cycles, and links to the matching blocks in the panel',''],

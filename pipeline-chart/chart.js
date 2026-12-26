@@ -191,7 +191,7 @@ function setZoom(z){const p=$('.ps'),l=p.querySelector('.co').offsetWidth,vw=p.c
  if(S.sel&&S.sel.c!=null){const x=(S.sel.c+.5)*cw-p.scrollLeft;if(x>0&&x<vw){mid=S.sel.c+.5;at=x}}
  S.z=z;size();p.scrollLeft=mid*cw-at;mark();setURL()}
 /* Fit, and back to the place it was pressed from */
-let back=0;function toggleFit(){const p=$('.ps');if(!isFit()){back=p.scrollLeft;setZoom('fit');return}
+let FS=false,back=0;function toggleFit(){const p=$('.ps');if(!isFit()){back=p.scrollLeft;setZoom('fit');return}
  const keep=S.sel&&S.sel.c!=null;setZoom(Math.min(28,Math.max(12,fitW()*1.25)));if(!keep)p.scrollLeft=back}
 const step=k=>setZoom(Math.max(3,Math.min(28,cw*k)));
 
@@ -225,7 +225,7 @@ function reveal(b,r,c0,c1){const p=$(`.ps[data-br="${b}"]`);if(!p)return;const e
  let y=e.offsetTop,h=e.offsetHeight;if(y-top-22<p.scrollTop)p.scrollTop=y-top-22;else if(y+h+8>p.scrollTop+p.clientHeight)p.scrollTop=y+h+8-p.clientHeight;
  if(c0!=null){const a=c0*cw,z=(c1==null?c0:c1)*cw+cw,vw=p.clientWidth-l;if(a<p.scrollLeft||z-a>vw)p.scrollLeft=Math.max(0,a-cw);else if(z>p.scrollLeft+vw)p.scrollLeft=z-vw+cw}}
 /* the whole-loop chart has no scroll bar of its own, so the page scrolls when a row is outside the window */
-function pageTo(b,r){const p=$(`.ps[data-br="${b}"]`),e=p&&rowEl(p,r);if(!e)return;const q=e.getBoundingClientRect(),t=pread.offsetHeight+26,k=q.top<t?q.top-t:q.bottom>innerHeight-8?q.bottom-innerHeight+8:0;if(k)scrollBy({top:k,behavior:'instant'})}
+function pageTo(b,r){if(FS)return;const p=$(`.ps[data-br="${b}"]`),e=p&&rowEl(p,r);if(!e)return;const q=e.getBoundingClientRect(),t=pread.offsetHeight+26,k=q.top<t?q.top-t:q.bottom>innerHeight-8?q.bottom-innerHeight+8:0;if(k)scrollBy({top:k,behavior:'instant'})}
 
 /* ---------- one line under the chart ---------- */
 function say(b,r,c){const R=rowsOf(b)[r],s=segAt(b,r,c);return `${two()?brN(b)+' · ':''}${esc(label(R))} · ${where(R)}`+(c==null||c<0?'':` · cycle ${c}`+(s?` · <b>${s.k}</b> ${esc(ST[SI[s.k]][1])}${s.d>1?`, cycle ${c-s.x+1} of ${s.d}`:''}`:''))}
@@ -297,7 +297,7 @@ function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of [
 function cmpOff(){if(!S.cmp)return;const c=$('#xscmp');if(c&&c.getAttribute('aria-pressed')==='true')c.click();S.cmp=false}
 function setM(m,again){const l=LIB(m);want=m;
  if(l&&!PROG[m]){if(!l.on.includes(BR)||!window.XSOwn)return;pread.textContent=`Loading ${l.name}…`;fig.setAttribute('aria-busy','true');XSOwn.load(m).then(()=>want===m&&setM(m,again),()=>{if(want===m)pread.textContent=`${l.name} could not be loaded. Check the connection and choose it again.`}).finally(()=>want===m&&fig.removeAttribute('aria-busy'));return}
- fig.removeAttribute('aria-busy');if(m==='user'&&!PROG.user){bar();CAN()&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
+ fig.removeAttribute('aria-busy');if(m==='user'&&!PROG.user){fullScr(false);bar();CAN()&&XSOwn.edit(true);return}if(m!=='memcpy'&&!PROG[m]||m===S.m&&!S.cmp&&!again)return;
  if(m!=='memcpy'){cmpOff();use(m)}S.m=m;S.sel=S.note=S.st=S.src=S.selK=null;S.z=null;if(window.XSOwn){XSOwn.shut();again||XSOwn.clearMsg()}source()}
 /* own.js calls these with {warm, cold: {cycles, rows}, asm: [[line, n]], code, name, runs, lib} */
 function addProgram(id,u){PROG[id]=u;bar()}
@@ -338,7 +338,8 @@ $('#pbar').innerHTML=`<span class="psel"><span id="progl">Program</span> <button
 <span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button></span>
 <span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
 <a class="btn" id="dl" download>Konata log</a>
-<button type="button" class="btn" id="popen" title="Draw a Konata log from your computer. It is read in this browser only. You can also drop it on the chart.">Open log</button>`;
+<button type="button" class="btn" id="popen" title="Draw a Konata log from your computer. It is read in this browser only. You can also drop it on the chart.">Open log</button>
+<span class="pgrp pfull"><button type="button" class="chip" id="fdet" aria-pressed="false" aria-controls="panel" title="Show the stages and links of the selected instruction beside the chart" hidden>Details</button><button type="button" class="btn" id="full" title="Only the diagram, over the whole screen">Full screen</button></span>`;
 /* running code needs a server that the page knows (own.js) */
 function CAN(){return !!(window.XSOwn&&XSOwn.can)}
 function bar(){const own=main()==='u';for(const b of $$('#pbar [data-run]')){b.setAttribute('aria-pressed',String(b.dataset.run===S.run));b.disabled=own&&!P.traces.u[b.dataset.run]}
@@ -376,7 +377,7 @@ document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!e.target.closest('#
 addEventListener('resize',()=>pop.hidden||place());addEventListener('scroll',e=>{if(!pop.hidden&&e.target!==pl)place()},true);
 $('#pbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.run){const n=S.note;if(n&&n.run&&n.run!==b.dataset.run)S.note=null;setRun(b.dataset.run)}
  else if(b.dataset.view){const g=b.dataset.view==='loop';if(g===S.g&&S.z==null)return;S.g=g;S.z=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);else if(S.note&&(S.note.rows||[]).length)reveal(S.note.br||main(),S.note.rows[0],...(S.note.cycles||[]));renderPanel();setURL()}
- else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else toggleFit()});
+ else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else if(b.id==='zfit')toggleFit();else if(b.id==='full')fullScr(!FS);else if(b.id==='fdet')details()});
 /* only stages that show up somewhere in the traces */
 const USED=new Set(['D']);for(const b in SEG)for(const r in SEG[b])for(const x of SEG[b][r])for(const s of x)USED.add(s.k);
 $('#pleg').innerHTML=ST.filter(s=>USED.has(s[0])).map(s=>`<button type="button" data-k="${s[0]}" aria-pressed="false" title="${esc(s[1])}">${key(s[0])}${LN[s[0]]}</button>`).join('');
@@ -459,6 +460,23 @@ prog();bar();draw();notes();renderPanel();readout();konata();made();
 {const x=LIB(Q.get('m'));if(x&&!x.on.includes(BR))pread.textContent=`${x.name} is only here for ${x.on.map(v=>v.toUpperCase()).join(', ')}: ${x.only}. This is memcpy.`}
 if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);
 addEventListener('resize',()=>{if(two())heights()});
+
+/* ---------- full screen: only the diagram ---------- */
+/* the chart covers the window; where the browser allows it, the window also covers the screen. The rest of the page is inert meanwhile */
+let hid=[],fsY=0,fsOwn=false;const ex=$('#explore'),H=document.documentElement;
+function keepPlace(f){const v=$$('.ps').map(p=>[p.scrollLeft/cw,p.scrollTop]);f();size();$$('.ps').forEach((p,i)=>{if(v[i]){p.scrollLeft=v[i][0]*cw;p.scrollTop=v[i][1]}});mark()}
+function details(){const on=!ex.classList.contains('det');keepPlace(()=>ex.classList.toggle('det',on));$('#fdet').setAttribute('aria-pressed',String(on));if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c)}
+/* a link to a part of this page leaves full screen first */
+ex.addEventListener('click',e=>{if(FS&&e.target.closest('a[href^="#"]'))fullScr(false)});
+function fullScr(on){if(on===FS)return;FS=on;menu(false);if(on)fsY=scrollY;
+ keepPlace(()=>{H.classList.toggle('pfs',on);$('#fdet').hidden=!on;$('#full').textContent=on?'Exit full screen':'Full screen';$('#full').title=on?'Back to the page (Esc)':'Only the diagram, over the whole screen'});
+ if(on){for(let e=ex;e!==document.body;e=e.parentNode)for(const s of e.parentNode.children)if(s!==e&&!s.inert&&!s.matches('.pmenu,.sr,script,style,dialog')){s.inert=true;hid.push(s)}
+  if(H.requestFullscreen)try{H.requestFullscreen().then(()=>{fsOwn=true;if(!FS)document.exitFullscreen().catch(()=>{})},()=>{})}catch(e){}}
+ else{for(const s of hid)s.inert=false;hid=[];scrollTo({top:fsY,behavior:'instant'});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});fsOwn=false;if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c)}
+ const p=$('.ps');on&&p?p.focus({preventScroll:true}):$('#full').focus({preventScroll:true})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&FS&&fsOwn)fullScr(false)});
+/* Esc: the browser ends its own full screen itself; where the chart only fills the window, this does */
+document.addEventListener('keydown',e=>{if(FS&&e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();if(!pop.hidden){menu(false,true);return}fullScr(false)}},true);
 let fw=0;new ResizeObserver(()=>{const w=fig.clientWidth;if(w===fw)return;fw=w;size();mark()}).observe(fig);
 window.XSPipe={redraw:()=>{bar();prog()},S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram,program:m=>PROG[m]};
 })();
