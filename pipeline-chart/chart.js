@@ -529,5 +529,8 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 /* Esc: the browser ends its own full screen itself; where the chart only fills the window, this does */
 document.addEventListener('keydown',e=>{if(FS&&e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();if(!pop.hidden){menu(false,true);return}fullScr(false)}},true);
 let fw=0;new ResizeObserver(()=>{const w=fig.clientWidth;if(w===fw)return;fw=w;size();mark()}).observe(fig);
-window.XSPipe={redraw:()=>{bar();prog()},S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram,program:m=>PROG[m]};
+/* the tour changes the chart: this remembers what the reader had, and returns the way back to it */
+function keep(){const o=Object.assign({},S),p=$('.ps'),at=p?[p.scrollLeft,p.scrollTop]:[0,0],zb=ZB,sel=S.sel&&{...S.sel},k=S.selK;
+ return ()=>{if(S.cmp!==o.cmp)return;if(S.m!==o.m)setM(o.m);if(S.m!==o.m)return;setRun(o.run);S.g=o.g;S.st=o.st;S.src=o.src;S.note=o.note;S.sel=sel;S.selK=k;bar();draw();ZB=zb;zback();S.z=o.z;size();const p=$('.ps');if(p){p.scrollLeft=at[0];p.scrollTop=at[1]}mark();renderPanel();readout();setURL()}}
+window.XSPipe={keep,fullScr,redraw:()=>{bar();prog()},S,SEG,setUser,setM,get cw(){return cw},select,clear,addProgram,program:m=>PROG[m]};
 })();

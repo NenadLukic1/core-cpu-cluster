@@ -1,13 +1,15 @@
-/* Text for the "?" help: the tour and the button lists. The format is described at the top of help.js.
+/* Text for the "?" help: the tours and the button lists. The format is described at the top of help.js.
    Loaded by help.js on first use only. Facts checked against the pages and the pinned RTL:
    V2 KunminghuV2Config at XiangShan f2145ad6 (kunminghu-v2), V3 DefaultConfig at XiangShan 1111077 (kunminghu-v3). */
 window.XS_HELP={
 version:1,
 vars:{
- v2:{branch:'kunminghu-v2',config:'KunminghuV2Config',commit:'f2145ad6',name:'V2',other:'kunminghu-v3',chips:'New in V3',robLines:'151-152',
+ v2:{vleRows:'9: one for the address and 8 pieces that move the data',progs:51,progsMore:'',coldCyc:123,warmCyc:94,
+  branch:'kunminghu-v2',config:'KunminghuV2Config',commit:'f2145ad6',name:'V2',other:'kunminghu-v3',chips:'New in V3',robLines:'151-152',
   cmpEx:'Decode, for example, gets a Δ: 6 wide here, 8 on kunminghu-v3.',
   chiSrc:'XiangShan f2145ad6, CoupledL2 88c39b9e, OpenLLC 9e6f782'},
- v3:{branch:'kunminghu-v3',config:'DefaultConfig',commit:'1111077',name:'V3',other:'kunminghu-v2',chips:'Gone in V3',robLines:'83-84',
+ v3:{vleRows:'8, one per piece of 16 bytes',progs:29,progsMore:' for V3',coldCyc:88,warmCyc:36,
+  branch:'kunminghu-v3',config:'DefaultConfig',commit:'1111077',name:'V3',other:'kunminghu-v2',chips:'Gone in V3',robLines:'83-84',
   cmpEx:'Decode, for example, gets a Δ: 8 wide here, 6 on kunminghu-v2.',
   chiSrc:'XiangShan 1111077, XSCache 8233594 (coupledL2, CHI, openLLC)'}
 },
@@ -67,7 +69,87 @@ tour:[
     text:'<p><b>CPU · Core</b> in the sidebar (<b>Sections</b> on a narrow screen) jump straight to a level; <b>Core</b> takes you back.</p><p>The <b>?</b> button lists every control on each page<span class="xsh-kb"> (or press <kbd>?</kbd>)</span>.</p>'}}}
 ],
 
+/* the Instruction Pipeline Diagram page has a tour of its own: 10 stops, all on that page, on the memcpy chart that comes with it.
+   The chart changes while the tour plays (cold run, whole loop, zoom); every step sets it up again (fn.pipeBase),
+   and at the end the reader gets the chart they had (fn.pipeEnd) */
+tours:{pipe:[
+ {id:'read',page:'pipe',target:'fn:pipeRows',prep:'fn:pipeBase',place:'right',
+  title:'One row per instruction, one column per cycle',
+  text:'<p>This is a <b>memcpy</b> loop on the {name} design, simulated from its RTL. Time runs to the right. A block is one pipeline stage: its letter marks the first cycle, the numbers count the cycles after it.</p><p>The core splits some instructions, so they take several rows. Here each <code>vle8.v</code> has {vleRows}.</p>',
+  try:{event:'click',target:'fn:pipeCell',prompt:'Try it: {click} the green <b>e</b> block, where a load runs.',expect:'.pcur',doit:'fn:pipePick'}},
+
+ {id:'panel',page:'pipe',target:'#panel',prep:'fn:pipeSel',place:'left',
+  title:'The details of that row',
+  text:'<p>The panel lists every stage of the row with its cycles. The links open the block of the core that does that work.</p><p><b>Row above</b> and <b>Row below</b> move on<span class="xsh-kb">; on the chart, so do the arrow keys</span>.</p>'},
+
+ {id:'stages',page:'pipe',target:'#pleg',prep:'fn:pipeBase',place:'bottom',
+  title:'The letters and colours',
+  text:'<p>From <b>f</b>, fetch, to <b>c</b>, commit. Solid blocks are work, pale ones are mostly waiting.</p>',
+  try:{event:'click',target:'#pleg button[data-k="i"]',prompt:'Try it: {click} <b>queue</b>.',expect:'#pleg button[data-k="i"][aria-pressed="true"]',
+   then:{title:'Only the queue stands out',target:'fn:pipeRows',place:'right',
+    text:'<p>The other stages fade. A long <b>i</b> means that an instruction waits for its data or for a free unit. {Click} <b>queue</b> again to bring the others back.</p>'}}},
+
+ {id:'run',page:'pipe',target:['#pbar [data-run="warm"]','#pbar [data-run="cold"]'],prep:'fn:pipeBase',place:'bottom',
+  title:'Warm and cold',
+  text:'<p>The same code, run more than once. <b>Warm</b> is a later run: the caches are filled and most branches are predicted. <b>Cold</b> is the first run.</p>',
+  try:{event:'click',target:'#pbar [data-run="cold"]',prompt:'Try it: {click} <b>Cold</b>.',expect:'#pbar [data-run="cold"][aria-pressed="true"]',
+   then:{title:'A wrong guess costs time',target:'fn:pipeGap',place:'bottom',
+    text:'<p>The first copy takes {coldCyc} cycles instead of {warmCyc}. The hatched block is one reason: the core guessed a branch wrong, fetched the wrong instructions and threw them away. {Click} its row to see which branch it was.</p>'}}},
+
+ {id:'view',page:'pipe',target:['#pbar [data-view="all"]','#pbar [data-view="loop"]'],prep:'fn:pipeBase',place:'bottom',
+  title:'All the detail, or the whole loop',
+  text:'<p><b>Every piece</b> gives each piece of an instruction its own row. <b>Whole loop</b> fits all 4 loop trips on the screen. For other programs these buttons are called <b>Every micro-op</b> and <b>Compact</b>.</p>',
+  try:{event:'click',target:'#pbar [data-view="loop"]',prompt:'Try it: {click} <b>Whole loop</b>.',expect:'#pbar [data-view="loop"][aria-pressed="true"]',
+   then:{title:'The whole loop at once',target:'fn:pipeRows',place:'right',
+    text:'<p>The 8 pieces of each load and store are now thin lanes in one row. This view is good for seeing how the loop trips overlap.</p>'}}},
+
+ {id:'zoom',page:'pipe',target:['#zout','#zin','#zfit','#full'],prep:'fn:pipeZoom',place:'bottom',
+  title:'Zoom and full screen',
+  text:'<p><b>−</b> and <b>+</b> change the width of a cycle, <b>Fit</b> shows every cycle.<span class="xsh-kb"> Or drag across the chart to zoom in to a section. <kbd>Shift</kbd> and the mouse wheel move it sideways.</span></p><p><b>Full screen</b> shows only the diagram<span class="xsh-kb">; <kbd>Esc</kbd> leaves it</span>.</p>',
+  try:{event:'click',target:'#zin',prompt:'Try it: {click} <b>+</b>.',expect:'fn:pipeZoomed'}},
+
+ {id:'prog',page:'pipe',target:'#pcode',prep:'fn:pipeBase',place:'left',
+  title:'The program',
+  text:'<p>This is the code behind the chart. {Click} a line to go to its first row, and again for the next loop trip.</p>',
+  try:{event:'click',target:'#pcode button[data-n="2"]',prompt:'Try it: {click} the <b>vle8.v</b> line.',expect:'#pcode button[data-n="2"].on'}},
+
+ {id:'more',page:'pipe',target:'#pbar',prep:'fn:pipeBase',place:'bottom',
+  title:'Other programs, and your own',
+  text:'<p><b>Program</b> has {progs} ready-made ones{progsMore}. Search by name, type or topic, for example <b>matrix</b>.</p><p><b>Open log</b> draws a Konata log from your computer, <b>Konata log</b> saves this one. <b>Run your own code</b>, beside the program, simulates assembly that you paste. It needs an access key.</p>'},
+
+ {id:'notes',page:'pipe',target:'#watchL button',prep:'fn:pipeBase',place:'top',
+  title:'What to look for',
+  text:'<p>These notes explain what is worth seeing in a chart. Some of the other programs have them too.</p>',
+  try:{event:'click',target:'#watchL button',prompt:'Try it: {click} the first note.',expect:'#watchL button[aria-pressed="true"]',
+   then:{title:'The note in the chart',target:'fn:pipeNote',place:'right',
+    text:'<p>Its rows and cycles are marked. {Click} the note again to clear them.</p>'}}},
+
+ {id:'top',page:'pipe',target:['#xsbr','#up','#xshelp'],prep:'fn:pipeBase',place:'bottom',
+  title:'V2, V3 and the rest of the guide',
+  text:'<p><b>Branch</b> shows the same program on {other}. <b>Compare</b> puts both charts on one cycle scale (memcpy only).</p><p><b>↑ Up</b> opens the core diagram, which has a tour of its own. <b>?</b> lists every button on this page.</p>'}
+]},
+tourEnd:{pipe:'fn:pipeEnd'},
+
 fn:{
+ /* ---- the tour of the Instruction Pipeline Diagram ---- */
+ /* the chart every step starts from: memcpy, warm, every piece, nothing selected. The first time, remember what the reader had */
+ pipeBase(api){const X=window.XSPipe;if(!X)return null;if(!this.back)this.back=X.keep();X.fullScr(false);if(window.XSOwn)XSOwn.shut();
+  if(X.S.m!=='memcpy')X.setM('memcpy');for(const s of ['[data-run="warm"]','[data-view="all"]']){const b=api.q('#pbar '+s);if(b&&b.getAttribute('aria-pressed')!=='true')b.click()}
+  X.clear();const p=api.q('.ps');if(p)p.scrollTop=p.scrollLeft=0;this.gap=null;return null},
+ pipeEnd(){const b=this.back;this.back=null;if(b)b()},
+ /* the cycle numbers and the first rows; fewer above the bottom sheet of a narrow screen */
+ pipeRows(api){const p=api.q('.ps');if(!p)return null;const r=[...p.querySelectorAll('.pr')].slice(0,api.sheet()?7:14);return r.length?[p.querySelector('.tk')||r[0],...r]:p},
+ /* the first load that runs in a load pipe */
+ pipeCell(api){return api.qa('.ps .pr').filter(e=>/vle8/.test(e.textContent)).map(e=>e.querySelector('.s-e')).find(Boolean)||null},
+ pipePick(api){const c=this.pipeCell(api);if(c)XSPipe.select(c.closest('.ps').dataset.br,+c.dataset.r,+c.dataset.x)},
+ pipeSel(api){if(!api.q('.pcur')){this.pipeBase(api);this.pipePick(api)}else if(!this.back)this.back=XSPipe.keep();return null},
+ /* the first hatched block, scrolled into view once */
+ pipeGap(api){const g=api.q('.ps .wp');if(!g)return api.q('.ps');if(this.gap!==g){this.gap=g;g.scrollIntoView({block:'nearest',inline:'center'})}return g.closest('.pr')||g},
+ pipeZoom(api){this.pipeBase(api);this.cw=XSPipe.cw;return null},
+ pipeZoomed(){return XSPipe.cw>this.cw+.1},
+ /* the rows that the note marks */
+ pipeNote(api){const r=api.qa('.ps .pr.hl');return r.length?r.slice(0,api.sheet()?5:12):api.q('.ps')},
+
  /* the source line of the selected block (the whole panel if it is not there yet) */
  srcLine(api){return api.q('#panel p.src')||api.q('#panel')},
  /* step 2 needs the ROB in the panel (e.g. when the reader comes back with Back) */
@@ -243,46 +325,55 @@ sheets:{
   ['<kbd>Esc</kbd>','Close this list, the tour or the sections drawer','']
  ],
  pipe:[
-  ['Top controls'],
-  ['<b>?</b>','This list, and the tour','<kbd>?</kbd>'],
-  ['<b>Compare</b>','Show the V2 and V3 charts together on one cycle scale (memcpy only); they scroll and zoom together. Stays on across pages',''],
-  ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; the copy, view, zoom and selection stay',''],
-  ['<b>↑ Up</b>','Back to the core drawing on the main page',''],
-  ['Above the chart'],
-  ['<b>Run your own code</b>','Paste your own assembly and see its chart on this design. It runs on a server, and you need an access key from the person who runs it. The page says whether V3 can run the code, and the server estimates the time first and refuses runs of more than an hour',''],
-  ['<b>Program</b>','Pick a ready-made chart or your own code. Type in the box to search by name, type or topic, for example <b>f64 vector</b> or <b>matrix</b>. On V3, programs that it cannot run yet are grey',' <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>'],
-  ['<b>Warm / Cold</b>','A later run (caches filled, most branches learned) or the 1st run',''],
-  ['<b>Every piece / Whole loop</b>','Each piece of a vle8 or vse8 on its own row, with letters; or all 4 trips, with the 8 pieces as thin lanes in one row. For other programs than memcpy: <b>Every micro-op / Compact</b>',''],
-  ['<b>−</b> <b>+</b> <b>Fit</b>','Cycle width; Fit shows every cycle','<kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd>'],
-  ['<b>Konata log</b>','The trace of this chart as a Kanata log file',''],
-  ['<b>Open log</b>','Draw any Konata log of RISC-V code, or drop the file on the chart. Its stage names are translated to the ones of the guide, and you can change that in the panel. The file stays in this browser',''],
-  ['<b>Full screen</b>','Only the diagram, over the whole screen or window. <b>Details</b> adds the panel beside it','<kbd>Esc</kbd> leaves'],
-  ['<b>Undo zoom</b>','Back to the view before the last zoom by dragging',''],
-  ['Chart'],
-  ['Letters and numbers','<b>F 1 2 3</b>: the letter is the first cycle of a stage, the numbers count the cycles since then',''],
-  ['Hatched block: wrong path','The core guessed a branch wrong, fetched the wrong instructions and threw them away. Select the row to see which branch it was',''],
-  ['Ctrl + mouse wheel','In full screen: down moves the diagram left, to later cycles; up moves it right, to earlier ones','','desk'],
-  ['Drag across the chart','Hold the left button and draw a section of cycles; let go to zoom in to it','<kbd>Esc</kbd> cancels','desk'],
-  ['Hover','Name the row, cycle and stage above the chart','','desk'],
-  ['{Click} a cell','Its micro-op, every stage with its cycles, and links to the matching blocks in the panel',''],
-  ['{Click} a row label','Select the whole row',''],
-  ['A vle8 or vse8 piece','The panel links it to the piece that stores or loads the same data; a line joins the two (not in the V3 real design, where stores do not wait for the data to issue)',''],
-  ['{Click} a stage name','(above the chart) Fade the other stages; links for every kind of instruction',''],
-  ['{Click} a program line','Go to its first row; again: the next loop trip',''],
-  ['{Click} empty space','Clear the selection','<kbd>Esc</kbd> on the chart'],
-  ['Panel'],
-  ['Stage in the table','Select that stage and get its links',''],
-  ['<b>Row above / Row below</b>','Move the selection; <b>Clear</b> ends it',''],
-  ['Below the chart'],
+  ['Top row'],
+  ['<b>Branch</b>','Show the same program on kunminghu-v2 or kunminghu-v3',''],
+  ['<b>Compare</b>','V2 and V3 charts together, on one cycle scale (memcpy only)',''],
+  ['<b>↑ Up</b>','Back to the core diagram',''],
+  ['<b>?</b>','The tour of this page, and this list','<kbd>?</kbd>'],
+  ['Choose a chart'],
+  ['<b>Program</b>',{v2:'51 ready-made programs, and your own. Type to search, for example <b>f64 vector</b>',v3:'29 ready-made programs, and your own. Type to search, for example <b>f64 scalar</b>. The grey ones cannot run on V3 yet'},'<kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>'],
+  ['<b>Warm · Cold</b>','A later run, with filled caches · the first run',''],
+  ['<b>Run your own code</b>','Paste assembly and see its chart. It runs on a server and needs an access key',''],
+  ['<b>Open log</b>','Draw a Konata log of RISC-V code from your computer; it stays in this browser. You can also drop it on the chart',''],
+  ['<b>Konata log</b>','Save this chart as a log for the Konata viewer',''],
+  ['Change the view'],
+  ['<b>Every piece · Whole loop</b>','One row for each piece of an instruction · all loop trips, with the pieces as thin lanes. Other programs: <b>Every micro-op · Compact</b>',''],
+  ['<b>−</b> · <b>+</b> · <b>Fit</b>','Narrower or wider cycles · show every cycle','<kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd>'],
+  ['Drag across the chart','Zoom in to those cycles. <b>Undo zoom</b> goes back','<kbd>Esc</kbd> cancels','desk'],
+  ['Mouse wheel','Move sideways','<kbd>Shift</kbd> + wheel','desk'],
+  ['<b>Full screen</b>','Only the diagram. <b>Details</b> adds the panel beside it','<kbd>Esc</kbd> leaves'],
+  ['Beside and below the chart'],
+  ['A program line','Go to its first row; again: the next loop trip',''],
+  ['<b>Row above · Row below</b>','(in the panel) Move the selection; <b>Clear</b> ends it',''],
   ['<b>What to look for</b>','{Click} a note to mark its rows and cycles',''],
+  ['Letters and colours'],
+  ['<span class="s k s-f w8" aria-hidden="true">f</span> fetch','Fetched, or waiting in the instruction buffer',''],
+  ['<span class="s k s-d" aria-hidden="true">d</span> decode','In the decoder',''],
+  ['<span class="s k s-r" aria-hidden="true">r</span> rename','At rename or dispatch',''],
+  ['<span class="s k s-D" aria-hidden="true">D</span> dispatch','On the way to an issue queue; only some logs have it',''],
+  ['<span class="s k s-i w8" aria-hidden="true">i</span> queue','Waits in an issue queue for its data or a free unit',''],
+  ['<span class="s k s-a" aria-hidden="true">a</span> issue','Picked, and competing for a register read port',''],
+  ['<span class="s k s-g" aria-hidden="true">g</span> read regs',{v2:'Reads its registers',v3:'Reads its registers. The V3 traces do not have it'},''],
+  ['<span class="s k s-e" aria-hidden="true">e</span> execute','Runs in its unit',''],
+  ['<span class="s k s-b" aria-hidden="true">b</span> bypass','The result leaves the unit; waiting instructions can already take it',''],
+  ['<span class="s k s-w w8" aria-hidden="true">w</span> done','Done, waits for older instructions',''],
+  ['<span class="s k s-c" aria-hidden="true">c</span> commit','Final: leaves the reorder buffer',''],
+  ['Numbers','They count the cycles of a stage after its letter: <b>f 1 2</b> is 3 cycles',''],
+  ['Hatched: wrong path','The core guessed a branch wrong and fetched the wrong instructions',''],
+  ['{Click} a stage name','(above the chart) Fade the other stages; again to bring them back',''],
+  ['In the chart'],
+  ['Hover','The line above the chart names the row, cycle and stage','','desk'],
+  ['{Click} a block','Its stages, cycles and links to the core, in the panel',''],
+  ['{Click} a row name','Select the whole row',''],
+  ['{Click} empty space','Clear the selection','<kbd>Esc</kbd>'],
   ['Sidebar'],
-  ['Sidebar toggle','Collapse or expand the sections sidebar','','desk'],
-  ['<b>Sections</b> (narrow screens)','Open the sidebar as a drawer','<kbd>Esc</kbd> closes'],
-  ['<b>Search</b>','Filter the list; Enter opens the first match','<kbd>Enter</kbd>'],
-  ['Keyboard, with the chart focused','desk'],
-  ['<kbd>↑</kbd> <kbd>↓</kbd> · <kbd>←</kbd> <kbd>→</kbd>','One row · one cycle',''],
-  ['<kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd>','Previous or next stage',''],
-  ['<kbd>Page Up</kbd> <kbd>Page Down</kbd> · <kbd>Home</kbd> <kbd>End</kbd>','Ten rows · first or last stage of the row','']
+  ['<b>Sections</b>','Go to a part of this page, or to another guide',''],
+  ['<b>Search</b>','Filter the list','<kbd>Enter</kbd> opens the first'],
+  ['Keys, with the chart selected','desk'],
+  ['One row · one cycle','','<kbd>↑</kbd> <kbd>↓</kbd> · <kbd>←</kbd> <kbd>→</kbd>'],
+  ['Previous or next stage','','<kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd>'],
+  ['Ten rows','','<kbd>Page Up</kbd> <kbd>Page Down</kbd>'],
+  ['First · last stage','','<kbd>Home</kbd> <kbd>End</kbd>']
  ]
 }
 };

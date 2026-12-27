@@ -8,7 +8,7 @@
      <= 700 px. It plays by itself from the moment it is opened: a step stays as long as its text takes to read (a bar
      shows the time left), then the tour does the step's "Try it" itself and moves on. The reader may do the "Try it"
      first. A press somewhere else on the page pauses it. The clock stops while the tab is hidden. The state lives in
-     sessionStorage 'xs-tour' {i:step, play:0|1, nav:1 when the tour itself navigated}, so it continues on another page.
+     sessionStorage 'xs-tour' {i:step, k:page type if it is that page's own tour, play:0|1, nav:1 when the tour itself navigated}, so it continues on another page.
    help-content.js (window.XS_HELP) is loaded only on first use of the menu, the "?" key or a running tour.
 
    ---------------- help-content.js format (window.XS_HELP) ----------------
@@ -16,7 +16,9 @@
     version: 1,
     vars: {v2:{branch:'kunminghu-v2', config:'KunminghuV2Config', commit:'f2145ad6', ...},
            v3:{...}},                // {name} in any title / text / prompt / sheet cell is replaced by vars[branch][name]
-    tour: [Step, ...],
+    tour: [Step, ...],                 // the tour of the guide, started on every page without a tour of its own
+    tours: {pipe:[Step, ...]},         // optional: the page's own tour, started by its "?"
+    tourEnd: {pipe:'fn:name'},         // optional: runs on that page when its own tour ends
     sheets: {main:[Row...], cb:[Row...], sched:[Row...], chi:[Row...], pipe:[Row...]},
     sheetTitles: {main:'...', cb:'...', sched:'...', chi:'...', pipe:'...'},   // optional subtitle of the button list
     fn: {name: function(api){...}, ...}                            // optional helpers, referenced as 'fn:name'
@@ -116,6 +118,7 @@ const css=`
 .xsh-wide .xsh-tbl td.xsh-k{width:21%;padding-right:0}
 .xsh-wide .xsh-tbl kbd{line-height:1.3;font-size:12px}
 .xsh-wide .xsh-foot{margin:6px 0 0}
+.xsh-tbl .k{width:17px;height:17px;line-height:15px!important;font-size:11px!important;margin-right:6px;vertical-align:-3px;overflow:visible}
 .xsh-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 0}
 .xsh-foot p{margin:0;color:var(--mute);font-size:13.5px}
 .xsh-lnk{padding:6px 2px;border:0;background:none;color:var(--blue);font:700 15px Figtree,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -277,16 +280,16 @@ document.addEventListener('keydown',e=>{
 const TK='xs-tour';
 function tRead(){try{return JSON.parse(sessionStorage.getItem(TK)||'null')}catch(e){return null}}
 function tWrite(o){try{o?sessionStorage.setItem(TK,JSON.stringify(o)):sessionStorage.removeItem(TK)}catch(e){}}
-const tour={on:false,i:0,phase:0,mode:'',steps:[],root:null,tip:null,ring:null,dims:[],undo:null,els:[],tryEls:[],raf:0,armed:0,done:false,paused:false,last:'',play:true,left:0,dur:1,acted:0,stop:null};
-const tSave=nav=>tWrite(Object.assign({i:tour.i,play:tour.play?1:0},nav?{nav:1}:{}));
+const tour={on:false,k:'',i:0,phase:0,mode:'',steps:[],root:null,tip:null,ring:null,dims:[],undo:null,els:[],tryEls:[],raf:0,armed:0,done:false,paused:false,last:'',play:true,left:0,dur:1,acted:0,stop:null};
+const tSave=nav=>tWrite(Object.assign({i:tour.i,play:tour.play?1:0},tour.k?{k:tour.k}:{},nav?{nav:1}:{}));
 const sheetMode=()=>innerWidth<=700;
-function steps(){return (D().tour||[])}
+function steps(){return (tour.k?(D().tours||{})[tour.k]:D().tour)||[]}
 /* the step as shown now: after a "Try it" with a 'then', its then-part replaces title, text, target... */
 function cur(){const s=steps()[tour.i];if(!s||!tour.phase||!s.try||!s.try.then)return s;const t=s.try.then;
  return Object.assign({},s,{title:t.title||s.title,text:t.text,target:t.target||s.target,place:t.place||s.place,dim:'dim' in t?t.dim:s.dim,align:t.align,auto:t.auto,try:null,then:true})}
 const modeKey=()=>sheetMode()+':'+vis(document.getElementById('sideF'));
 async function tourStart(){shineStop();menuClose(false);sheetClose(true);let C;try{C=await content()}catch(e){return}
- if(!steps().length)return;tour.play=true;show(0)}
+ if(tour.on)tourEnd(false);tour.k=(C.tours||{})[PAGE]?PAGE:'';if(!steps().length)return;tour.play=true;show(0)}
 function build(){if(tour.root)return;const r=document.createElement('div');r.id='xsh-tour';
  r.innerHTML='<div class="xsh-dim"></div><div class="xsh-dim"></div><div class="xsh-dim"></div><div class="xsh-dim"></div><div class="xsh-ring" hidden></div><div class="xsh-tip" role="dialog" aria-modal="false" aria-labelledby="xsh-tt" id="xsh-tip"></div>';
  document.body.appendChild(r);tour.root=r;tour.dims=[...r.querySelectorAll('.xsh-dim')];tour.ring=r.querySelector('.xsh-ring');tour.tip=r.querySelector('.xsh-tip');
@@ -294,7 +297,7 @@ function build(){if(tour.root)return;const r=document.createElement('div');r.id=
  for(const d of tour.dims)d.addEventListener('click',()=>{const h=tour.tip.querySelector('h2');if(h)h.focus({preventScroll:true})})}
 function autoStop(){if(tour.stop){try{tour.stop()}catch(e){}tour.stop=null}}
 function teardown(){autoStop();clearTimeout(tour.acted);tour.acted=0;if(tour.undo){try{tour.undo()}catch(e){}tour.undo=null}cancelAnimationFrame(tour.raf);tour.raf=0}
-function tourEnd(focus=true){teardown();tWrite(null);tour.on=false;tour.paused=false;if(tour.root){tour.root.remove();tour.root=null}if(focus)btn.focus({preventScroll:true})}
+function tourEnd(focus=true){teardown();tWrite(null);tour.on=false;tour.paused=false;if(tour.root){tour.root.remove();tour.root=null}if(tour.k===PAGE){const f=(D().tourEnd||{})[PAGE];if(f)callFn(f)}if(focus)btn.focus({preventScroll:true})}
 function onTipClick(e){const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
  if(a==='next')advance();else if(a==='back')show(tour.i-1);else if(a==='play')setPlay(!tour.play);else if(a==='again'){tour.play=true;show(0)}else if(a==='skip'||a==='close')tourEnd();else if(a==='resume'){tour.paused=false;show(tour.i)}}
 function next(){if(tour.i>=steps().length-1){tourEnd();return}show(tour.i+1)}
@@ -338,7 +341,10 @@ function render(){const s0=steps()[tour.i];if(!s0)return;tour.root.style.visibil
 function pausedUI(){const s=steps()[tour.i];teardown();build();tour.paused=true;tour.root.style.visibility='';tour.els=[];tour.tryEls=[];
  tour.tip.innerHTML=`<p class="xsh-cnt">Tour paused</p><button type="button" class="xsh-x" data-t="close" aria-label="End the tour">×</button><h2 id="xsh-tt" tabindex="-1">Step ${tour.i+1}: ${fill(s.title)}</h2><div class="xsh-tx"><p>This step is on ${PAGES[pick(s.page)]||'another page'}${pick(s.level)&&pick(s.level)!=='*'?' ('+esc(String(pick(s.level)).replace(/:?\*$/,''))+' level)':''}.</p></div><div class="xsh-btns"><button type="button" class="xsh-b xsh-q" data-t="skip">End tour</button><span class="xsh-sp"></span><button type="button" class="xsh-b xsh-pri" data-t="resume">Continue the tour</button></div>`;
  tour.tip.classList.toggle('xsh-sheet',sheetMode());for(const d of tour.dims)d.style.cssText='display:none';tour.ring.hidden=true;place()}
-function rectOf(els){let L=1e9,T=1e9,R=-1e9,B=-1e9,ok=false;for(const e of els){if(!e.isConnected)continue;const r=e.getBoundingClientRect();if(!r.width&&!r.height)continue;ok=true;L=Math.min(L,r.left);T=Math.min(T,r.top);R=Math.max(R,r.right);B=Math.max(B,r.bottom)}
+function rectOf(els){let L=1e9,T=1e9,R=-1e9,B=-1e9,ok=false;for(const e of els){if(!e.isConnected)continue;let r=e.getBoundingClientRect();if(!r.width&&!r.height)continue;
+ /* a row of the pipeline chart is wider than the box it scrolls in: only what shows counts */
+ const q=e.closest('.ps');if(q&&q!==e){const c=q.getBoundingClientRect();r={left:Math.max(r.left,c.left),top:Math.max(r.top,c.top),right:Math.min(r.right,c.right),bottom:Math.min(r.bottom,c.bottom)};if(r.right<=r.left||r.bottom<=r.top)continue}
+ ok=true;L=Math.min(L,r.left);T=Math.min(T,r.top);R=Math.max(R,r.right);B=Math.max(B,r.bottom)}
  return ok?{left:L,top:T,right:R,bottom:B,width:R-L,height:B-T}:null}
 /* scroll so the target sits in the free part of the screen (above the bottom sheet on narrow screens) */
 function bring(){const r=rectOf(tour.els);if(!r)return;const e=tour.els[0],s=cur()||{};
@@ -414,7 +420,7 @@ function tourLevelTick(){if(!tour.on||tour.paused)return;const s=steps()[tour.i]
  if(!tour.done&&!stepHere(s))setTimeout(()=>{if(tour.on&&!tour.paused&&!tour.done&&steps()[tour.i]===s&&!stepHere(s))pausedUI()},150)}
 
 /* a tour running in this tab continues here */
-(function resume(){const T=tRead();if(!T)return;content().then(()=>{const S=steps();let i=+T.i||0;tour.play=T.play!==0;if(i<0||i>=S.length){tWrite(null);return}
+(function resume(){const T=tRead();if(!T)return;content().then(()=>{tour.k=T.k&&(D().tours||{})[T.k]?T.k:'';const S=steps();let i=+T.i||0;tour.play=T.play!==0;if(i<0||i>=S.length){tWrite(null);return}
  const s=S[i];
  if(s.try&&isLevelExpect(s.try.expect)&&expectOK(s.try.expect)&&!stepHere(s)){if(i+1>=S.length){tWrite(null);return}i++;tour.i=i;tSave(1)}
  const s2=S[i];tour.i=i;tour.on=true;
