@@ -86,7 +86,8 @@ def fused(run, code):
 def wrong_paths(run, lost, code):
     """Wrong branch predictions: the core fetched on in the wrong direction and threw those instructions away. The trace has them, without a commit.
     Returns {row after the branch: (first cycle on the wrong path, last cycle before the right one, text, cycle in which the branch executed)}.
-    Instructions thrown away for another reason (such as a full instruction buffer) start at the right address, so they do not count."""
+    Thrown-away rows with another cause do not count. With a full instruction buffer the trace repeats a fetch block; then the next row starts at the right
+    address, or was fetched before the branch executed. A wrong guess is only found out when the branch executes, so the right path is fetched after that."""
     out, sn = {}, [r['SN'] for r in lost]
     for i in range(1, len(run)):
         p, r = run[i - 1], run[i]
@@ -94,12 +95,16 @@ def wrong_paths(run, lost, code):
         a = p['PC']
         if 'joined' in p: a += code.get(a, (4, ''))[0]
         n, text = code.get(a, (4, ''))
-        m = re.match(r'(?:c\.)?(?:((?:beq|bne|blt|bge|bgt|ble)u?z?)|jalr|jal|jr|j|ret)\b', text)
-        wrong = lost[bisect.bisect_right(sn, p['SN']):bisect.bisect_left(sn, r['SN'])]
-        if not m or not wrong or wrong[0]['PC'] == r['PC'] or wrong[0]['AtFetch'] >= r['AtFetch']: continue
-        jumped, guess = r['PC'] != a + n, wrong[0]['PC'] != a + n
-        how = 'go to another address' if not m[1] or jumped == guess else 'jump' if guess else 'not jump'
-        out[i] = (wrong[0]['AtFetch'], r['AtFetch'] - 1, f'the core guessed that {re.sub(r" <.*", "", text)} at {a:x} would {how}', p['AtFU'] or p['AtBypassVal'] or p['AtWriteVal'])
+        m = re.match(r'(?:c\.)?(?:((?:beq|bne|blt|bge|bgt|ble)u?z?)\s.*?([0-9a-f]+) <|(?:jalr|jr|ret)\b)', text)
+        wrong, ran = lost[bisect.bisect_right(sn, p['SN']):bisect.bisect_left(sn, r['SN'])], p['AtFU'] or p['AtBypassVal'] or p['AtWriteVal']
+        if not m or not ran or r['AtFetch'] <= ran: continue
+        jumped = r['PC'] != a + n
+        if m[1]:                             # the wrong path starts at the address that the branch did not go to
+            other = a + n if jumped else int(m[2], 16)
+            wrong = [x for x in wrong if x['PC'] == other]
+        if not wrong or wrong[0]['PC'] == r['PC']: continue
+        how = 'go to another address' if not m[1] else 'not jump' if jumped else 'jump'
+        out[i] = (wrong[0]['AtFetch'], r['AtFetch'] - 1, f'the core guessed that {re.sub(r" <.*", "", text)} at {a:x} would {how}', ran)
     return out
 
 
@@ -125,7 +130,7 @@ def write_log(path, run, code, lines, note, skip, lost=()):
         if skip and 'a' in at and 'e' not in at: head.append(f'L\t{i}\t1\t\\nV3 does not log when this kind of instruction starts to execute: a includes it.')
         if i in wrong:
             a, z, why, x = wrong[i]
-            head.append(f'L\t{i}\t1\t\\nWrong path, cycles {a - t0} to {z - t0}: {why}' + (f'. It executed in cycle {x - t0}.' if x else '.'))
+            head.append(f'L\t{i}\t1\t\\nWrong path, cycles {a - t0} to {z - t0}: {why}' + f'. It executed in cycle {x - t0}.')
         if i == 0: head.append(f'L\t{i}\t1\t\\n{note}')
         ev.append((ts[0], i, 0, head))
         for j, t in enumerate(ts):
