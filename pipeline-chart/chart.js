@@ -523,6 +523,8 @@ function fullScr(on){if(on===FS)return;FS=on;menu(false);if(on)fsY=scrollY;
   if(H.requestFullscreen)try{H.requestFullscreen().then(()=>{fsOwn=true;if(!FS)document.exitFullscreen().catch(()=>{})},()=>{})}catch(e){}}
  else{for(const s of hid)s.inert=false;hid=[];scrollTo({top:fsY,behavior:'instant'});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});fsOwn=false;if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c)}
  const p=$('.ps');on&&p?p.focus({preventScroll:true}):$('#full').focus({preventScroll:true})}
+/* full screen: Ctrl + wheel moves the diagram sideways, down = to later cycles, instead of the zoom of the browser. A pinch on a touchpad arrives as the same event */
+addEventListener('wheel',e=>{if(!FS||!e.ctrlKey)return;e.preventDefault();const p=$('.ps');if(p)p.scrollLeft+=(e.deltaY||e.deltaX)*(e.deltaMode===1?33:e.deltaMode===2?p.clientWidth:1)},{passive:false,capture:true});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&FS&&fsOwn)fullScr(false)});
 /* Esc: the browser ends its own full screen itself; where the chart only fills the window, this does */
 document.addEventListener('keydown',e=>{if(FS&&e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();if(!pop.hidden){menu(false,true);return}fullScr(false)}},true);
