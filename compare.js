@@ -73,7 +73,7 @@ const st=document.createElement('style');st.id='xsc-css';st.textContent=css;docu
 
 /* ---------- where we are ---------- */
 function levelKey(){const q=new URLSearchParams(location.search);
- if(PAGE==='main'){const up=document.getElementById('lvUp');if(!up)return 'core';return up.style.visibility==='hidden'?'cluster':({cpu:'core',cluster:'cpu'}[up.dataset.to]||'core')}
+ if(PAGE==='main'){const up=document.getElementById('lvUp');if(!up)return 'core';return up.style.visibility==='hidden'?'cpu':'core'}
  if(PAGE==='cb'){const a=document.querySelector('#sideL a[data-b][aria-current="true"]');return a?a.dataset.b:(q.get('b')||'bp')}
  if(PAGE==='sched'){const s=q.get('s')||'overview';if(s!=='iq')return s;const sel=document.getElementById('iqsel');return 'iq:'+(sel&&sel.value||q.get('q')||'int0')}
  if(PAGE==='pipe')return q.get('run')==='cold'?'cold':'warm';

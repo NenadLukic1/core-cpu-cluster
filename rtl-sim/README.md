@@ -1,6 +1,6 @@
 # Simulating the real XiangShan V2 and V3 designs
 
-The programs, patches and scripts behind the [Instruction Pipeline Diagram](https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/). They run RISC-V assembly on `emu`, a Verilator simulation of the full-size XiangShan Kunminghu V2 or V3 core, and turn its trace into a [Konata](https://github.com/shioyadan/Konata) log with every pipeline stage, cycle by cycle.
+The programs, patches and scripts behind the [Instruction Pipeline Diagram](https://nenadlukic1.github.io/kmh_core_cpu_guide/pipeline-chart/). They run RISC-V assembly on `emu`, a Verilator simulation of the full-size XiangShan Kunminghu V2 or V3 core, and turn its trace into a [Konata](https://github.com/shioyadan/Konata) log with every pipeline stage, cycle by cycle.
 
 To let people run their own code from the guide, set up a server: see [`server/`](server/README.md). The scripts here are the ones that the server uses.
 

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schedulers guide · XiangShan Kunminghu V3 Interactive Guide</title>
+<title>Schedulers guide · kmh_core_cpu_guide (V3)</title>
 <meta name="claude:search" content="An interactive guide to the three schedulers of the XiangShan Kunminghu V3 core: integer (with the memory queues), floating point and vector. Click from the whole backend into each scheduler and inside one issue queue, then step through wakeup and select cycle by cycle, a load cancel and re-issue, how dispatch picks a queue, and how a store splits into address and data queues. A clickable block diagram with a fact panel and source links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 .kick{margin:2px 0 10px;font-size:20px;font-weight:600;line-height:1.3;color:var(--mute)}
 .dmk{font-size:19px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#0e1116}
-/* VOICE everyday learning, clear technical explainer, same family as the XiangShan Kunminghu V3 Interactive Guide
+/* VOICE everyday learning, clear technical explainer, same family as the kmh_core_cpu_guide
    IDEA one diagram per level: Overview → three schedulers → inside one issue queue; a click goes down, Up goes back
    PICTURE one large live block drawing of the selected level; cycle charts and state cards for the steppers
    COLOUR white / night ink; shared diagram palette: pastel blocks by kind (datapath blue, storage green, control orange, interface lavender, top level grey), lines by kind (data navy, address teal, control orange)
@@ -597,7 +597,7 @@ function drawZoom(){const W=zs.clientWidth,H=zs.clientHeight;if(!W)return;const 
  zs.innerHTML=o;zs.setAttribute('aria-label','Block diagram: '+L.name);legend(L);
  if(fid){const f=zs.querySelector(`[data-nd="${fid}"]`);f&&f.focus({preventScroll:true})}}
 function upBtns(){const q=QS[ctx];if(lv==='overview')return '';if(lv==='iq')return `<button class="btn" data-go="${q.s}">Up to the ${esc(LV[q.s].name)}</button>`;return '<button class="btn" data-go="overview">See all three schedulers</button>'}
-const GUIDE='<a class="btn" href="../index.html">← XiangShan Kunminghu V3 Interactive Guide</a>';
+const GUIDE='<a class="btn" href="../index.html">← kmh_core_cpu_guide</a>';
 function goInfo(n){if(!n||n.p||!n.go)return n;if(n.go!=='iq'){const G=LV[n.go];return Object.assign({},n,{p:G.intro,f:G.f,src:G.src})}
  const q=QS[n.q],S=SCH[q.s];return Object.assign({},n,{p:`${q.n} is one of the queues of the ${S[0].toLowerCase()} scheduler. Uops wait in its ${q.e} entries until their sources are ready, then issue to ${q.u.join(' or ')}. Open it to see its entry groups, wakeups, picks and replies.`,f:[['Entries',q.s==='int'?`${q.e}: ${q.q} enq, ${q.simp} simple, ${q.c} complex`:`${q.e}: ${q.q} enq, ${q.c} fast`],['Issue ports',`${q.u.length}: ${q.u.join(', ')}`]],src:[q.src]})}
 function renderPanel(){const L=LV[lv],n=goInfo(sel&&L.nodes.find(x=>x.id===sel));
@@ -765,7 +765,7 @@ const SIDE=[
  {g:'The diagram',it:[['explore','Explore the schedulers']]},
  {g:'How a scheduler works',it:[['wake','Wakeup and select, cycle by cycle'],['cancel','When a load misses: cancel and re-issue'],['entry','An entry’s journey through a queue']]},
  {g:'Getting uops into the queues',it:[['dsp','Which queue gets it: dispatch'],['store','Store: two queues, one instruction'],['queues','All 23 issue queues'],['codes','Data sources and replies']]},
- {g:'Related guides',ln:[['../index.html','XiangShan Kunminghu V3 Interactive Guide'],['../l2-chi-l3-guide/index.html','CHI Link']]},
+ {g:'Related guides',ln:[['../index.html','kmh_core_cpu_guide'],['../l2-chi-l3-guide/index.html','CHI Link']]},
  {g:'Reference',it:[['sources','Sources']]}];
 const side=$('#side'),sl=$('#sideL');
 sl.innerHTML=SIDE.map((g,gi)=>`<div class="sideg" data-gi="${gi}">${esc(g.g)}</div>`+(g.ln?g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}">${esc(t)}</a>`):g.it.map(([id,t])=>`<a href="#${id}" data-t="${id}" data-gi="${gi}">${esc(t)}</a>`)).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
@@ -795,7 +795,7 @@ wkS.up();cnS.up();enS.up();renderDsp();stS.up();
 }
 /* reserve the same header height on every guide page, so titles and the Up button line up across pages:
    each page measures all four headers (title, subtitle, intro, plus the fixed gap to its Up) and pads its intro to the tallest */
-const XS_HEAD=["<h1>XiangShan Kunminghu V3 Interactive Guide</h1><p class=\"kick\">Core, CPU and cluster, one inside the other</p><p class=\"lead\">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU and the cluster.</p>", "<h1>Core blocks</h1><p class=\"lead\">One level below the core diagram of the XiangShan Kunminghu V3 Interactive Guide. Each block of the XiangShan Kunminghu V3 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>", "<h1>The three schedulers</h1><p class=\"lead\">In XiangShan Kunminghu V3, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 23 issue queues into three schedulers: integer (which also holds the memory queues), floating point and vector. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>", "<h1>CHI Link</h1><p class=\"lead\">In XiangShan Kunminghu V3, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>"],XS_TAIL=[20, 12, 12, 12];
+const XS_HEAD=["<h1>kmh_core_cpu_guide</h1><p class=\"kick\">XiangShan Kunminghu V3: the core, and the CPU around it</p><p class=\"lead\">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU.</p>", "<h1>Core blocks</h1><p class=\"lead\">One level below the core diagram of the kmh_core_cpu_guide. Each block of the XiangShan Kunminghu V3 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>", "<h1>The three schedulers</h1><p class=\"lead\">In XiangShan Kunminghu V3, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 23 issue queues into three schedulers: integer (which also holds the memory queues), floating point and vector. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>", "<h1>CHI Link</h1><p class=\"lead\">In XiangShan Kunminghu V3, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>"],XS_TAIL=[20, 12, 12, 12];
 function xsHead(){try{const lead=document.querySelector('header .lead');if(!lead)return;const host=lead.parentNode;lead.style.minHeight='';
  const m=document.createElement('div');m.setAttribute('aria-hidden','true');m.style.cssText='height:0;overflow:hidden;visibility:hidden';
  m.innerHTML=XS_HEAD.map(h=>'<div style="display:flow-root">'+h+'</div>').join('');host.appendChild(m);
@@ -857,8 +857,8 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
  place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
  if(window.ResizeObserver)new ResizeObserver(place).observe(document.body);
  sel.addEventListener('change',()=>{const to=sel.value;if(to===BR)return;try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}
-  /* the main page keeps its current level (cluster, CPU or core), which is not in the URL once you move between levels */
-  let q=location.search;if(!rel.length){try{const up=document.getElementById('lvUp');if(up){const l=up.style.visibility==='hidden'?'cluster':{cpu:'core',cluster:'cpu'}[up.dataset.to];if(l){const u=new URLSearchParams(location.search);u.set('l',l);q='?'+u}}}catch(e){}}
+  /* the main page keeps its current level (CPU or core), which is not in the URL once you move between levels */
+  let q=location.search;if(!rel.length){try{const up=document.getElementById('lvUp');if(up){const u=new URLSearchParams(location.search);u.set('l',up.style.visibility==='hidden'?'cpu':'core');q='?'+u}}catch(e){}}
   location.href=root+(to==='v3'?'v3/':'')+rel.map(s=>s+'/').join('')+file+q+location.hash});
  /* Compare mode: the script that marks the drawings, from the site root; it fetches the diff data itself when Compare is on */
  window.XS_BRCFG={br:BR,depth:DEPTH};const pre=DEPTH?'../'.repeat(DEPTH):'./';

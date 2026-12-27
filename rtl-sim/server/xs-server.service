@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 User=xs-server
-ExecStart=/usr/bin/python3 -I /opt/core-cpu-cluster/rtl-sim/server/server.py run
+ExecStart=/usr/bin/python3 -I /opt/kmh_core_cpu_guide/rtl-sim/server/server.py run
 Restart=on-failure
 Nice=5
 # a run needs about 200 MB; the kernel stops the service rather than the machine if something goes wrong

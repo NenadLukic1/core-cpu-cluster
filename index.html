@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XiangShan Kunminghu Interactive Guide</title>
-<meta name="claude:search" content="An interactive explainer of how a core, a CPU chip and a cluster nest inside each other, drawn from the open-source XiangShan Kunminghu V2 RISC-V design. Move between levels with a click and the Up button, click blocks for details, follow instructions, memory requests and interrupts step by step, and open a companion guide to the CHI link between the L2 and L3 caches.">
+<title>kmh_core_cpu_guide</title>
+<meta name="claude:search" content="An interactive explainer of the core and the CPU chip around it, drawn from the open-source XiangShan Kunminghu V2 RISC-V design. Move between levels with a click and the Up button, click blocks for details, follow instructions, memory requests and interrupts step by step, and open a companion guide to the CHI link between the L2 and L3 caches.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 /* VOICE everyday learning, clear technical explainer
-   IDEA one diagram per level: Core opens first; click a block to go down, Up to go out to CPU and Cluster
+   IDEA one diagram per level: Core opens first; click a block to go down, Up to go out to the CPU
    PICTURE one large live drawing of the selected level, rebuilt from the machine you configure
    COLOUR white / night ink; diagrams use one palette on every page: pastel blocks by kind (datapath blue, storage green, control orange, interface purple, top level grey) and lines by kind (data navy, address teal, control amber)
    TYPE Figtree 800 + Figtree
@@ -93,17 +93,10 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vert
 thead th{border-bottom:2px solid var(--ink)}
 th.k{color:var(--mute);font-weight:600}
 .alt{background:var(--tint)}
-.soc{border:2px solid var(--ink);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;background:var(--card)}
-.grp{border-radius:10px;padding:12px;background:var(--c2);border:2px solid var(--c)}
-.grp b{display:block;margin-bottom:8px}
-.dots{display:flex;gap:8px;flex-wrap:wrap}
-.dots i{width:30px;height:30px;border-radius:6px;background:var(--c)}
-.grp.eff .dots i{width:20px;height:20px;margin:5px}
-.grp small{display:block;margin-top:8px;font-size:13px;color:var(--mute)}
 .anal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .anal div{border-top:6px solid var(--c);padding-top:8px}
 @media(max-width:900px){.zoom,.build,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
-@media(max-width:600px){.fig.tall{min-height:720px}.fig.clu{min-height:660px}.ctl{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:8.5em minmax(0,1fr) 5em;font-size:14px}.soc,.anal{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}}
+@media(max-width:600px){.fig.tall{min-height:720px}.ctl{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:8.5em minmax(0,1fr) 5em;font-size:14px}.anal{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack th.k{font-size:15px;color:var(--ink);font-weight:800}}
 .trace{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px}
 #explore+.trace,#explore+.trace+.trace{margin-top:22px}
 .trace[hidden],.tctl[hidden]{display:none}
@@ -571,9 +564,9 @@ button.lrow:hover{background:var(--tint);border-color:var(--line)}
 <div class="sidebk" id="sideB" hidden></div>
 <header class="band" id="top" style="padding-bottom:0">
  <div class="wrap">
-  <h1>XiangShan Kunminghu V2 Interactive Guide</h1>
-  <p class="kick">Core, CPU and cluster, one inside the other</p>
-  <p class="lead">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU and the cluster.</p>
+  <h1>kmh_core_cpu_guide</h1>
+  <p class="kick">XiangShan Kunminghu V2: the core, and the CPU around it</p>
+  <p class="lead">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU.</p>
  </div>
 </header>
 
@@ -1064,17 +1057,16 @@ add  a1, a0, 1     # needs a0</pre>
   <div class="build" id="build">
    <div>
     <h3>Build a machine</h3>
-    <p class="bfoc">Choose nodes, CPUs per node and cores per CPU to see how many cores and threads the whole machine has.</p>
+    <p class="bfoc">Choose how many CPUs and how many cores per CPU to see how many cores and threads the whole machine has. The core count also sets how many core tiles the CPU drawing shows.</p>
     <div class="ctl">
-     <div><label for="nodes">Nodes in the cluster <output id="o-nodes"></output></label><input type="range" id="nodes" min="1" max="8" step="1"></div>
-     <div><label for="cpus">CPUs per node <output id="o-cpus"></output></label><input type="range" id="cpus" min="1" max="4" step="1"></div>
+     <div><label for="cpus">CPUs in the machine <output id="o-cpus"></output></label><input type="range" id="cpus" min="1" max="4" step="1"></div>
      <div><label for="cores">Cores per CPU <output id="o-cores"></output></label><input type="range" id="cores" min="2" max="64" step="2"></div>
      <label class="chk" for="smt"><input type="checkbox" id="smt"> Hyper-Threading / SMT (2 threads per core)</label>
      <div class="presets" id="presets">
-      <button class="btn" data-p="1,1,8,1">Laptop</button>
-      <button class="btn" data-p="1,2,32,1">Dual-socket server</button>
-      <button class="btn" data-p="4,2,16,1">Small cluster</button>
-      <button class="btn" data-p="8,2,64,0">HPC rack</button>
+      <button class="btn" data-p="1,8,1">Laptop</button>
+      <button class="btn" data-p="1,16,1">Desktop</button>
+      <button class="btn" data-p="2,32,1">Dual-socket server</button>
+      <button class="btn" data-p="4,64,1">Four-socket server</button>
      </div>
     </div>
    </div>
@@ -1091,17 +1083,16 @@ add  a1, a0, 1     # needs a0</pre>
  <div class="wrap two">
   <div>
    <h2 id="distance">The real difference is distance</h2>
-   <p>Cores in one CPU share a cache and RAM, so passing data takes nanoseconds. Nodes in a cluster share nothing and must send messages over the network, which is thousands of times slower. That gap decides how software is written for each level.</p>
+   <p>Cores in one CPU share a cache and RAM, so passing data between them takes tens of nanoseconds. Two CPUs in one machine also share memory, but each is closer to its own RAM, and reaching the other one costs more. Every step away from the core is slower, which is why software tries to keep its data close.</p>
    <div class="anal">
     <div style="--c:var(--red)"><b>Core</b><br>one worker</div>
     <div style="--c:var(--amber)"><b>CPU</b><br>a team in one office with a shared whiteboard</div>
-    <div style="--c:var(--blue)"><b>Cluster</b><br>offices in different buildings, coordinating by phone</div>
    </div>
   </div>
   <div>
    <h3>Time to fetch data (log scale)</h3>
    <div class="lat" id="lat"></div>
-   <p class="note">Typical values for current servers, rounded. Actual figures vary by chip and network.</p>
+   <p class="note">Typical values for current servers, rounded. Actual figures vary by chip.</p>
   </div>
  </div>
 </section>
@@ -1111,33 +1102,18 @@ add  a1, a0, 1     # needs a0</pre>
   <h2 id="sbs">Side by side</h2>
   <div class="scroll">
    <table class="stack">
-    <thead><tr><th></th><th style="color:var(--red)">Core</th><th style="color:#b07c00">CPU</th><th style="color:var(--blue)">Cluster</th></tr></thead>
+    <thead><tr><th></th><th style="color:var(--red)">Core</th><th style="color:#b07c00">CPU</th></tr></thead>
     <tbody>
-     <tr><th class="k">What it is</th><td>One processing unit</td><td>A chip holding many cores</td><td>Many computers networked together</td></tr>
-     <tr><th class="k">Physical form</th><td>Part of a chip</td><td>One chip in a socket</td><td>Racks of servers</td></tr>
-     <tr><th class="k">Typical count</th><td>4 to 192 per CPU</td><td>1 to 8 per server</td><td>2 to tens of thousands of nodes</td></tr>
-     <tr><th class="k">Memory</th><td>Private registers, L1, L2</td><td>L3 and RAM shared by its cores</td><td>Each node has its own RAM</td></tr>
-     <tr><th class="k">Talks via</th><td>Shared cache</td><td>Cache and memory, nanoseconds</td><td>Network, microseconds</td></tr>
-     <tr><th class="k">Parallel model</th><td>1 or 2 hardware threads</td><td>Threads: OpenMP, pthreads, async</td><td>Distributed: MPI, Spark, Kubernetes</td></tr>
-     <tr><th class="k">If it fails</th><td>Usually takes the machine down</td><td>That server goes down</td><td>Other nodes keep running</td></tr>
-     <tr><th class="k">Example</th><td>One core of a Ryzen 7</td><td>AMD Ryzen 7 (8 cores)</td><td>A supercomputer, a Kubernetes cluster</td></tr>
+     <tr><th class="k">What it is</th><td>One processing unit</td><td>A chip holding many cores</td></tr>
+     <tr><th class="k">Physical form</th><td>Part of a chip</td><td>One chip in a socket</td></tr>
+     <tr><th class="k">Typical count</th><td>4 to 192 per CPU</td><td>1 to 8 per server</td></tr>
+     <tr><th class="k">Memory</th><td>Private registers, L1, L2</td><td>L3 and RAM shared by its cores</td></tr>
+     <tr><th class="k">Talks via</th><td>Shared cache</td><td>Cache and memory, nanoseconds</td></tr>
+     <tr><th class="k">Parallel model</th><td>1 or 2 hardware threads</td><td>Threads: OpenMP, pthreads, async</td></tr>
+     <tr><th class="k">If it fails</th><td>Usually takes the machine down</td><td>That server goes down</td></tr>
+     <tr><th class="k">Example</th><td>One core of a Ryzen 7</td><td>AMD Ryzen 7 (8 cores)</td></tr>
     </tbody>
    </table>
-  </div>
- </div>
-</section>
-
-<section class="band" style="background:var(--tint)">
- <div class="wrap two">
-  <div>
-   <h2 id="ccl">"Cluster" can also mean a group of cores</h2>
-   <p>In phone and laptop chips (ARM big.LITTLE, Apple M-series, Intel P-cores and E-cores), cores are grouped into <b>core clusters</b> inside one chip. Each group shares its own L2 cache and power settings: fast cores for heavy work, efficient cores for background tasks.</p>
-   <p>In servers and cloud computing, "cluster" almost always means many machines. The context tells you which.</p>
-  </div>
-  <div class="soc" aria-label="A phone chip with two core clusters">
-   <div class="grp" style="--c:var(--red);--c2:var(--redT)"><b>Performance cluster</b><div class="dots"><i></i><i></i><i></i><i></i></div><small>Fast cores, shared L2</small></div>
-   <div class="grp eff" style="--c:var(--green);--c2:var(--greenT)"><b>Efficiency cluster</b><div class="dots"><i></i><i></i><i></i><i></i></div><small>Small low-power cores, shared L2</small></div>
-   <div style="grid-column:1/-1;text-align:center;font-weight:600;font-size:14px">One chip (SoC): CPU clusters, GPU, memory controller</div>
   </div>
  </div>
 </section>
@@ -1145,10 +1121,10 @@ add  a1, a0, 1     # needs a0</pre>
 
 <script>
 {
-const S={lvl:'cluster',nodes:4,cpus:2,cores:16,smt:true};
+const S={lvl:'core',cpus:2,cores:16,smt:true};
 try{const v=JSON.parse(localStorage.getItem('ccc-explainer')||'{}');for(const k in S)if(k in v)S[k]=v[k];}catch(e){}
 S.lvl='core';
-try{const l0=new URLSearchParams(location.search).get('l');if(['cluster','cpu','core'].includes(l0))S.lvl=l0}catch(e){}
+try{const l0=new URLSearchParams(location.search).get('l');if(['cpu','core'].includes(l0))S.lvl=l0}catch(e){}
 const SRC='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/src/main/scala/';
 const FILES={AL:['xiangshan/backend/fu/Alu.scala','Alu.scala'],BK:['xiangshan/backend/fu/Bku.scala','Bku.scala'],MI:['xiangshan/backend/fu/NewCSR/MachineLevel.scala','MachineLevel.scala'],P:['xiangshan/Parameters.scala','Parameters.scala'],SC:['xiangshan/backend/issue/Scheduler.scala','Scheduler.scala'],BE:['xiangshan/backend/Backend.scala','Backend.scala'],C:['top/Configs.scala','Configs.scala'],I:['xiangshan/frontend/icache/ICache.scala','ICache.scala'],FT:['xiangshan/frontend/FauFTB.scala','FauFTB.scala']};
 const BOX={};
@@ -1163,12 +1139,12 @@ const EXT=[
  {k:'C',l:'C',n:'C, compressed instructions',t:'2-byte versions of common instructions, expanded in the front end. A 32-byte fetch then holds up to 16 instructions instead of 8.',ks:['ic','ibuf','dec'],u:[],src:[['P','80'],['P','664']]},
  {k:'B',l:'B',n:'B, bit manipulation',t:'Simple bit operations (rotates, bit set and clear, byte reverse) run on any ALU. Counting bits and carry-less multiply use the BKU unit inside ALU0 and ALU1.',ks:['cInt','ALU0','ALU1','ALU2','ALU3'],u:[],src:[['AL','146-160'],['BK','27-123']]},
  {k:'Zk',l:'Crypto',n:'Scalar crypto (Zk)',t:'Crypto instructions such as the SHA-256 hash steps also run in the BKU inside ALU0 and ALU1. These extensions have no misa letter.',ks:['cInt','ALU0','ALU1'],u:[],src:[['BK','151-170']]},
- {k:'V',l:'V',n:'V, vectors',t:'The whole vector cluster, its 128 registers and the 2 vector load/store pipes. Setting the vector length (vsetvli) and moving scalars into vectors use BJU2 and FEX0.',ks:['cVec',...CLU.cVec,'vls','BJU2','FEX0','cInt','cFp'],u:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4','VLSU0','VLSU1'],src:[['P','60-61'],['P','447-458'],['P','488-492']]},
+ {k:'V',l:'V',n:'V, vectors',t:'All the vector units, its 128 registers and the 2 vector load/store pipes. Setting the vector length (vsetvli) and moving scalars into vectors use BJU2 and FEX0.',ks:['cVec',...CLU.cVec,'vls','BJU2','FEX0','cInt','cFp'],u:['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4','VLSU0','VLSU1'],src:[['P','60-61'],['P','447-458'],['P','488-492']]},
  {k:'H',l:'H',n:'H, hypervisor',t:'Runs virtual machines efficiently: two-stage address translation in the TLBs and extra control registers in the CSR unit (BJU3). Ordinary programs never use it.',ks:['tlb','cInt','BJU3'],u:[],src:[['P','67'],['MI','631']]}];
 const CHIG='l2-chi-l3-guide/index.html',SCHG='scheduler-guide/index.html',CBG='core-blocks/index.html';
 /* blocks that open another guide on a single click (or Enter/Space), instead of showing their details */
 const DESC={chi:[CHIG+'?from=core','the CHI Link guide'],l2:[CHIG+'?s=l2&from=core','the CHI Link guide'],sInt:[SCHG+'?s=int','the Schedulers guide'],sFp:[SCHG+'?s=fp','the Schedulers guide'],sVec:[SCHG+'?s=vec','the Schedulers guide'],sMem:[SCHG+'?s=mem','the Schedulers guide'],'c:xbar':[CHIG+'?from=cpu','the CHI Link guide']};
-/* every other core block opens its own drawing on the core blocks page; a unit opens its cluster with that unit picked */
+/* every other core block opens its own drawing on the core blocks page; a unit opens its group with that unit picked */
 for(const k of ['bp','ftq','ic','ibuf','dec','ren','rob','ld','st','vls','lsq','dc','tlb'])DESC[k]=[CBG+'?b='+k,'the core blocks page'];
 for(const [c,b,us] of [['cInt','intx',['ALU0','ALU1','ALU2','ALU3','BJU0','BJU1','BJU2','BJU3']],['cFp','fpx',['FEX0','FEX1','FEX2','FEX3','FEX4']],['cVec','vecx',['VFEX0','VFEX1','VFEX2','VFEX3','VFEX4']]]){DESC[c]=[CBG+'?b='+b,'the core blocks page'];for(const u of us)DESC[u]=[CBG+'?b='+b+'&u='+u,'the core blocks page',1]}
 /* the small › at a block’s right edge: a click on it (or a double-click anywhere on the block) goes one level down */
@@ -1187,9 +1163,9 @@ const DET={
  sFp:{name:'Floating-point scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first.',f:[['Issue queues','3 of 18 entries'],['Feeds','FEX0-4: 3 FMA units and 2 dividers'],['Early wakeup from','FEX0, FEX2, FEX4'],['In the code','fpScheduler (FpScheduler)']],src:[['BE','181'],['P','423-444'],['P','515-519']]},
  sVec:{name:'Vector scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first.',f:[['Issue queues','2 of 16 entries and 1 of 10'],['Feeds','VFEX0-4'],['In the code','vfScheduler (VfScheduler)']],src:[['BE','182'],['P','445-466']]},
  sMem:{name:'Memory scheduler',what:'One of the core’s four schedulers. After rename, dispatch drops each micro-op into an issue queue here. The queue holds it until its source registers are ready: units announce the register a result is about to be written to (wakeup), often before the result exists, and each cycle each issue port of a queue picks a ready micro-op, oldest first. Here the units are the load, store and vector load/store pipes.',f:[['Issue queues','9: 3 load, 2 store-address, 2 store-data (16 entries each), 2 vector load/store (14 each)'],['Feeds','LDU0-2, STA0-1, STD0-1, VLSU0-1'],['Early wakeup from','ALU0-3 and the 3 load pipes, into the load, store-address and store-data queues; the vector load/store queues get none'],['In the code','memScheduler (MemScheduler)']],src:[['BE','183'],['P','467-505'],['SC','29-38']]},
- cInt:{name:'Integer cluster',what:'Eight integer units fed by four issue queues. Each queue serves one ALU and one branch-type unit.',f:[['Units','4 ALUs (2 with multiplier), 3 branch units, 1 for divide, CSR and fence'],['Issue queues','4 of 24 entries'],['Registers','224 physical, plus a register cache: 16 entries for ALU results, 12 for load results']],src:[['P','398-422'],['P','208-209']]},
- cFp:{name:'Floating-point cluster',what:'Scalar floating point for the F and D extensions.',f:[['Units','3 fused multiply-add, 2 divide'],['Issue queues','3 of 18 entries'],['Registers','192 physical']],src:[['P','425-444']]},
- cVec:{name:'Vector cluster',what:'The RISC-V vector extension (RVV) with 128-bit vector registers. Each micro-op works on 128 bits: 2 doubles, 4 singles or 16 bytes.',f:[['VLEN / ELEN','128 / 64 bits'],['Units','2 FMA with integer ALU, 2 FP ALU, 1 divide'],['Issue queues','2 of 16 and 1 of 10 entries'],['Registers','128 physical, 128-bit']],src:[['P','60-61'],['P','447-466']]},
+ cInt:{name:'Integer units',what:'Eight integer units fed by four issue queues. Each queue serves one ALU and one branch-type unit.',f:[['Units','4 ALUs (2 with multiplier), 3 branch units, 1 for divide, CSR and fence'],['Issue queues','4 of 24 entries'],['Registers','224 physical, plus a register cache: 16 entries for ALU results, 12 for load results']],src:[['P','398-422'],['P','208-209']]},
+ cFp:{name:'Floating-point units',what:'Scalar floating point for the F and D extensions.',f:[['Units','3 fused multiply-add, 2 divide'],['Issue queues','3 of 18 entries'],['Registers','192 physical']],src:[['P','425-444']]},
+ cVec:{name:'Vector units',what:'The RISC-V vector extension (RVV) with 128-bit vector registers. Each micro-op works on 128 bits: 2 doubles, 4 singles or 16 bytes.',f:[['VLEN / ELEN','128 / 64 bits'],['Units','2 FMA with integer ALU, 2 FP ALU, 1 divide'],['Issue queues','2 of 16 and 1 of 10 entries'],['Registers','128 physical, 128-bit']],src:[['P','60-61'],['P','447-466']]},
  ALU0:{name:'ALU with multiplier (ALU0)',what:'Integer add, logic, shift and compare, integer multiply, and the bit-manipulation and crypto instructions (B and K extensions).',f:[['Shares issue queue with','BJU0']],src:[['P','400']]},
  ALU1:{name:'ALU with multiplier (ALU1)',what:'Same as ALU0: integer ALU, multiplier, and bit-manipulation and crypto instructions.',f:[['Shares issue queue with','BJU1']],src:[['P','404']]},
  ALU2:{name:'ALU (ALU2)',what:'Integer add, logic, shift and compare. No multiplier.',f:[['Shares issue queue with','BJU2']],src:[['P','408']]},
@@ -1272,7 +1248,7 @@ function isaTrace(ii,cname){
  const g2=cname?ISA.g[8]:ISA.g[g];
  return {l:name,code:name,sub:`${g2}. Decoded in <a href="${SRC}xiangshan/backend/decode/${ISA.i[ii][5]==='D'?'DecodeUnit':'VecDecoder'}.scala#L${ISA.i[ii][6]}">${ISA.i[ii][5]==='D'?'DecodeUnit':'VecDecoder'}.scala, line ${ISA.i[ii][6]}</a>${cname?`, after expansion in <a href="${SRC}xiangshan/frontend/IFU.scala#L555">IFU.scala</a>`:''}.`,s};
 }
-const LV=['cluster','cpu','core'];
+const LV=['cpu','core'];
 const svg=document.getElementById('zoom');
 const panel=document.getElementById('panel');
 const fmt=n=>n.toLocaleString('en-US');
@@ -1284,7 +1260,7 @@ const BK={D:['var(--kD)','var(--kDs)','Datapath'],M:['var(--kM)','var(--kMs)','S
 const WK={D:['var(--wD)',3,'','Data'],A:['var(--wA)',2.25,'','Address'],C:['var(--wC)',1.5,'','Control'],K:['var(--wK)',1.5,'','Clock'],R:['var(--wR)',1.5,'5 3','Reset'],G:['var(--wG)',1.5,'2 3','Debug']};
 const KR=(k,rx,sw,x)=>`rx="${rx}" fill="${BK[k][0]}" stroke="${BK[k][1]}" stroke-width="${sw||1.5}"${x?' '+x:''}`;
 const WL=(k,w)=>`stroke="${WK[k][0]}" stroke-width="${w||WK[k][1]}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}`;
-const KEYS={cluster:['DMCIT','D'],cpu:['DMCIT','D'],core:['DMCIT','D']};
+const KEYS={cpu:['DMCIT','D'],core:['DMCIT','D']};
 function klgOn(ks,ws){const el=document.getElementById('klg');if(!el)return;ks=(Array.isArray(ks)?ks:[ks]).filter(Boolean);ws=ws||[];el.classList.toggle('sel',ks.length>0);el.querySelectorAll('span[data-lk]').forEach(s=>s.classList.toggle('on',ks.includes(s.dataset.lk)));el.querySelectorAll('span[data-lw]').forEach(s=>s.classList.toggle('on',ws.includes(s.dataset.lw)))}
 /* lines tagged data-e="a b" with the blocks they join: those of the selected block stay, the rest fade; returns their kinds for the key */
 function lineSel(svg,key){const ws=new Set();svg.querySelectorAll('[data-e]').forEach(l=>{const on=!!key&&l.dataset.e.split(' ').includes(String(key));l.classList.toggle('loff',!!key&&!on);if(on){const w=l.dataset.w||((l.getAttribute('stroke')||'').match(/--w([A-Z])/)||[])[1];if(w)ws.add(w)}});return [...ws]}
@@ -1292,7 +1268,7 @@ const kOf=g=>{const r=g&&g.querySelector('rect');if(!r)return null;const m=((r.g
 function selKinds(){const q=s=>svg.querySelector(s),cg=k=>/^c\d+$/.test(k)?q(`[data-go="core"][data-n="${k.slice(1)}"]`):k.startsWith('core:')?q(`[data-go="core"][data-n="${k.slice(5)}"]`):q(`[data-c="${CSS.escape(k)}"]`);
  if(S.lvl==='core'){const k=TR.ins?TRACES[TR.ins].s[TR.i][0]:TR.sel;return k?[kOf(q(`[data-k="${CSS.escape(k)}"]`))]:[]}
  if(S.lvl==='cpu'){if(CT.sc)return CTS[CT.sc].s[CT.i][0].map(k=>kOf(cg(k)));return CP.sel?[kOf(cg(CP.sel))]:[]}
- if(S.lvl==='cluster'&&NSEL.sel!==null)return [kOf(q(`[data-nd="${NSEL.sel}"]`))];return []}
+ return []}
 function legend(l){const [b,w]=KEYS[l];document.getElementById('klg').innerHTML='<div><b>Blocks</b>'+[...b].map(k=>`<span data-lk="${k}"><i style="background:${BK[k][0]};border-color:${BK[k][1]}"></i>${BK[k][2]}</span>`).join('')+'</div><div><b>Lines</b>'+[...w].map(k=>`<span data-lw="${k}"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${WK[k][0]}" stroke-width="${Math.max(2,WK[k][1])}"${WK[k][2]?` stroke-dasharray="${WK[k][2]}"`:''}/></svg>${WK[k][3]}</span>`).join('')+'</div>'}
 /* block kind of each block on the core drawing */
 const KK={bp:'C',ftq:'M',ic:'M',ibuf:'M',dec:'C',ren:'C',rob:'M',sInt:'C',sFp:'C',sVec:'C',sMem:'C',ld:'D',st:'D',vls:'D',lsq:'M',dc:'M',tlb:'M',l2:'M',chi:'I'};
@@ -1302,37 +1278,6 @@ function grid(x,y,w,h,n,fill){
  let o='';
  for(let i=0;i<n;i++){o+=R(x+(i%c)*cw+(cw-d)/2,y+Math.floor(i/c)*ch+(ch-d)/2,d,d,`rx="${(d*.18).toFixed(1)}" fill="${fill}"`)}
  return o;
-}
-const NSEL={sel:null};
-function cluster(W,H){
- const tT=34,c1='Cluster: '+S.nodes+' node'+(S.nodes>1?'s':'')+' on one network',cap=T(16,36,c1.length*7.8+14<=W-32?c1:'Cluster: '+S.nodes+' node'+(S.nodes>1?'s':''),'class="b halo"');H-=tT;
- const m=16,hw=Math.min(260,W-2*m),hx=(W-hw)/2,sy=m+46+40;
- let o=Ln(W/2,m+46,W/2,sy,WL('D',4));
- o+=R(hx,m,hw,46,KR('C',10,2))+T(W/2,m+28,'Head node (job scheduler)','class="c b bk"');
- o+=Ln(m+4,sy,W-m-4,sy,WL('D',10)+' stroke-linecap="round"');
- o+=T(m,sy-12,'Network switch','class="b halo" style="fill:var(--wD)"');
- const n=S.nodes,cols=W<520?Math.min(n,2):Math.min(n,4),rows=Math.ceil(n/cols),g=14,rg=30,top=sy+30;
- const nw=(W-2*m-g*(cols-1))/cols,nh=Math.min((H-top-m-rg*(rows-1))/rows,Math.max(150,nw*1.1+70),320),sm=nw<170;
- let hl='';const oy=Math.max(0,(H-m-(top+rows*nh+(rows-1)*rg))/2);o=cap+'<g transform="translate(0,'+(oy+tT).toFixed(1)+')">'+o;
- /* one branch of the network per row of nodes, fed by a trunk down the left edge */
- if(rows>1)o+=Ln(m/2,sy,m/2,top+(rows-1)*(nh+rg)-17,WL('D',4))+Ln(m/2,sy,m+4,sy,WL('D',4));
- for(let rr=1;rr<rows;rr++){const by=top+rr*(nh+rg)-17;o+=Ln(m/2,by,W-m-4,by,WL('D',5)+' stroke-linecap="round"')}
- for(let i=0;i<n;i++){
-  const x=m+(i%cols)*(nw+g),rr=Math.floor(i/cols),y=top+rr*(nh+rg);
-  o+=Ln(x+nw/2,rr?y-17:sy,x+nw/2,y,WL('D')+` data-e="n${i}"`);
-  o+=`<g data-nd="${i}" tabindex="0" role="button" aria-label="Node ${i+1}: one server">`+R(x,y,nw,nh,KR('T',10,2.5))+T(x+10,y+21,'Node '+(i+1),'class="b"')+'</g>';
-  const nicW=sm?34:44;o+='<g style="pointer-events:none">'+R(x+nw/2-nicW/2,y-8,nicW,18,KR('I',9))+T(x+nw/2,y+5,'NIC','class="c b bk" style="font-size:11px"')+'</g>';
-  const pad=8,gap=S.cpus>1?Math.max(6,Math.min(16,nw*.06)):0,ramH=Math.max(10,Math.min(18,nh*.12)),iy=y+30,ih=nh-30-pad-ramH-4,cw=(nw-2*pad-gap*(S.cpus-1))/S.cpus;
-  for(let j=0;j<S.cpus;j++){
-   const cx=x+pad+j*(cw+gap);
-   if(j>0)o+=Ln(cx-gap,iy+ih/2,cx,iy+ih/2,WL('D')+` data-e="n${i}" style="pointer-events:none"`);
-   const lab=cw>=56&&ih>=60,gy=lab?iy+22:iy+4;
-   o+=`<g data-go="cpu" data-n="${i}" tabindex="0" role="button" aria-label="CPU ${j+1} of node ${i+1}: double-click to open the CPU level">`+R(cx,iy,cw,ih,'rx="5" fill="var(--card)" stroke="var(--kTs)" stroke-width="1.5"')+(lab?T(cx+6,iy+16,'CPU '+(j+1),'class="b" style="font-size:12px"')+`<text x="${cx+cw-8}" y="${iy+16}" class="dmk" style="font-size:16px" aria-hidden="true">›</text>`:'')+grid(cx+4,gy,cw-8,iy+ih-4-gy,S.cores,'var(--kD)" stroke="var(--kDs)" stroke-width="1')+'</g>';
-   const ry=iy+ih+4;o+='<g style="pointer-events:none">'+R(cx,ry,cw,ramH,KR('M',3))+(cw>=44&&ramH>=14?T(cx+cw/2,ry+ramH-4,'RAM','class="c bk" style="font-size:11px"'):'')+'</g>';
-  }
-  if(NSEL.sel===i)hl=R(x-3,y-3,nw+6,nh+6,'rx="12" class="hl"');
- }
- return o+hl+'</g>';
 }
 /* step-number badge on a block's top-right corner; several steps on one block share one pill: "2, 5" */
 function stepBadge(b,ns){
@@ -1399,36 +1344,25 @@ function core(W,H){
  for(const k in vis)if(BOX[k])o+=stepBadge(BOX[k],vis[k]);
  return o;
 }
-const DRAW={cluster,cpu,core};
-const draw=()=>{svg.parentNode.classList.toggle('clu',S.lvl==='cluster'&&S.nodes>4);const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+const DRAW={cpu,core};
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const fe=document.activeElement,fg=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c]'),fsel=fg&&(fg.dataset.k!=null?`[data-k="${fg.dataset.k}"]`:`[data-c="${fg.dataset.c}"]`);
- svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);klgOn(selKinds(),lineSel(svg,S.lvl==='core'?(TR.ins?TRACES[TR.ins].s[TR.i][0]:TR.sel):S.lvl==='cpu'?(CT.sc?null:CP.sel):NSEL.sel!==null?'n'+NSEL.sel:null));
+ svg.innerHTML=DRAW[S.lvl](W,H);legend(S.lvl);klgOn(selKinds(),lineSel(svg,S.lvl==='core'?(TR.ins?TRACES[TR.ins].s[TR.i][0]:TR.sel):CT.sc?null:CP.sel));
  if(fsel){const f=svg.querySelector(fsel);f&&f.focus({preventScroll:true})}};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const INFO={
- cluster:{c:'var(--blue)',h:'Cluster',p:'Many separate computers (nodes) joined by a network. Each grey box is one node: a server with its own CPU chips, RAM and network card (NIC). Software such as Slurm, Kubernetes or Spark spreads work across the nodes so they act as one system.',
-  f:()=>[['In this build',S.nodes+' node'+(S.nodes>1?'s':'')+', '+S.cpus+' CPU'+(S.cpus>1?'s':'')+' each'],['Memory','Shared inside a node, not between nodes'],['CPUs in one node talk via','A socket link, about 140 ns'],['Nodes talk via','The network, 2 to 50 µs'],['If a node fails','The others keep running']],hint:'Click a node\'s grey box for what one server holds, or double-click a CPU chip (or click the › on it) to zoom into it.'}
-};
-const NODEINFO={c:'var(--green)',h:'Node (server)',p:'One computer: a motherboard with one or more CPU sockets, RAM, disks and a network card, running one operating system.',
-  f:()=>S.cpus>1?[['CPU sockets',S.cpus],['Cores in this node',fmt(S.cpus*S.cores)],['Memory','Shared by all its CPUs, each closer to its own RAM (NUMA)'],['CPUs talk via','A socket link, about 140 ns'],['Operating system','One, running across all its CPUs']]
-   :[['CPU sockets','1'],['Cores in this node',fmt(S.cores)],['Memory','All of it attached to the one CPU'],['Operating system','One']]};
-Object.assign(INFO,{
  cpu:{c:'var(--amber)',h:'CPU: a Kunminghu V2 chip',p:'The chip the XiangShan V2 code builds. Each core tile is a Kunminghu core with its own 1 MB L2. Each tile has its own CHI link: click the purple CHI bar to open the CHI Link guide. Addresses below 0x8000_0000 go to a device bridge (MMIO); everything else goes into the L3 crossbar, which picks one of 4 L3 banks. The L3 reaches DRAM through one memory bridge.',
   f:()=>[['Core tiles',S.cores+' (a build setting)'],['Hardware threads',S.cores+' (one per core, no SMT)'],['Private to each tile','Core, 64 KB L1I, 64 KB L1D, 1 MB L2'],['Shared by all cores','16 MB L3 (OpenLLC), 4 banks, 16-way'],['Cores talk via','The shared L3 and its directory'],['L3 holds','Exclusive with 1 core, non-inclusive with more'],['Off the chip','DRAM, through a 256-bit AXI4 memory port']],
   hint:'Click any block for its details, or follow a memory request or an interrupt from the bar below the drawing. Double-click a core, or click the › on it, to zoom in. Drawn from KunminghuV2Config in the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a>, which builds 1 core unless told otherwise: the cores slider sets the count here. The DRAM controller and I/O pins are outside the XiangShan code.'},
  core:{c:'var(--red)',h:'Core: XiangShan Kunminghu V2',p:'An open-source, out-of-order RISC-V core (RV64 with vector and hypervisor extensions). Like any core, it fetches, predicts, decodes and executes instructions by itself, with its own registers and private caches.',
   f:()=>[['Width','6-wide decode and rename, 8-wide commit'],['In flight','160-entry reorder buffer'],['Execution units','8 integer, 5 floating point, 5 vector'],['Memory pipes','3 load, 2 store-address, 2 store-data, 2 vector'],['Private caches','64 KB L1I, 64 KB L1D, 1 MB L2'],['Threads','1 (no SMT)']],
-  hint:'Click a block to read what it does. Double-click it, or click the › at its right edge, to go one level down into it. Most blocks open the core blocks page, which draws the parts inside them; a unit opens its cluster with that unit picked. The L2 and the purple CHI port open the CHI Link guide, and the orange schedulers open the Schedulers guide. Or pick an instruction below the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The purple CHI port under the L2 is the core’s link to the rest of the chip. The orange row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
-});
+  hint:'Click a block to read what it does. Double-click it, or click the › at its right edge, to go one level down into it. Most blocks open the core blocks page, which draws the parts inside them; a unit opens its group with that unit picked. The L2 and the purple CHI port open the CHI Link guide, and the orange schedulers open the Schedulers guide. Or pick an instruction below the drawing to follow it through the core. MUL is an ALU with a multiplier, BRU a branch unit, FMA a fused multiply-add unit, VFA a vector FP ALU. Figures from the kunminghu-v2 branch of <a href="https://github.com/OpenXiangShan/XiangShan/tree/kunminghu-v2">OpenXiangShan/XiangShan</a> (KunminghuV2Config). A chip built from it may choose other cache sizes. The purple CHI port under the L2 is the core’s link to the rest of the chip. The orange row is the four schedulers, where micro-ops wait in issue queues until their inputs are ready. The SMT switch below does not apply to this core.'}
+};
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const srcHtml=d=>'Source: '+d.src.map(([f,l])=>{const [path,nm,base]=FILES[f],q=l.split('-');return `<a href="${base||SRC}${path}#L${q[0]}${q[1]?'-L'+q[1]:''}">${nm}, line${q[1]?'s':''} ${l}</a>`}).join('; ');
 const detHtml=d=>`<p style="margin-top:8px">${d.what}</p><dl>${d.f.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${d.src&&d.src.length?`<p class="src">${srcHtml(d)}</p>`:''}`;
 function renderPanel(){
  const i=LV.indexOf(S.lvl);
- if(S.lvl==='cluster'&&NSEL.sel!==null){const I=NODEINFO;
-  panel.innerHTML=`<span class="tag" style="--c:${I.c}"><b></b>Node ${NSEL.sel+1}: one server</span><p style="margin-top:10px">${I.p} ${S.cpus>1?'Its CPUs share that RAM: a program\'s threads on any of them':'All its cores share that RAM: a program\'s threads on any of them'} can read the same data. Another node's RAM is only reachable over the network.</p><dl>${I.f().map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><div class="hint">Double-click one of its CPU chips, or click the › on it, to zoom in.<div class="nav"><button class="btn" id="clin">Go inside: the CPU level ›</button><button class="btn" id="clb">Back to the cluster</button></div></div>`;
-  panel.querySelector('#clin').onclick=()=>go('cpu');
-  panel.querySelector('#clb').onclick=()=>{NSEL.sel=null;refresh()};return}
  if(S.lvl==='cpu'&&cpuPanel())return;
  if(S.lvl==='core'&&TR.ins){const t=TRACES[TR.ins],[k,note]=t.s[TR.i],d=DET[k];
   panel.innerHTML=`<span class="tag" style="--c:var(--blue)"><b></b>Following: ${t.l.toLowerCase()}</span><p class="code">${t.code}</p>${t.sub?`<p class="src">${t.sub}</p>`:''}<p class="step"><b>Step ${TR.i+1} of ${t.s.length}, ${d.name}.</b> ${note}</p><p class="about">About this block</p>${detHtml(d)}<div class="hint">Step with Back and Next below the drawing, or the arrow keys.<div class="nav"><button class="btn" id="tstop">Stop following</button></div></div>`;
@@ -1813,29 +1747,27 @@ function selectBlock(k,kb){stopTimer();TR.ins=null;TR.meter=null;TR.extOn=false;
 document.addEventListener('keydown',e=>{if(S.lvl!=='core'||!TR.ins||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();stopTimer();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();stopTimer();step(-1)}});
 function save(){try{localStorage.setItem('ccc-explainer',JSON.stringify(S))}catch(e){}}
 document.getElementById('lvUp').addEventListener('click',e=>go(e.currentTarget.dataset.to));
-function go(l){if(!l)return;NSEL.sel=null;if(l!=='core'){stopTimer();TR.ins=null;TR.sel=null;TR.meter=null;TR.extOn=false}S.lvl=l;{const u=document.getElementById('lvUp'),t={core:['cpu','CPU'],cpu:['cluster','cluster']}[l];u.style.visibility=t?'':'hidden';if(t){u.dataset.to=t[0];u.setAttribute('aria-label','Up to the '+t[1]+' level');u.title='Up to the '+t[1]+' level'}}renderTrace();cpuVis();kVis();svg.parentNode.classList.toggle('tall',l==='core'||l==='cpu');if(window.SIDE_OK)sideSync();renderPanel();draw();save()}
-svg.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k){selectBlock(k.dataset.k);return}const g=e.target.closest('[data-go]');if(g){if(inArrow(e)){go(g.dataset.go);return}goSel(g);return}const nd=e.target.closest('[data-nd]');if(nd){NSEL.sel=NSEL.sel===+nd.dataset.nd?null:+nd.dataset.nd;refresh()}});
-/* a single click on a CPU chip or a core tile shows what it is; its panel has the button to go inside */
-function goSel(g,kb){if(g.dataset.go==='cpu'){NSEL.sel=+g.dataset.n;refresh();if(kb)svg.querySelector(`[data-go="cpu"][data-n="${g.dataset.n}"]`)?.focus()}else if(g.dataset.go==='core'){ctStop();CT.sc=null;CP.sel='core:'+g.dataset.n;refresh();if(kb)svg.querySelector(`[data-go="core"][data-n="${g.dataset.n}"]`)?.focus()}}
-svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest('[data-k]');if(k){e.preventDefault();selectBlock(k.dataset.k,true);return}const g=e.target.closest('[data-go]');if(g){e.preventDefault();goSel(g,true);return}const nd=e.target.closest('[data-nd]');if(nd){e.preventDefault();NSEL.sel=+nd.dataset.nd;refresh();svg.querySelector(`[data-nd="${NSEL.sel}"]`)?.focus()}});
-const ids=['nodes','cpus','cores'];
+function go(l){if(!LV.includes(l))return;if(l!=='core'){stopTimer();TR.ins=null;TR.sel=null;TR.meter=null;TR.extOn=false}S.lvl=l;{const u=document.getElementById('lvUp'),t={core:['cpu','CPU']}[l];u.style.visibility=t?'':'hidden';if(t){u.dataset.to=t[0];u.setAttribute('aria-label','Up to the '+t[1]+' level');u.title='Up to the '+t[1]+' level'}}renderTrace();cpuVis();kVis();svg.parentNode.classList.toggle('tall',l==='core'||l==='cpu');if(window.SIDE_OK)sideSync();renderPanel();draw();save()}
+svg.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k){selectBlock(k.dataset.k);return}const g=e.target.closest('[data-go]');if(g){if(inArrow(e)){go(g.dataset.go);return}goSel(g)}});
+/* a single click on a core tile shows what it is; its panel has the button to go inside */
+function goSel(g,kb){if(g.dataset.go==='core'){ctStop();CT.sc=null;CP.sel='core:'+g.dataset.n;refresh();if(kb)svg.querySelector(`[data-go="core"][data-n="${g.dataset.n}"]`)?.focus()}}
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest('[data-k]');if(k){e.preventDefault();selectBlock(k.dataset.k,true);return}const g=e.target.closest('[data-go]');if(g){e.preventDefault();goSel(g,true)}});
+const ids=['cpus','cores'];
 function renderCalc(){
  if(S.lvl==='core'&&typeof clRender==='function')clRender();
  for(const k of ids){document.getElementById(k).value=S[k];document.getElementById('o-'+k).textContent=S[k]}
  document.getElementById('smt').checked=S.smt;
- const cores=S.nodes*S.cpus*S.cores,thr=cores*(S.smt?2:1),perNode=S.cpus*S.cores*(S.smt?2:1);
+ const cores=S.cpus*S.cores,thr=cores*(S.smt?2:1);
  document.getElementById('total').textContent=fmt(cores)+' cores';
- document.getElementById('sum').textContent=`${S.nodes} node${S.nodes>1?'s':''} × ${S.cpus} CPU${S.cpus>1?'s':''} × ${S.cores} cores = ${fmt(cores)} cores, ${fmt(thr)} threads`;
- document.getElementById('limit').innerHTML=S.nodes>1
-  ?`One program using shared memory tops out at <b>${fmt(perNode)} threads</b>, one node. To use all ${fmt(thr)}, it must be split into pieces that pass messages over the network.`
-  :`A single machine: one program can use all <b>${fmt(perNode)} threads</b> with shared memory. Add nodes to make it a cluster.`;
+ document.getElementById('sum').textContent=`${S.cpus} CPU${S.cpus>1?'s':''} × ${S.cores} cores = ${fmt(cores)} cores, ${fmt(thr)} threads`;
+ document.getElementById('limit').innerHTML=`One program can use all <b>${fmt(thr)} threads</b>, because they share memory.${S.cpus>1?' Each CPU is closer to its own RAM (NUMA), so work runs best next to its data.':''}`;
 }
 for(const k of ids)document.getElementById(k).addEventListener('input',e=>{S[k]=+e.target.value;renderCalc();renderPanel();draw();save()});
 document.getElementById('smt').addEventListener('change',e=>{S.smt=e.target.checked;renderCalc();renderPanel();draw();save()});
-document.getElementById('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const [a,c,d,f]=b.dataset.p.split(',').map(Number);Object.assign(S,{nodes:a,cpus:c,cores:d,smt:!!f});renderCalc();renderPanel();draw();save()});
-const LAT=[['L1 cache, in the core',1,'var(--red)'],['L2 cache, in the core',4,'var(--red)'],['L3 cache, shared on CPU',15,'var(--amber)'],['Local RAM',90,'var(--amber)'],['RAM on other CPU socket',140,'var(--green)'],['Other node, InfiniBand',2000,'var(--blue)'],['Other node, Ethernet TCP',30000,'var(--blue)']];
-const mx=Math.log10(30000)+.4;
-document.getElementById('lat').innerHTML=LAT.map(([l,v,c])=>`<div class="row"><span>${l}</span><div class="bar" style="--c:${c};width:${((Math.log10(v)+.4)/mx*100).toFixed(1)}%"></div><span>${v>=1000?fmt(v/1000)+' µs':v+' ns'}</span></div>`).join('');
+document.getElementById('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const [c,d,f]=b.dataset.p.split(',').map(Number);Object.assign(S,{cpus:c,cores:d,smt:!!f});renderCalc();renderPanel();draw();save()});
+const LAT=[['L1 cache, in the core',1,'var(--red)'],['L2 cache, in the core',4,'var(--red)'],['L3 cache, shared on CPU',15,'var(--amber)'],['Local RAM',90,'var(--amber)'],['RAM on other CPU socket',140,'var(--green)']];
+const mx=Math.log10(140)+.4;
+document.getElementById('lat').innerHTML=LAT.map(([l,v,c])=>`<div class="row"><span>${l}</span><div class="bar" style="--c:${c};width:${((Math.log10(v)+.4)/mx*100).toFixed(1)}%"></div><span>${v} ns</span></div>`).join('');
 /* ===== CPU level: the Kunminghu V2 chip (XSTop with KunminghuV2Config, OpenLLC L3, CoupledL2) ===== */
 const XSB='https://github.com/OpenXiangShan/XiangShan/blob/f2145ad6dd8cd2568711123c28ea5859ef1a60f6/';
 const LLCB='https://github.com/OpenXiangShan/OpenLLC/blob/9e6f78209b2f215fb9f6a8f0de250995ff3ab63d/src/main/scala/openLLC/';
@@ -2060,24 +1992,24 @@ const descGo=d=>{xsMark();location.href=d[0]};
 svg.addEventListener('click',e=>{const d=descOf(e);if(d&&(inArrow(e)||e.detail>=2)){e.preventDefault();e.stopImmediatePropagation();descGo(d);return}const g=e.target.closest('[data-go]');if(g&&e.detail>=2){e.preventDefault();e.stopImmediatePropagation();go(g.dataset.go)}},true);
 svg.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){e.stopImmediatePropagation();cpSelect(c.dataset.c)}},true);
 svg.addEventListener('keydown',e=>{const c=e.target.closest('[data-c]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();cpSelect(c.dataset.c,true)}},true);
-/* Keyboard moves in the main drawing, while a block of this level is selected (TR.sel, CP.sel, NSEL.sel; not during a trace or scenario):
+/* Keyboard moves in the main drawing, while a block of this level is selected (TR.sel, CP.sel; not during a trace or scenario):
    arrows or W A S D select the nearest block in that direction, as a click would, and focus it; Enter goes one level
-   down into the selected block, as a double-click does (a cluster node: the CPU level); Backspace goes up, as the Up button.
+   down into the selected block, as a double-click does; Backspace goes up, as the Up button.
    Where: a block is in that direction when its box starts at or past the current box's far edge (2 px slack). Blocks
    that overlap the current one across the move win; among them the smallest gap, then the one nearest the anchor line.
-   With none overlapping, the smallest gap + 2 x the sideways gap. A container (the Integer, FP, Vector groups, the L3,
-   a cluster node) takes part with its title strip only: its box cut above its first nested block, so its nested blocks
+   With none overlapping, the smallest gap + 2 x the sideways gap. A container (the Integer, FP, Vector groups, the L3)
+   takes part with its title strip only: its box cut above its first nested block, so its nested blocks
    sit under it like any other row. The anchor is the column (or row) the moves started from, kept while it stays
    inside the blocks passed through, so Down from the Int scheduler into the Integer group and on lands on ALU0.
    During an instruction trace or a CPU scenario, Left/Right (and A/D) step it, Up/Down/W/S do nothing.
    Never with Ctrl/Alt/Meta/Shift, in a text field, or while the sidebar drawer, a dialog or the help menu/list/tour is open */
 const KN={id:null,ax:null,ay:null};
-const knSel=e=>e.dataset.k!=null?e.dataset.k:e.dataset.c!=null?e.dataset.c:e.dataset.go==='core'?'core:'+e.dataset.n:e.dataset.go==='cpu'?+e.dataset.n:+e.dataset.nd;
-const knCur=()=>S.lvl==='core'?(TR.ins||TR.meter||TR.extOn?null:TR.sel||null):S.lvl==='cpu'?(CT.sc?null:CP.sel||null):NSEL.sel;
-const knKey=e=>e.dataset.k!=null?'k:'+e.dataset.k:e.dataset.c!=null?'c:'+e.dataset.c:e.dataset.go?'g:'+e.dataset.go+':'+e.dataset.n:'n:'+e.dataset.nd;
+const knSel=e=>e.dataset.k!=null?e.dataset.k:e.dataset.c!=null?e.dataset.c:'core:'+e.dataset.n;
+const knCur=()=>S.lvl==='core'?(TR.ins||TR.meter||TR.extOn?null:TR.sel||null):CT.sc?null:CP.sel||null;
+const knKey=e=>e.dataset.k!=null?'k:'+e.dataset.k:e.dataset.c!=null?'c:'+e.dataset.c:'g:'+e.dataset.go+':'+e.dataset.n;
 function knBlocks(){
  const L=[],occ={};
- for(const e of svg.querySelectorAll('[data-k],[data-c],[data-go],[data-nd]')){const k=knKey(e);occ[k]=(occ[k]||0)+1;const r=e.getBoundingClientRect();
+ for(const e of svg.querySelectorAll('[data-k],[data-c],[data-go]')){const k=knKey(e);occ[k]=(occ[k]||0)+1;const r=e.getBoundingClientRect();
   if(r.width>0&&r.height>0)L.push({e,id:k+'#'+occ[k],l:r.left,t:r.top,r:r.right,b:r.bottom})}
  for(const o of L){let top=Infinity;for(const c of L)if(c!==o&&c.l>=o.l-1&&c.r<=o.r+1&&c.t>=o.t-1&&c.b<=o.b+1&&(c.r-c.l)*(c.b-c.t)<(o.r-o.l)*(o.b-o.t))top=Math.min(top,c.t);
   o.hb=top<o.b&&top-o.t>=4?top:o.b}
@@ -2085,7 +2017,7 @@ function knBlocks(){
 const knLess=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]<b[i];return false};
 function knMove(dir){
  const cur=knCur();if(cur==null)return false;const L=knBlocks();
- const fe=document.activeElement,fb=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c],[data-go],[data-nd]');
+ const fe=document.activeElement,fb=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c],[data-go]');
  const o=L.find(x=>x.e===fb&&knSel(x.e)===cur)||L.find(x=>x.id===KN.id&&knSel(x.e)===cur)||L.find(x=>knSel(x.e)===cur);if(!o)return true;
  const v=dir==='u'||dir==='d',ot=o.t,ob=o.hb,cx=(o.l+o.r)/2,cy=(ot+ob)/2;
  const ref=v?(KN.id===o.id&&KN.ax!=null&&KN.ax>=o.l&&KN.ax<=o.r?KN.ax:cx):(KN.id===o.id&&KN.ay!=null&&KN.ay>=ot&&KN.ay<=ob?KN.ay:cy);
@@ -2100,29 +2032,29 @@ function knMove(dir){
  const nr=v?ref:cy,lo=v?best.l:best.t,hi=v?best.r:best.hb,keep=nr>=lo&&nr<=hi?nr:(lo+hi)/2;
  KN.id=best.id;KN.ax=v?keep:null;KN.ay=v?null:keep;
  const e=best.e;
- if(e.dataset.k!=null)selectBlock(e.dataset.k);else if(e.dataset.c!=null)cpSelect(e.dataset.c);else if(e.dataset.go)goSel(e);else{NSEL.sel=+e.dataset.nd;refresh()}
+ if(e.dataset.k!=null)selectBlock(e.dataset.k);else if(e.dataset.c!=null)cpSelect(e.dataset.c);else goSel(e);
  const n=knBlocks().find(x=>x.id===best.id);
  if(n){n.e.focus({preventScroll:true});const r=n.e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)n.e.scrollIntoView({block:'nearest',inline:'nearest'})}
  return true}
 function knDown(){
  const cur=knCur();if(cur==null)return false;
- const fe=document.activeElement,fb=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c],[data-go],[data-nd]');
+ const fe=document.activeElement,fb=fe&&svg.contains(fe)&&fe.closest('[data-k],[data-c],[data-go]');
  const L=knBlocks(),e=(fb&&knSel(fb)===cur?fb:null)||(L.find(x=>x.id===KN.id&&knSel(x.e)===cur)||L.find(x=>knSel(x.e)===cur)||{}).e;if(!e)return false;
  if(e.dataset.k!=null||e.dataset.c!=null){const d=DESC[e.dataset.k!=null?e.dataset.k:'c:'+e.dataset.c];if(!d)return false;descGo(d);return true}
- go(e.dataset.go||'cpu');return true}
+ go(e.dataset.go);return true}
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
  const t=e.target;if(t&&t.closest&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable||t.closest('[contenteditable=""],[contenteditable="true"],[role=listbox],[role=menu],[role=slider],[role=tablist],[role=radiogroup],[role=combobox],[role=spinbutton],[role=grid],[role=dialog],[aria-modal="true"],dialog')))return;
  if(document.getElementById('xsh-tour')||document.querySelector('.xsh-back,#xsh-menu,dialog[open],[aria-modal="true"]')||sideEl.classList.contains('open'))return;
  const k=e.key.length===1?e.key.toLowerCase():e.key;
- if(k==='Backspace'){e.preventDefault();if(S.lvl!=='cluster')document.getElementById('lvUp').click();return}
+ if(k==='Backspace'){e.preventDefault();if(S.lvl!=='cpu')document.getElementById('lvUp').click();return}
  const dir={ArrowUp:'u',w:'u',ArrowDown:'d',s:'d',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r'}[k];
  if(dir){
   const tr=S.lvl==='core'&&TR.ins?1:S.lvl==='cpu'&&CT.sc?2:0;
   if(tr){if(k==='a'||k==='d'){e.preventDefault();const st=k==='d'?1:-1;if(tr===1){stopTimer();step(st)}else{ctStop();ctStep(st)}}return}
   if(knCur()==null)return;e.preventDefault();e.stopImmediatePropagation();knMove(dir);return}
  if(k==='Enter'){if(t!==document.body&&t!==document.documentElement&&!(svg.contains(t)))return;
-  const fb=svg.contains(t)&&t.closest('[data-k],[data-c],[data-go],[data-nd]'),cur=knCur();
+  const fb=svg.contains(t)&&t.closest('[data-k],[data-c],[data-go]'),cur=knCur();
   if(cur==null||(fb&&knSel(fb)!==cur))return;
   if(knDown()){e.preventDefault();e.stopImmediatePropagation()}}
 },true);
@@ -2824,9 +2756,9 @@ const SIDE=[
  {g:'Inside the Kunminghu V2 chip',lvl:'cpu',it:[['ctr','Follow a memory request'],['ctr-int','Delivering an interrupt'],['cx','Where copies live'],['cc','Two cores, one cache line'],['cbk','Which L3 bank?'],['csh','Sharing the L3'],['cfs','False sharing'],['cam','Address map'],['cbw','How much bandwidth?'],['cgr','What grows with more cores'],['cpf','Prefetching'],['cat','Where atomics run'],['cmo','Memory ordering'],['clt','Typical latencies'],['cly','Compare chip layouts']]},
  {g:'Inside the Kunminghu V2 core',lvl:'core',it:[['trace','Follow an instruction'],['meter','Width meter'],['uj','Unit traffic jam'],['dp','Waiting on a result'],['bm','Wrong branch guess'],['rn','Register renaming'],['sf','A load reading a store'],['rf','Fill the reorder buffer'],['cl','Cache ladder'],['kfe','Compressed instructions'],['kbp','Train the branch predictor'],['kfu','Instruction fusion'],['kvu','Vector micro-ops'],['kmv','Moves for free'],['kiq','Issue queues'],['ksw','Wakeup: back-to-back issue'],['ksc','Four schedulers, one dispatch'],['klm','When a load misses'],['ktl','Virtual to physical'],['kex','Precise exceptions'],['ktd','Where the cycles go']]},
  {g:'Related guides',ln:[['l2-chi-l3-guide/index.html','CHI Link'],['scheduler-guide/index.html','Inside the schedulers','RELS'],['core-blocks/index.html','Inside each core block'],['pipeline-chart/index.html','Instruction Pipeline Diagram (Konata style)']]},
- {g:'Build and compare',it:[['build','Build a machine'],['distance','The real difference is distance'],['sbs','Side by side'],['ccl','"Cluster" can also mean a group of cores']]}];
+ {g:'Build and compare',it:[['build','Build a machine'],['distance','The real difference is distance'],['sbs','Side by side']]}];
 const sideEl=document.getElementById('side'),sideL=document.getElementById('sideL'),sideT=document.getElementById('sideT'),sideF=document.getElementById('sideF'),sideB=document.getElementById('sideB'),sideMQ=matchMedia('(max-width:1099px)');
-const LVN={cluster:['Cluster','var(--blue)'],cpu:['CPU','var(--amber)'],core:['Core','var(--red)']};
+const LVN={cpu:['CPU','var(--amber)'],core:['Core','var(--red)']};
 sideL.innerHTML=SIDE.map((g,gi)=>g.ln?`<div class="sideg" data-gi="${gi}">${g.g}</div>`+g.ln.map(([h,t,r])=>`<a href="${h}" data-gi="${gi}" data-rel="${r||'REL'}">${t}</a>`).join(''):g.lv?`<div class="sideg" data-gi="${gi}">${g.g}</div><div class="sidelv" data-gi="${gi}">${Object.entries(LVN).map(([k,[l,c]])=>`<button type="button" data-lv="${k}" style="--c:${c}" aria-pressed="false"><i></i>${l}</button>`).join('')}</div>`
  :`<div class="sideg" data-gi="${gi}">${g.g}${g.lvl?`<small data-cn="${g.lvl}"></small>`:''}</div>`+g.it.map(([id,t])=>`<a href="#${id}" data-s="${id}" data-gi="${gi}"${g.lvl?` data-lvl="${g.lvl}"`:''}>${t}</a>`).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
 const sideLinks=[...sideL.querySelectorAll('a[data-s]')];
@@ -2913,13 +2845,13 @@ const isBlank=e=>{if(e.button!==0||e.defaultPrevented)return false;const t=e.tar
  if(t.closest('a,button,input,select,textarea,label,summary,option,[tabindex],[role=button],[contenteditable],.panel,.side,.sidefab,.sidebk,dialog'))return false;
  const s=getSelection&&getSelection();return !(s&&!s.isCollapsed&&String(s).trim())};
 document.addEventListener('click',e=>{if(!isBlank(e))return;let ch=false;
- if(S.lvl==='core'&&TR.sel){TR.sel=null;ch=true}if(S.lvl==='cpu'&&CP.sel){CP.sel=null;ch=true}if(S.lvl==='cluster'&&NSEL.sel!==null){NSEL.sel=null;ch=true}
+ if(S.lvl==='core'&&TR.sel){TR.sel=null;ch=true}if(S.lvl==='cpu'&&CP.sel){CP.sel=null;ch=true}
  if(ch){refresh();if(window.SIDE_OK)sideSync()}});
 sideApply();window.SIDE_OK=true;sideSync();
 }
 /* reserve the same header height on every guide page, so titles and the Up button line up across pages:
    each page measures all four headers (title, subtitle, intro, plus the fixed gap to its Up) and pads its intro to the tallest */
-const XS_HEAD=["<h1>XiangShan Kunminghu V2 Interactive Guide</h1><p class=\"kick\">Core, CPU and cluster, one inside the other</p><p class=\"lead\">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. A cluster is many separate computers joined by a network. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU and the cluster.</p>", "<h1>Core blocks</h1><p class=\"lead\">One level below the core diagram of the XiangShan Kunminghu V2 Interactive Guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>", "<h1>The four schedulers</h1><p class=\"lead\">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>", "<h1>CHI Link</h1><p class=\"lead\">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>"],XS_TAIL=[20, 12, 12, 12];
+const XS_HEAD=["<h1>kmh_core_cpu_guide</h1><p class=\"kick\">XiangShan Kunminghu V2: the core, and the CPU around it</p><p class=\"lead\">A core runs instructions. A CPU is the chip that holds several cores and their shared cache. The guide opens on the core: click a block to read about it, double-click it (or click its ›) to go one level down, and use Up to go out to the CPU.</p>", "<h1>Core blocks</h1><p class=\"lead\">One level below the core diagram of the kmh_core_cpu_guide. Each block of the XiangShan Kunminghu V2 core is drawn here as the parts inside it, with arrows for what flows between them. Use Up to return to the core and pick another block. Click a part for its details. Every fact links to the lines of code it comes from.</p>", "<h1>The four schedulers</h1><p class=\"lead\">In XiangShan Kunminghu V2, every micro-op waits in an issue queue until its source values are ready, then issues to an execution unit. The backend groups its 19 issue queues into four schedulers: integer, floating point, vector and memory. A single click on any block shows its details; a double-click on a scheduler or a queue, or a click on the › at its right edge, goes one level deeper.</p>", "<h1>CHI Link</h1><p class=\"lead\">In XiangShan Kunminghu V2, each core's L2 cache talks to everything below it through one AMBA CHI port. The L2 acts as a request node, and in XiangShan's reference SoC the L3 (OpenLLC) is the home node that keeps all cores coherent. Click any block for its details. Double-click a block with a ›, or click the › itself, to open that level.</p>"],XS_TAIL=[20, 12, 12, 12];
 function xsHead(){try{const lead=document.querySelector('header .lead');if(!lead)return;const host=lead.parentNode;lead.style.minHeight='';
  const m=document.createElement('div');m.setAttribute('aria-hidden','true');m.style.cssText='height:0;overflow:hidden;visibility:hidden';
  m.innerHTML=XS_HEAD.map(h=>'<div style="display:flow-root">'+h+'</div>').join('');host.appendChild(m);
@@ -2981,8 +2913,8 @@ xsAlign(false);addEventListener('load',()=>xsAlign(true));
  place();addEventListener('resize',place);addEventListener('load',place);document.fonts&&document.fonts.ready.then(place);
  if(window.ResizeObserver)new ResizeObserver(place).observe(document.body);
  sel.addEventListener('change',()=>{const to=sel.value;if(to===BR)return;try{const u=document.getElementById('lvUp')||document.getElementById('up');sessionStorage.setItem('xsUpY',String(Math.round(u.getBoundingClientRect().top)))}catch(e){}
-  /* the main page keeps its current level (cluster, CPU or core), which is not in the URL once you move between levels */
-  let q=location.search;if(!rel.length){try{const up=document.getElementById('lvUp');if(up){const l=up.style.visibility==='hidden'?'cluster':{cpu:'core',cluster:'cpu'}[up.dataset.to];if(l){const u=new URLSearchParams(location.search);u.set('l',l);q='?'+u}}}catch(e){}}
+  /* the main page keeps its current level (CPU or core), which is not in the URL once you move between levels */
+  let q=location.search;if(!rel.length){try{const up=document.getElementById('lvUp');if(up){const u=new URLSearchParams(location.search);u.set('l',up.style.visibility==='hidden'?'cpu':'core');q='?'+u}}catch(e){}}
   location.href=root+(to==='v3'?'v3/':'')+rel.map(s=>s+'/').join('')+file+q+location.hash});
  /* Compare mode: the script that marks the drawings, from the site root; it fetches the diff data itself when Compare is on */
  window.XS_BRCFG={br:BR,depth:DEPTH};const pre=DEPTH?'../'.repeat(DEPTH):'./';

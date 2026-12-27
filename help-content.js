@@ -14,7 +14,8 @@ vars:{
 
 /* 9 stops, the agreed plan of 7 with the descent split in three (down, iq, same):
    6 on the main page Core level (what + try, src, side, scen + try, branch, down + try), 2 on the Schedulers guide
-   (iq + try, same), 1 for the CPU and cluster levels (up + try, then the zoom buttons). */
+   (iq + try, same), 1 for the CPU level (up + try, then the zoom buttons).
+   The tour plays by itself: each step stays as long as its text takes to read, and a "Try it" is done for the reader. */
 tour:[
  {id:'what',page:'main',level:'core',target:'#zoom',place:'right',
   title:'XiangShan Kunminghu {name}, drawn from the RTL',
@@ -28,15 +29,15 @@ tour:[
 
  {id:'side',page:'main',level:'core',target:'fn:sideTarget',prep:'fn:sidePrep',place:'right',
   title:'Sections and search',
-  text:'<p>The sidebar lists every section: the drawing, the scenarios for the chip and the core, the related guides (<i>CHI Link</i>, <i>Inside the schedulers</i>, <i>Inside each core block</i>) and <i>Build and compare</i>. With a block selected it lists only that block’s; <b>Show all</b> brings the rest back.</p><p><b>Search</b> filters the list<span class="xsh-kb">; <kbd>Enter</kbd> opens the first match</span>. <b>Cluster · CPU · Core</b> switch level.</p>'},
+  text:'<p>The sidebar lists every section: the drawing, the scenarios for the chip and the core, the related guides (<i>CHI Link</i>, <i>Inside the schedulers</i>, <i>Inside each core block</i>) and <i>Build and compare</i>. With a block selected it lists only that block’s; <b>Show all</b> brings the rest back.</p><p><b>Search</b> filters the list<span class="xsh-kb">; <kbd>Enter</kbd> opens the first match</span>. <b>CPU · Core</b> switch level.</p>'},
 
  {id:'scen',page:'main',level:'core',target:'#trace',prep:'fn:scenPrep',place:'bottom',
   title:'Animated scenarios',
   text:'<p>Each scenario animates one behaviour, cycle by cycle, with the RTL’s parameters. <b>Follow an instruction</b> traces one instruction through the core.</p>',
   try:{event:'click',target:['#ins button[data-t="add"]','#ins button[data-t="mul"]','#ins button[data-t="br"]','#ins button[data-t="ld"]','#ins button[data-t="st"]','#ins button[data-t="fma"]','#ins button[data-t="vadd"]'],
    prompt:'Try it: pick <b>Add</b>, or any example.',expect:'fn:tracing',
-   then:{target:'#tctl',dim:false,place:'top-end',align:'end',
-    text:'<p>Now step it with <b>Next</b><span class="xsh-kb"> or <kbd>→</kbd></span>: the drawing above lights the block the instruction is in, and the panel explains that stage. <b>Play</b> runs it. The other scenarios work the same way.</p>'}}},
+   then:{target:'#tctl',dim:false,place:'top-end',align:'end',auto:'fn:tracePlay',
+    text:'<p>The buttons marked here move the instruction: <b>Play</b> runs it, <b>Back</b> and <b>Next</b> step it<span class="xsh-kb">, as do <kbd>←</kbd> <kbd>→</kbd></span>. The drawing above lights the block the instruction is in, and the panel explains that stage. The other scenarios work the same way.</p>'}}},
 
  {id:'branch',page:'main',level:'core',target:'#xsbr',place:'bottom',
   title:'Branch and Compare',
@@ -56,14 +57,14 @@ tour:[
 
  {id:'same',page:'sched',level:'iq:*',target:['#up','#zoom'],place:'right',
   title:'Inside one issue queue',
-  text:'<p>Its entries, wakeup and age-based select. Every <b>›</b> works this way: core blocks open <i>Inside each core block</i>; the L2 and the CHI port open <i>CHI Link</i>.</p><p><b>↑ Up</b> goes back one level. <b>Next</b> takes you back to the core.</p>'},
+  text:'<p>Its entries, wakeup and age-based select. Every <b>›</b> works this way: core blocks open <i>Inside each core block</i>; the L2 and the CHI port open <i>CHI Link</i>.</p><p><b>↑ Up</b> goes back one level. The tour goes back to the core next.</p>'},
 
  {id:'up',page:'main',level:'*',target:'fn:upZoom',place:'right',
-  title:'Up: the chip and the cluster',
-  text:'<p><b>↑ Up</b> goes out a level: first the CPU chip (core tiles with their L2s, the shared L3, the crossbar), then a cluster of machines on a network. Tile and machine counts there are sliders, not the config.</p>',
-  try:{event:'click',target:'fn:upBtn',prompt:'Try it: {click} <b>↑ Up</b> twice.',expect:{level:'main:cluster'},doit:'fn:upTwice',
-   then:{title:'The cluster, and the way back',target:'fn:zoomBtns',place:'right',
-    text:'<p><b>Cluster · CPU · Core</b> in the sidebar (<b>Sections</b> on a narrow screen) jump straight to a level; <b>Core</b> takes you back.</p><p>The <b>?</b> button lists every control on each page<span class="xsh-kb"> (or press <kbd>?</kbd>)</span>.</p>'}}}
+  title:'Up: the CPU chip',
+  text:'<p><b>↑ Up</b> goes out a level, to the CPU chip: core tiles with their L2s, the crossbar and the shared L3. The number of core tiles is a slider (<i>Build a machine</i>), not the config.</p>',
+  try:{event:'click',target:'fn:upBtn',prompt:'Try it: {click} <b>↑ Up</b>.',expect:{level:'main:cpu'},
+   then:{title:'The chip, and the way back',target:'fn:zoomBtns',place:'right',
+    text:'<p><b>CPU · Core</b> in the sidebar (<b>Sections</b> on a narrow screen) jump straight to a level; <b>Core</b> takes you back.</p><p>The <b>?</b> button lists every control on each page<span class="xsh-kb"> (or press <kbd>?</kbd>)</span>.</p>'}}}
 ],
 
 fn:{
@@ -87,15 +88,15 @@ fn:{
  upBtn(api){const u=api.q('#lvUp');return u&&getComputedStyle(u).visibility!=='hidden'?u:null},
  /* Up and the drawing it changes */
  upZoom(api){const u=this.upBtn(api),z=api.q('#zoom');return u?[u,z]:z},
- upTwice(api){const u=this.upBtn(api);if(!u)return;u.click();
-  setTimeout(()=>{if(api.level()==='cpu'){const v=this.upBtn(api);if(v)v.click()}},700)},
- /* the Cluster · CPU · Core buttons; on narrow screens (they are in the Sections drawer) the cluster drawing */
+ /* while the tour plays, the traced instruction plays too; it stops when the tour is paused or leaves the step */
+ tracePlay(api){const b=api.q('#tplay'),on=()=>b&&/pause/i.test(b.textContent);if(b&&!on())b.click();return ()=>{if(on())b.click()}},
+ /* the CPU · Core buttons; on narrow screens (they are in the Sections drawer) the drawing */
  zoomBtns(api){const z=api.qa('#sideL button[data-lv]').filter(api.visible);if(z.length)return z;
   return api.q('#zoom')}
 },
 
 sheetTitles:{
- main:'Main page (cluster, CPU and core levels) on {branch}',
+ main:'Main page (CPU and core levels) on {branch}',
  cb:'Core blocks page on {branch}',
  sched:'Schedulers guide on {branch}',
  chi:'CHI Link guide (L2, CHI, L3) on {branch}',
@@ -106,19 +107,18 @@ sheetTitles:{
 sheets:{
  main:[
   ['Top controls'],
-  ['<b>?</b>','This list, and the 6-min tour','<kbd>?</kbd>'],
+  ['<b>?</b>','This list, and the tour','<kbd>?</kbd>'],
   ['<b>Compare</b>','Mark blocks against {other}: + new, Δ changed, − gone; unchanged blocks fade. Stays on across pages',''],
   ['<b>{chips}</b> chips','(Compare on) Blocks only the other branch has; {click} one for a note',''],
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the blocks it names',''],
   ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; you stay on the same level',''],
-  ['<b>↑ Up</b>','Out one level: core → CPU → cluster',''],
+  ['<b>↑ Up</b>','Out one level: from the core to the CPU',''],
   ['<b>Instruction Pipeline Diagram</b>','51 functions such as memcpy, gemm and a JPEG transform, or your own code, on the real core, cycle by cycle',''],
   ['Drawing'],
   ['{Click} a block','Its facts and Scala sources in the panel; the sidebar narrows to its sections','<kbd>Tab</kbd> <kbd>Enter</kbd>'],
   ['{Dbl}, or {click} <b>›</b>','Open the block’s own drawing: Core blocks, Schedulers or CHI Link page. <b>Go inside … ›</b> in the panel does the same',''],
   ['{Click} empty space','Clear the selection; so does <b>Back to …</b> in the panel',''],
   ['CPU level','{Click} a tile, L2 or L3 for details; {dbl} a core: core level; the crossbar: CHI Link page',''],
-  ['Cluster level','{Click} a node for details; {dbl} a CPU chip to open it',''],
   ['Panel'],
   ['<i>File.scala, lines a–b</i>','Open the source on GitHub at commit {commit}',''],
   ['<b>Zoom out / Zoom in</b>','Up / one level in (nothing selected)',''],
@@ -126,7 +126,7 @@ sheets:{
   ['Sidebar toggle','Collapse or expand the sections sidebar','','desk'],
   ['<b>Sections</b> (narrow screens)','Open the sidebar as a drawer','<kbd>Esc</kbd> closes'],
   ['<b>Search</b>','Filter the sections; Enter opens the first match','<kbd>Enter</kbd>'],
-  ['<b>Cluster · CPU · Core</b>','Jump to that level',''],
+  ['<b>CPU · Core</b>','Jump to that level',''],
   ['Section links','Scroll to a section; one of another level switches level first',''],
   ['<b>Sections for … · Show all</b>','With a block selected, only its sections; Show all lists them all',''],
   ['Related guides','Open the CHI Link, Schedulers, Core blocks or Instruction Pipeline Diagram page',''],
@@ -138,7 +138,7 @@ sheets:{
   ['<b>Follow a request</b> (CPU)','Step a memory request or an interrupt across the chip; Stop ends it','<kbd>←</kbd> <kbd>→</kbd>'],
   ['Other scenarios','Chips pick a case, Back / Play / Next step it, sliders set inputs',''],
   ['Links in a scenario','E.g. <b>Open the integer scheduler</b>: open the related page or level',''],
-  ['<b>Build a machine</b>','Sliders and presets set the cluster that is drawn',''],
+  ['<b>Build a machine</b>','Sliders and presets set the number of CPUs and cores; the CPU drawing shows that many core tiles',''],
   ['Keyboard','desk'],
   ['<kbd>Tab</kbd>, <kbd>Enter</kbd> / <kbd>Space</kbd>','Move to a block and select it',''],
   ['<kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>','With a block selected: select the nearest block that way',''],
@@ -148,7 +148,7 @@ sheets:{
  ],
  cb:[
   ['Top controls'],
-  ['<b>?</b>','This list, and the 6-min tour','<kbd>?</kbd>'],
+  ['<b>?</b>','This list, and the tour','<kbd>?</kbd>'],
   ['<b>Compare</b>','Mark parts against {other}: + new, Δ changed, − gone; unchanged parts fade. Stays on across pages',''],
   ['<b>{chips}</b> chips','(Compare on) Parts only the other branch has; {click} one for a note',''],
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the parts it names',''],
@@ -168,8 +168,8 @@ sheets:{
   ['<b>Sections</b> (narrow screens)','Open the sidebar as a drawer','<kbd>Esc</kbd> closes'],
   ['<b>Search</b>','Filter the list; Enter opens the first match','<kbd>Enter</kbd>'],
   ['<b>Inside each core block</b>','Draw another block of the core; Schedulers and L2 open their guides',''],
-  ['<b>Cluster · CPU · Core</b>','Open the main page at that level',''],
-  ['Main page sections','Open that section of the main page (chip, core and cluster scenarios)',''],
+  ['<b>CPU · Core</b>','Open the main page at that level',''],
+  ['Main page sections','Open that section of the main page (chip and core scenarios)',''],
   ['Related guides','Open the CHI Link or Schedulers guide',''],
   ['Sources (page end)','The repositories at the pinned commits',''],
   ['Keyboard','desk'],
@@ -178,7 +178,7 @@ sheets:{
  ],
  sched:[
   ['Top controls'],
-  ['<b>?</b>','This list, and the 6-min tour','<kbd>?</kbd>'],
+  ['<b>?</b>','This list, and the tour','<kbd>?</kbd>'],
   ['<b>Compare</b>','Mark blocks against {other}: + new, Δ changed, − gone; unchanged blocks fade. Stays on across pages',''],
   ['<b>{chips}</b> chips','(Compare on) Blocks only the other branch has; {click} one for a note',''],
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the blocks it names',''],
@@ -195,7 +195,7 @@ sheets:{
   [{v2:'<b>See all four schedulers</b>',v3:'<b>See all three schedulers</b>'},'Back to the overview; <b>Up to the …</b> goes up one level',''],
   ['<b>Back to …</b>','Clear the selection',''],
   ['<i>File.scala L…</i>','Open the source on GitHub at commit {commit}',''],
-  ['<b>← XiangShan Kunminghu {name} …</b>','Back to the main page',''],
+  ['<b>← kmh_core_cpu_guide</b>','Back to the main page',''],
   ['Scenarios'],
   ['<b>Prev · Next · Reset</b>','Step the cycle-by-cycle examples; chips pick the case',''],
   ['Dispatch chips and sliders','Pick uops and queue fill; see which queue each uop goes to',''],
@@ -211,7 +211,7 @@ sheets:{
  ],
  chi:[
   ['Top controls'],
-  ['<b>?</b>','This list, and the 6-min tour','<kbd>?</kbd>'],
+  ['<b>?</b>','This list, and the tour','<kbd>?</kbd>'],
   ['<b>Compare</b>','Mark blocks against {other}: + new, Δ changed, − gone; unchanged blocks fade. Stays on across pages',''],
   ['<b>{chips}</b> chips','(Compare on) Blocks only the other branch has; {click} one for a note',''],
   ['<b>What changed here</b>','(Compare on) {Click} a line to ring the blocks it names',''],
@@ -226,7 +226,7 @@ sheets:{
   ['<b>Zoom into … ›</b>','Same as a {dbl}',''],
   ['<b>Up to the … / See the whole path</b>','Out one level, or back to the whole path',''],
   ['<b>Back to …</b>','Clear the selection',''],
-  ['<b>← XiangShan Kunminghu {name} …</b>','Back to the main page',''],
+  ['<b>← kmh_core_cpu_guide</b>','Back to the main page',''],
   ['Scenarios'],
   ['<b>Follow a transaction</b>','Pick one, then Back · Play · Next, or {click} a message in the chart','<kbd>Enter</kbd> on a step'],
   ['<b>Which slice, which TxnID</b>','Type an address or pick a preset: its L2 slice and CHI TxnID; chips pick the sender and CHI issue, the slider the MSHR',''],
@@ -244,7 +244,7 @@ sheets:{
  ],
  pipe:[
   ['Top controls'],
-  ['<b>?</b>','This list, and the 6-min tour','<kbd>?</kbd>'],
+  ['<b>?</b>','This list, and the tour','<kbd>?</kbd>'],
   ['<b>Compare</b>','Show the V2 and V3 charts together on one cycle scale (memcpy only); they scroll and zoom together. Stays on across pages',''],
   ['<b>Branch</b>','Switch kunminghu-v2 / kunminghu-v3; the copy, view, zoom and selection stay',''],
   ['<b>↑ Up</b>','Back to the core drawing on the main page',''],
@@ -257,7 +257,10 @@ sheets:{
   ['<b>Konata log</b>','The trace of this chart as a Kanata log file',''],
   ['<b>Open log</b>','Draw any Konata log of RISC-V code, or drop the file on the chart. Its stage names are translated to the ones of the guide, and you can change that in the panel. The file stays in this browser',''],
   ['<b>Full screen</b>','Only the diagram, over the whole screen or window. <b>Details</b> adds the panel beside it','<kbd>Esc</kbd> leaves'],
+  ['<b>Undo zoom</b>','Back to the view before the last zoom by dragging',''],
   ['Chart'],
+  ['Letters and numbers','<b>F 1 2 3</b>: the letter is the first cycle of a stage, the numbers count the cycles since then',''],
+  ['Drag across the chart','Hold the left button and draw a section of cycles; let go to zoom in to it','<kbd>Esc</kbd> cancels','desk'],
   ['Hover','Name the row, cycle and stage above the chart','','desk'],
   ['{Click} a cell','Its micro-op, every stage with its cycles, and links to the matching blocks in the panel',''],
   ['{Click} a row label','Select the whole row',''],

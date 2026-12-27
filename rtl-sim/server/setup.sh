@@ -8,7 +8,7 @@ HERE=$(dirname "$(realpath "$0")"); SIM=$(dirname "$HERE"); ADDR=${1:-}
 [ "$(id -u)" = 0 ] || die "run it with sudo"
 [ "$(uname -m)" = x86_64 ] || die "this machine is $(uname -m). The simulator needs an Intel or AMD processor (x86_64)"
 [[ $ADDR =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$ ]] || die "give the address of the machine, for example: sudo bash setup.sh sim.example.com"
-[ "$SIM" = /opt/core-cpu-cluster/rtl-sim ] || die "the project must be in /opt/core-cpu-cluster (it is in $(dirname "$SIM"))"
+[ "$SIM" = /opt/kmh_core_cpu_guide/rtl-sim ] || die "the project must be in /opt/kmh_core_cpu_guide (it is in $(dirname "$SIM"))"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q

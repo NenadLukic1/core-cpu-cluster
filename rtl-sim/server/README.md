@@ -17,27 +17,27 @@ Do not offer the `emu` files for download: they contain OpenNCB, which has no li
 On the server:
 
 ```
-sudo git clone https://github.com/NenadLukic1/core-cpu-cluster /opt/core-cpu-cluster
+sudo git clone https://github.com/NenadLukic1/kmh_core_cpu_guide /opt/kmh_core_cpu_guide
 ```
 
 From your computer, copy the simulators to it. Any name that starts with `emu` works:
 
 ```
-scp emu*.xz root@sim.example.com:/opt/core-cpu-cluster/rtl-sim/
+scp emu*.xz root@sim.example.com:/opt/kmh_core_cpu_guide/rtl-sim/
 ```
 
 On the server again:
 
 ```
-sudo bash /opt/core-cpu-cluster/rtl-sim/server/setup.sh sim.example.com
-sudo python3 /opt/core-cpu-cluster/rtl-sim/server/server.py add ana
+sudo bash /opt/kmh_core_cpu_guide/rtl-sim/server/setup.sh sim.example.com
+sudo python3 /opt/kmh_core_cpu_guide/rtl-sim/server/server.py add ana
 ```
 
 `setup.sh` installs the packages, unpacks the simulators, tries every simulator in the sandbox, and starts the service. It replaces `/etc/caddy/Caddyfile` (an existing one is kept next to it), so use a machine that has no other websites. `add` prints the access key once; give it to that person privately.
 
 Then open the guide with the address at the end, once per browser. **Run your own code** appears, and the editor asks for the key:
 
-`https://nenadlukic1.github.io/core-cpu-cluster/pipeline-chart/?server=https://sim.example.com`
+`https://nenadlukic1.github.io/kmh_core_cpu_guide/pipeline-chart/?server=https://sim.example.com`
 
 To show the editor to every visitor, put the address into `SERVER` in `pipeline-chart/own.js`. A key is still needed.
 
@@ -45,7 +45,7 @@ To show the editor to every visitor, put the address into `SERVER` in `pipeline-
 
 - Keys: `sudo python3 server.py list`, `add NAME` (again: a new key replaces the old one), `remove NAME`. A removed key stops working at once.
 - Log: `journalctl -u xs-server` has names, times and results, never code.
-- Update: `sudo git -C /opt/core-cpu-cluster pull`, then run `setup.sh` again.
+- Update: `sudo git -C /opt/kmh_core_cpu_guide pull`, then run `setup.sh` again.
 
 ## The time estimate
 

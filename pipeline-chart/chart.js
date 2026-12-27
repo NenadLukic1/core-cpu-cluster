@@ -126,7 +126,8 @@ window.XS_PIPELINKS={links,kinds:Object.keys(KN),stages:ST.map(s=>s[0])};   /* f
 /* ---------- state ---------- */
 const Q=new URLSearchParams(location.search);
 const S={run:Q.get('run')==='cold'?'cold':'warm',m:'memcpy',g:Q.get('g')==='1',z:null,cmp:false,sel:null,st:null,note:null,src:null,hov:null};
-{const z=Q.get('z');if(z==='fit')S.z='fit';else if(z!=null&&+z>=3&&+z<=28)S.z=+z;
+const ZMAX=64;   /* px per cycle, at most */
+{const z=Q.get('z');if(z==='fit')S.z='fit';else if(z!=null&&+z>=3&&+z<=ZMAX)S.z=+z;
  try{S.cmp=localStorage.getItem('xs-compare')==='1'}catch(e){}
  const r=Q.get('rr'),c=Q.get('c'),M=main();if(r!=null&&/^\d+$/.test(r)&&+r<P.traces[M][S.run].rows.length)S.sel={b:M,r:+r,c:c!=null&&/^\d+$/.test(c)?clampC(M,+r,+c):null}}
 function clampC(b,r,c){const g=SEG[b][S.run][r],e=g[g.length-1];return Math.max(g[0].x,Math.min(c,e.x+e.d-1))}
@@ -147,7 +148,10 @@ const segAt=(b,r,c)=>c==null?null:SEG[b][S.run][r].find(s=>c>=s.x&&c<s.x+s.d)||n
 const zoom=$('#zoom'),pread=$('#pread'),panel=$('#panel'),fig=$('#zfig');
 const N=()=>Math.max(...shown().map(b=>P.traces[b][S.run].cycles));
 let cw=12;
-const segHTML=(b,r,s,l)=>`<span class="s s-${s.k}${WAIT[s.k]?' w8':''}" id="x-${b}-${r}-${s.k}" role="gridcell" aria-label="${esc(ST[SI[s.k]][1])}, ${s.d>1?`cycles ${s.x} to ${s.x+s.d-1}`:'cycle '+s.x}" data-r="${r}" data-k="${s.k}" data-x="${s.x}" data-d="${s.d}" style="--x:${s.x};--d:${s.d}${l==null?'':';--l:'+l}">${s.k.repeat(s.d)}</span>`;
+/* the text of a stage, as in Konata: its letter in the first cycle, then how many cycles have passed since: F 1 2 3. Numbers with 2, 3 or 4 digits
+   are runs of their own (class n2, n3, n4), because one letter-spacing fits one width */
+const NUM=['','123456789'],nums=d=>{let h=NUM[1].slice(0,d-1);for(let k=2,a=10;a<d;k++,a*=10){const z=Math.min(d,a*10);h+=`<i class="n${k}">`+(NUM[k]||=Array.from({length:a*9},(_,i)=>a+i).join(' ')).slice(0,(z-a)*(k+1)-1)+'</i>'}return h};
+const segHTML=(b,r,s,l)=>`<span class="s s-${s.k}${WAIT[s.k]?' w8':''}" id="x-${b}-${r}-${s.k}" role="gridcell" aria-label="${esc(ST[SI[s.k]][1])}, ${s.d>1?`cycles ${s.x} to ${s.x+s.d-1}`:'cycle '+s.x}" data-r="${r}" data-k="${s.k}" data-x="${s.x}" data-d="${s.d}" style="--x:${s.x};--d:${s.d}${l==null?'':';--l:'+l}">${s.k+(l==null?nums(s.d):'')}</span>`;
 const lab=r=>{const t=r.text?r.text:r.n===1?src(1).split(', ').slice(0,2).join(', '):src(r.n),i=t.indexOf(' ');return i<0?esc(t):`${esc(t.slice(0,i))}<span class="op">${esc(t.slice(i))}</span>`};
 /* printed once: in the chart's header, or above both charts with Compare on */
 /* the name of the program in chart u */
@@ -167,7 +171,7 @@ function chart(b){const R=rowsOf(b),G=SEG[b][S.run];let h='',it=null;
  return `<div class="pc" data-br="${b}"><div class="phead"><p><b>${ANY(b)?esc(progN())+(P.traces.u.warm&&P.traces.u.cold?', '+S.run:''):`${b==='u'?esc(progN())+' on the':'memcpy on the'} ${full(b)}, ${S.run} (${copy(b)})`}:</b> ${last(b,S.run)} cycles ${ANY(b)&&!info().hasC?'from the first stage to the end of the last':'from first fetch to last commit'}.</p>${P.traces[b][S.run].cut?`<p><b>Only the first ${R.length.toLocaleString('en')} of ${P.traces[b][S.run].cut.toLocaleString('en')} rows are drawn.</b> The Konata log has all of them; or use a smaller size.</p>`:''}
 ${two()?'':honest()}</div>
 <div class="psw"><div class="ps" tabindex="0" role="grid" aria-readonly="true" aria-label="Pipeline chart, ${full(b)}, ${S.run} run. Arrow keys move, plus and minus zoom." data-br="${b}"><div class="pi"><div class="prul" aria-hidden="true"><div class="co">Cycle</div><div class="tk"></div></div>${h}</div></div></div></div>`}
-function draw(keep){const old=keep&&$('.ps'),sc=old?[old.scrollLeft,old.scrollTop]:null;
+function draw(keep){ZB=[];zback();const old=keep&&$('.ps'),sc=old?[old.scrollLeft,old.scrollTop]:null;
  {const k=new Set(shown().flatMap(b=>SEG[b][S.run].flatMap(x=>x.map(s=>s.k))));for(const b of $$('#pleg button')){b.hidden=!k.has(b.dataset.k)&&b.dataset.k!=='b';if(b.hidden&&S.st===b.dataset.k)S.st=null}}   /* no key for a stage that these charts do not have */
  fig.classList.toggle('cmp',two());fig.classList.toggle('grpd',S.g);fig.classList.toggle('few',main()==='u'&&rowsOf('u').length<=24);fig.classList.toggle('big',main()==='u'&&rowsOf('u').length>60);
  const Lx=b=>last(b,S.run);
@@ -182,10 +186,10 @@ function heights(){const ps=$$('.ps');if(!two()){fig.style.removeProperty('--mh'
  fig.style.setProperty('--mh',Math.max(S.g?170:Math.min(innerHeight*.46,460),Math.floor((innerHeight-(fig.offsetHeight-ps.reduce((a,p)=>a+p.offsetHeight,0)-$('#pleg2').offsetHeight)-(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)-4)/2))+'px')}
 function size(){const f=fitW(),n=N();cw=S.z==='fit'||S.z==null&&S.g?f:S.z==null?(f>=9?Math.min(f,28):12):S.z;
  const fs=Math.max(6,Math.min(13,cw*1.05)),lt=cw>=5.5,step=cw*5>=24?5:n>2000?50:10;
- for(const p of $$('.ps')){p.style.setProperty('--cw',cw+'px');p.style.setProperty('--n',n);p.style.setProperty('--fs',fs+'px');p.classList.toggle('nolet',!lt);
+ for(const p of $$('.ps')){p.style.setProperty('--cw',cw+'px');p.style.setProperty('--n',n);p.style.setProperty('--fs',fs+'px');p.classList.toggle('nolet',!lt);for(const k of [2,3,4])p.classList.toggle('no'+k,cw<k*4.4);
   let t='';for(let c=0;c<n;c+=step)if((n-c)*cw>=(c>9?19:12))t+=`<span style="--x:${c}">${c}</span>`;p.querySelector('.tk').innerHTML=t}
- $('#zout').disabled=cw<=3.01;$('#zin').disabled=cw>=27.9;$('#zfit').setAttribute('aria-pressed',String(isFit()));heights();
- $('#legz').textContent=lt?'':'Zoom in to see the letters.'}
+ $('#zout').disabled=cw<=3.01;$('#zin').disabled=cw>=ZMAX-.1;$('#zfit').setAttribute('aria-pressed',String(isFit()));heights();
+ $('#legz').textContent=lt&&!S.g?'The letter is the first cycle of a stage; the numbers count the cycles since then.':lt?'':'Zoom in to see the letters and numbers.'}
 /* zoom around the middle of the view (or the selected cell) */
 function setZoom(z){const p=$('.ps'),l=p.querySelector('.co').offsetWidth,vw=p.clientWidth-l;let mid=(p.scrollLeft+vw/2)/cw,at=vw/2;
  if(S.sel&&S.sel.c!=null){const x=(S.sel.c+.5)*cw-p.scrollLeft;if(x>0&&x<vw){mid=S.sel.c+.5;at=x}}
@@ -193,7 +197,18 @@ function setZoom(z){const p=$('.ps'),l=p.querySelector('.co').offsetWidth,vw=p.c
 /* Fit, and back to the place it was pressed from */
 let FS=false,back=0;function toggleFit(){const p=$('.ps');if(!isFit()){back=p.scrollLeft;setZoom('fit');return}
  const keep=S.sel&&S.sel.c!=null;setZoom(Math.min(28,Math.max(12,fitW()*1.25)));if(!keep)p.scrollLeft=back}
-const step=k=>setZoom(Math.max(3,Math.min(28,cw*k)));
+const step=k=>setZoom(Math.max(3,Math.min(ZMAX,cw*k)));
+/* zoom to a section of cycles, a up to (not including) z, drawn with the mouse; "Undo zoom" goes back view by view */
+let ZB=[];const zback=()=>{$('#zback').hidden=!ZB.length};
+function zoomTo(a,z,from){const p=$('.ps'),n=N();if(z-a<4){a=Math.max(0,a-(4-z+a>>1));z=Math.min(n,a+4);a=Math.max(0,z-4)}
+ const l=p.querySelector('.co').offsetWidth,vw=p.clientWidth-l-2;ZB.push([S.z,from==null?p.scrollLeft/cw:from,p.scrollTop]);zback();
+ S.z=Math.max(3,Math.min(ZMAX,vw/(z-a)));size();p.scrollLeft=a*cw-Math.max(0,(vw-(z-a)*cw)/2);
+ /* a section with next to nothing in the rows on screen: go to its first row */
+ const b=p.dataset.br,g=SEG[b][S.run],hit=r=>g[r].length&&g[r][0].x<z&&g[r].at(-1).x+g[r].at(-1).d>a,q=p.getBoundingClientRect(),T=Math.max(q.top+24,0),B=Math.min(q.bottom,innerHeight);
+ let vis=0,on=0;for(const e of p.querySelectorAll('.pr')){const y=e.getBoundingClientRect();if(y.bottom<=T)continue;if(y.top>=B)break;vis++;for(let i=0,r=+e.dataset.r;i<(+e.dataset.n||1);i++)if(hit(r+i)){on++;break}}
+ if(on<Math.max(2,vis*.1)){const r=g.findIndex((x,i)=>hit(i)),e=r>=0&&rowEl(p,r);if(e){p.scrollTop=e.offsetTop-24;pageTo(b,r)}}
+ mark();setURL()}
+function unzoom(){const v=ZB.pop();if(!v)return;zback();S.z=v[0];size();const p=$('.ps');p.scrollLeft=v[1]*cw;p.scrollTop=v[2];mark();setURL();if(!ZB.length)$('#zfit').focus({preventScroll:true})}
 
 /* ---------- marks: selected row and cell, source line, note ---------- */
 const rowEl=(p,r)=>p.querySelector(`.pr[data-r="${r}"]`)||[...p.querySelectorAll('.pr.g')].find(e=>r>=+e.dataset.r&&r<+e.dataset.r+ +e.dataset.n);
@@ -230,7 +245,7 @@ function pageTo(b,r){if(FS)return;const p=$(`.ps[data-br="${b}"]`),e=p&&rowEl(p,
 /* ---------- one line under the chart ---------- */
 function say(b,r,c){const R=rowsOf(b)[r],s=segAt(b,r,c);return `${two()?brN(b)+' · ':''}${esc(label(R))} · ${where(R)}`+(c==null||c<0?'':` · cycle ${c}`+(s?` · <b>${s.k}</b> ${esc(ST[SI[s.k]][1])}${s.d>1?`, cycle ${c-s.x+1} of ${s.d}`:''}`:''))}
 const TOUCH=matchMedia('(hover:none)').matches;
-function readout(h){pread.innerHTML=h?say(h.b,h.r,h.c):S.sel?say(S.sel.b,S.sel.r,S.sel.c):S.note?'Note: '+esc(S.note.title):S.st?`<b>${S.st}</b> ${esc(ST[SI[S.st]][1])}`:TOUCH?'Tap a cell.':'Hover over or select a cell.'}
+function readout(h){pread.innerHTML=h?say(h.b,h.r,h.c):S.sel?say(S.sel.b,S.sel.r,S.sel.c):S.note?'Note: '+esc(S.note.title):S.st?`<b>${S.st}</b> ${esc(ST[SI[S.st]][1])}`:TOUCH?'Tap a cell.':'Hover over or select a cell, or drag across the chart to zoom in.'}
 
 /* ---------- the details panel ---------- */
 const key=k=>`<span class="s k s-${k}${WAIT[k]?' w8':''}" aria-hidden="true">${k}</span>`;
@@ -307,6 +322,27 @@ function source(keep){prog();
 function pick(e){const row=e.target.closest('.pr');if(!row)return null;const p=row.closest('.ps'),b=p.dataset.br,t=row.querySelector('.pt').getBoundingClientRect();let r=+row.dataset.r;const s=e.target.closest('.s');
  if(row.dataset.n)r+=s?+s.dataset.r-r:Math.max(0,Math.min(+row.dataset.n-1,Math.floor((e.clientY-t.top-1)/(parseFloat(row.style.getPropertyValue('--lh'))||4))));
  let c=e.target.closest('.pl')?null:Math.floor((e.clientX-t.left)/cw);if(c!=null&&(c<0||c>=P.traces[b][S.run].cycles))c=null;return {b,r,c}}
+/* drag with the left mouse button: a band of whole cycles between two lines; letting go zooms in to it, Esc drops it. A press without moving stays a click */
+let DR=null,noClick=false;
+const cycAt=x=>{const p=DR.p,l=p.getBoundingClientRect().left+DR.lab;return Math.max(0,Math.min(N(),(x-l+p.scrollLeft)/cw))};
+const span=()=>{const a=Math.min(DR.c0,DR.c1),z=Math.max(DR.c0,DR.c1);return [Math.floor(a+1e-6),Math.min(N(),Math.max(Math.floor(a+1e-6)+1,Math.ceil(z-1e-6)))]};
+function band(){const [a,z]=span();for(const p of $$('.ps')){let e=p.querySelector('.pdrag');if(!e){e=document.createElement('div');e.className='pdrag';p.firstElementChild.appendChild(e)}
+  e.style.left=`calc(var(--lab) + ${a}*var(--cw))`;e.style.width=`calc(${z-a}*var(--cw))`}
+ pread.innerHTML=`<b>Cycles ${a}–${z-1}</b> (${z-a} cycle${z-a>1?'s':''}). Let go to zoom in to them; Esc cancels.`}
+function dragEnd(ok){const d=DR;if(!d)return;const v=d.on&&span();DR=null;cancelAnimationFrame(d.raf);fig.classList.remove('drag');for(const e of $$('.pdrag'))e.remove();
+ if(!d.on)return;try{zoom.releasePointerCapture(d.id)}catch(e){}noClick=true;setTimeout(()=>{noClick=false});S.hov=null;if(ok)zoomTo(...v,d.from);else for(const p of $$('.ps'))p.scrollLeft=d.from*cw;readout()}
+zoom.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;const t=e.target.closest('.pt,.prul .tk,.ptr'),p=t&&t.closest('.ps');if(!p)return;
+ const lab=p.querySelector('.co').offsetWidth,r=p.getBoundingClientRect();if(e.clientX<r.left+lab||e.clientX>r.left+p.clientWidth||e.clientY>r.top+p.clientHeight)return;
+ DR={p,lab,from:p.scrollLeft/cw,id:e.pointerId,x0:e.clientX,x:e.clientX,on:false};DR.c0=DR.c1=cycAt(e.clientX)});
+zoom.addEventListener('pointermove',e=>{if(!DR||e.pointerId!==DR.id)return;if(!(e.buttons&1)){dragEnd(false);return}DR.x=e.clientX;
+ if(!DR.on){if(Math.abs(DR.x-DR.x0)<6)return;DR.on=true;fig.classList.add('drag');try{zoom.setPointerCapture(DR.id)}catch(x){}
+  /* past the edge of the view, the chart scrolls on */
+  const f=()=>{if(!DR)return;const r=DR.p.getBoundingClientRect(),L=r.left+DR.lab,R=r.left+DR.p.clientWidth,k=DR.x<L?DR.x-L:DR.x>R?DR.x-R:0;if(k){DR.p.scrollLeft+=Math.max(-24,Math.min(24,k/3));DR.c1=cycAt(Math.max(L,Math.min(R,DR.x)));band()}DR.raf=requestAnimationFrame(f)};DR.raf=requestAnimationFrame(f)}
+ const r=DR.p.getBoundingClientRect();DR.c1=cycAt(Math.max(r.left+DR.lab,Math.min(r.left+DR.p.clientWidth,DR.x)));band();e.stopImmediatePropagation()});
+zoom.addEventListener('pointerup',e=>{if(DR&&e.pointerId===DR.id)dragEnd(true)});zoom.addEventListener('pointercancel',()=>dragEnd(false));addEventListener('blur',()=>dragEnd(false));
+addEventListener('pointerup',()=>{if(DR&&!DR.on)DR=null});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&DR&&DR.on){e.preventDefault();e.stopImmediatePropagation();dragEnd(false)}},true);
+addEventListener('click',e=>{if(noClick){noClick=false;e.stopPropagation();e.preventDefault()}},true);
 zoom.addEventListener('click',e=>{const h=pick(e);if(!h)return;const s=segAt(h.b,h.r,h.c);select(h.b,h.r,s?h.c:null)});
 zoom.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const h=pick(e);if(!h){if(S.hov){S.hov=null;readout()}return}
  if(S.hov&&S.hov.b===h.b&&S.hov.r===h.r&&S.hov.c===h.c)return;S.hov=h;readout(h);if(!S.sel&&!S.note&&!S.st)renderPanel(h)});
@@ -336,7 +372,7 @@ panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
 /* ---------- controls above the chart, and the legend ---------- */
 $('#pbar').innerHTML=`<span class="psel"><span id="progl">Program</span> <button type="button" id="prog" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="progl progn"><span id="progn"></span></button></span><span class="pgrp" role="group" aria-label="Which run"><button type="button" class="chip" data-run="warm" title="A later run: caches are filled and most branches are predicted">Warm</button><button type="button" class="chip" data-run="cold" title="The 1st run">Cold</button></span>
 <span class="pgrp" role="group" aria-label="View"><button type="button" class="chip" data-view="all" title="Each piece on its own row, with letters">Every piece</button><button type="button" class="chip" data-view="loop" title="All 4 trips; the 8 pieces of each vle8 and vse8 as thin lanes in one row">Whole loop</button></span>
-<span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button></span>
+<span class="pgrp" role="group" aria-label="Zoom"><button type="button" class="btn sq" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn sq" id="zin" aria-label="Zoom in">+</button><button type="button" class="chip" id="zfit">Fit</button><button type="button" class="chip" id="zback" title="Back to the view before the last zoom by dragging" hidden>Undo zoom</button></span>
 <a class="btn" id="dl" download>Konata log</a>
 <button type="button" class="btn" id="popen" title="Draw a Konata log from your computer. It is read in this browser only. You can also drop it on the chart.">Open log</button>
 <span class="pgrp pfull"><button type="button" class="chip" id="fdet" aria-pressed="false" aria-controls="panel" title="Show the stages and links of the selected instruction beside the chart" hidden>Details</button><button type="button" class="btn" id="full" title="Only the diagram, over the whole screen">Full screen</button></span>`;
@@ -377,7 +413,7 @@ document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!e.target.closest('#
 addEventListener('resize',()=>pop.hidden||place());addEventListener('scroll',e=>{if(!pop.hidden&&e.target!==pl)place()},true);
 $('#pbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.run){const n=S.note;if(n&&n.run&&n.run!==b.dataset.run)S.note=null;setRun(b.dataset.run)}
  else if(b.dataset.view){const g=b.dataset.view==='loop';if(g===S.g&&S.z==null)return;S.g=g;S.z=null;bar();draw();if(S.sel)reveal(S.sel.b,S.sel.r,S.sel.c);else if(S.note&&(S.note.rows||[]).length)reveal(S.note.br||main(),S.note.rows[0],...(S.note.cycles||[]));renderPanel();setURL()}
- else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else if(b.id==='zfit')toggleFit();else if(b.id==='full')fullScr(!FS);else if(b.id==='fdet')details()});
+ else if(b.id==='zin')step(1.25);else if(b.id==='zout')step(.8);else if(b.id==='zfit')toggleFit();else if(b.id==='zback')unzoom();else if(b.id==='full')fullScr(!FS);else if(b.id==='fdet')details()});
 /* only stages that show up somewhere in the traces */
 const USED=new Set(['D']);for(const b in SEG)for(const r in SEG[b])for(const x of SEG[b][r])for(const s of x)USED.add(s.k);
 $('#pleg').innerHTML=ST.filter(s=>USED.has(s[0])).map(s=>`<button type="button" data-k="${s[0]}" aria-pressed="false" title="${esc(s[1])}">${key(s[0])}${LN[s[0]]}</button>`).join('');
@@ -429,7 +465,7 @@ const PATCH={r2:'As shipped, that trace keeps only the first micro-op of a split
 function made(){if(ANY(main())){$('#madeL').innerHTML='<p>This chart was drawn in your browser from the log you opened. The guide did not simulate anything and does not know which design the log comes from.</p>';return}
  const own=main()==='u',D=own?['r'+GB('u')[1]]:order(),loop='The loop is the RVV memcpy shown next to the chart: 512 bytes, VLEN 128, <code>e8, m8</code>, so 128 bytes per trip and 4 trips.',F=(d,f,l)=>`<a href="${XS}blob/${P.rtl[d]}/src/main/scala/xiangshan/${f}#L${l}">${f.split('/').pop()}</a>`,vh=d=>D.length>1?`<h3>${GB(d).toUpperCase()} design</h3>`:'';
 $('#madeL').innerHTML=(own?`<p>${P.user.lib?esc(P.user.title):'Your code'} ran on the same simulator as the memcpy example. A small wrapper calls it ${P.user.lib?'8':'several'} times, with a wait between the runs. Cold is the first run, warm the last.${P.user.made?' '+P.user.made:''}</p>`:`<p>${loop} A small bare-metal program copies the same buffers 12 times, with a wait between the copies, and checks the result at the end. Cold is the 1st copy, warm the 12th.${D.length>1?' V2 and V3 run the same program file.':''}</p>`)+``+D.map(d=>`${vh(d)}
-<p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/core-cpu-cluster/tree/main/rtl-sim">Patches and programs</a>.</p>
+<p>${own?'':RUNS[d]+' '}The design is <a href="${XS}tree/${P.rtl[d]}">XiangShan kunminghu-${GB(d)} at ${P.rtl[d].slice(0,8)}</a> in its full-size configuration, ${P.rtlcfg[d]}, one core, compiled to a simulator with Verilator. The cycles come from XiangShan's own lifetime trace (PerfCCT). ${PATCH[d]} <a href="https://github.com/NenadLukic1/kmh_core_cpu_guide/tree/main/rtl-sim">Patches and programs</a>.</p>
 <table class="ptab"><thead><tr><th scope="col">Stage</th><th scope="col">Meaning in the RTL trace</th></tr></thead><tbody>${LOG[d].map(([k,f,l])=>`<tr><th scope="row">${key(k)}${esc(ST[SI[k]][1])}</th><td>${esc(STX(d,k))} <span class="note">${F(d,f,l)}${d==='r3'&&k==='d'?', logged by our patch':''}</span></td></tr>`).join('')}</tbody></table>`).join('')+`
 <p class="note">A stage lasts until the next recorded one. The trace keeps the first time an instruction reaches a stage, so a retry makes the stage before the next one look longer.</p>`}
 
@@ -437,7 +473,7 @@ $('#madeL').innerHTML=(own?`<p>${P.user.lib?esc(P.user.title):'Your code'} ran o
 const SIDE=[
  {g:'The chart',it:[['explore','Explore the chart'],['watch','What to look for'],['trust','How far to trust this']]},
  {g:'The traces',it:[['konata','Open it in Konata'],['made','How the traces were made']]},
- {g:'Related guides',ln:[['../index.html',`XiangShan Kunminghu ${BR.toUpperCase()} Interactive Guide`],['../scheduler-guide/index.html','Inside the schedulers'],['../core-blocks/index.html','Inside each core block'],['../l2-chi-l3-guide/index.html','CHI Link']]}];
+ {g:'Related guides',ln:[['../index.html','kmh_core_cpu_guide'],['../scheduler-guide/index.html','Inside the schedulers'],['../core-blocks/index.html','Inside each core block'],['../l2-chi-l3-guide/index.html','CHI Link']]}];
 const side=$('#side'),sl=$('#sideL'),sT=$('#sideT'),fab=$('#sideF'),bk=$('#sideB');
 sl.innerHTML=SIDE.map((g,gi)=>`<div class="sideg" data-gi="${gi}">${esc(g.g)}</div>`+(g.ln?g.ln.map(([h,t])=>`<a href="${h}" data-gi="${gi}">${esc(t)}</a>`):g.it.map(([id,t])=>`<a href="#${id}" data-t="${id}" data-gi="${gi}">${esc(t)}</a>`)).join('')).join('')+'<p class="sidenone" id="sideX" hidden>No sections match.</p>';
 $('#sideQ').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let n=0;const on=new Set();$$('#sideL a').forEach(a=>{a.hidden=!!q&&!a.textContent.toLowerCase().includes(q)&&!SIDE[a.dataset.gi].g.toLowerCase().includes(q);if(!a.hidden){n++;on.add(a.dataset.gi)}});$$('#sideL .sideg').forEach(h=>h.hidden=!on.has(h.dataset.gi));$('#sideX').hidden=!!n});

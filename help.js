@@ -2,11 +2,13 @@
    - Shine: on the very first load in a browser the "?" glows until the reader has made 2 drawing changes (another
      level or drawing, in the page or on another page; a branch switch or a reload of the same drawing does not count),
      or clicks it. State in localStorage 'xs-help' {shine:1|0, n:changes so far, last:'page:level'}.
-   - Menu: "Take the 6-min tour" and "All buttons on this page" (also the "?" key).
+   - Menu: "Take the tour" and "All buttons on this page" (also the "?" key).
    - Button list: a dialog with one line per control of this page type, from help-content.js.
-   - Tour: a spotlight on the real control and a bubble (Back / Next / Skip, Esc ends), a bottom sheet at <= 700 px.
-     Steps can wait for the reader's real action ("Try it") and offer "Do it for me". The tour state lives in
-     sessionStorage 'xs-tour' {i:step, nav:1 when the tour itself navigated}, so it continues on another page.
+   - Tour: a spotlight on the real control and a bubble (Previous / Pause or Play / Next, Esc ends), a bottom sheet at
+     <= 700 px. It plays by itself from the moment it is opened: a step stays as long as its text takes to read (a bar
+     shows the time left), then the tour does the step's "Try it" itself and moves on. The reader may do the "Try it"
+     first. A press somewhere else on the page pauses it. The clock stops while the tab is hidden. The state lives in
+     sessionStorage 'xs-tour' {i:step, play:0|1, nav:1 when the tour itself navigated}, so it continues on another page.
    help-content.js (window.XS_HELP) is loaded only on first use of the menu, the "?" key or a running tour.
 
    ---------------- help-content.js format (window.XS_HELP) ----------------
@@ -24,7 +26,7 @@
     id:     'rob',                                // unique name (tests, debugging)
     page:   'main' | 'cb' | 'sched' | 'chi' | 'pipe' | '*',// the page type the step is shown on ('*': any)
     level:  'core' | 'int' | 'iq:*' | '*',        // the level key as compare.js's XS_LEVELKEY() returns it:
-                                                  //   main: cluster|cpu|core; cb: the block (bp, ftq, rob...);
+                                                  //   main: cpu|core; cb: the block (bp, ftq, rob...);
                                                   //   sched: overview|int|fp|vec|mem|iq:<queue>; chi: path|l2|chi|l3|tx..|rx..; pipe: warm|cold
                                                   //   '*' or omitted: any level; a trailing '*' matches a prefix
                                                   // If the reader is elsewhere when the step is opened (Back / Next / start),
@@ -37,14 +39,15 @@
     prep:   'fn:name',                            // optional; runs before the step shows; may return an undo function
                                                   //   built in: 'fn:openSide' opens the sections drawer on narrow screens
     try:    null | {                              // a "Try it" step: waits for the reader's real action, then moves on
-      event:  'click' | 'dblclick' | 'level',     // what "Do it for me" performs on try.target ('level': goes to expect.level)
+      event:  'click' | 'dblclick' | 'level',     // what the tour (or Next) performs on try.target ('level': goes to expect.level)
       target: Target,                             // defaults to step.target; the reader's click/dblclick/Enter inside it starts the check
       prompt: 'Try it: ... (HTML)',
       expect: Expect,                             // when this holds the step is done (checked for 2.5 s after each action;
                                                   //   a {level} expect is also checked on every page load and level change)
-      doit:   'fn:name' | 'selector',             // optional: replaces the default action of "Do it for me"
-      then:   {title, text, target, place, dim, align}  // optional: once done, the step stays and shows this
-                                                  //   (e.g. the next thing to look at), with Next instead of moving on
+      doit:   'fn:name' | 'selector',             // optional: replaces the default action of the tour
+      then:   {title, text, target, place, dim, align, auto}  // optional: once done, the step stays and shows this
+                                                  //   (e.g. the next thing to look at) before moving on;
+                                                  //   auto: 'fn:name' runs while the tour plays, and returns its undo
     },
     dim:    false,                                // optional: no dimming, only the ring (the reader should see the page)
     align:  'end'                                 // optional: scroll the target to the bottom of the screen, not the middle
@@ -129,6 +132,7 @@ const css=`
 .xsh-tx a{color:var(--blue)}
 .xsh-try{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--blue);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--blue) 10%,var(--card));font-weight:600}
 .xsh-try.xsh-ok{border-color:#1a9a5a;background:color-mix(in srgb,#1a9a5a 14%,var(--card))}
+.xsh-try.xsh-ok:has(+.xsh-tx){margin:0 0 8px}
 .xsh-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
 .xsh-btns .xsh-sp{flex:1}
 .xsh-b{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 14.5px Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
@@ -138,6 +142,9 @@ const css=`
 .xsh-b.xsh-q{border-color:transparent;color:var(--mute);padding:0 8px}
 .xsh-tip .xsh-x{top:10px;right:10px;width:34px;height:34px;font-size:18px}
 @media(prefers-reduced-motion:reduce){.xsh-ring{transition:none}}
+.xsh-bar{height:3px;margin:0 30px 8px 0;border-radius:2px;background:var(--line);overflow:hidden}
+.xsh-bar i{display:block;height:100%;background:var(--blue);transform-origin:0 50%;transform:scaleX(0)}
+.xsh-btns .xsh-b[data-t=play]{min-width:88px}
 .xsh-touch .xsh-kb{display:none}
 .xsh-tip.xsh-nodim{box-shadow:0 14px 40px rgba(0,0,0,.35),0 0 0 1px var(--line)}
 `;
@@ -219,7 +226,7 @@ function goTo(page,level){page=page==='*'?PAGE:page;level=level&&level!=='*'?lev
 let menu=null;
 function menuOpen(){if(menu){menuClose();return}shineStop();
  menu=document.createElement('div');menu.className='xsh-menu';menu.id='xsh-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Help');
- menu.innerHTML=`<button type="button" role="menuitem" data-a="tour"><i aria-hidden="true">▶</i>Take the 6-min tour</button><button type="button" role="menuitem" data-a="sheet"><i aria-hidden="true">?</i>All buttons on this page</button>`;
+ menu.innerHTML=`<button type="button" role="menuitem" data-a="tour"><i aria-hidden="true">▶</i>Take the tour</button><button type="button" role="menuitem" data-a="sheet"><i aria-hidden="true">?</i>All buttons on this page</button>`;
  document.body.appendChild(menu);btn.setAttribute('aria-expanded','true');
  const r=btn.getBoundingClientRect(),w=menu.offsetWidth;
  menu.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+scrollX+'px';menu.style.top=r.bottom+6+scrollY+'px';
@@ -270,44 +277,62 @@ document.addEventListener('keydown',e=>{
 const TK='xs-tour';
 function tRead(){try{return JSON.parse(sessionStorage.getItem(TK)||'null')}catch(e){return null}}
 function tWrite(o){try{o?sessionStorage.setItem(TK,JSON.stringify(o)):sessionStorage.removeItem(TK)}catch(e){}}
-const tour={on:false,i:0,phase:0,mode:'',steps:[],root:null,tip:null,ring:null,dims:[],undo:null,els:[],tryEls:[],raf:0,armed:0,done:false,paused:false,last:''};
+const tour={on:false,i:0,phase:0,mode:'',steps:[],root:null,tip:null,ring:null,dims:[],undo:null,els:[],tryEls:[],raf:0,armed:0,done:false,paused:false,last:'',play:true,left:0,dur:1,acted:0,stop:null};
+const tSave=nav=>tWrite(Object.assign({i:tour.i,play:tour.play?1:0},nav?{nav:1}:{}));
 const sheetMode=()=>innerWidth<=700;
 function steps(){return (D().tour||[])}
 /* the step as shown now: after a "Try it" with a 'then', its then-part replaces title, text, target... */
 function cur(){const s=steps()[tour.i];if(!s||!tour.phase||!s.try||!s.try.then)return s;const t=s.try.then;
- return Object.assign({},s,{title:t.title||s.title,text:t.text,target:t.target||s.target,place:t.place||s.place,dim:'dim' in t?t.dim:s.dim,align:t.align,try:null,then:true})}
+ return Object.assign({},s,{title:t.title||s.title,text:t.text,target:t.target||s.target,place:t.place||s.place,dim:'dim' in t?t.dim:s.dim,align:t.align,auto:t.auto,try:null,then:true})}
 const modeKey=()=>sheetMode()+':'+vis(document.getElementById('sideF'));
 async function tourStart(){shineStop();menuClose(false);sheetClose(true);let C;try{C=await content()}catch(e){return}
- if(!steps().length)return;tWrite({i:0,nav:1});show(0)}
+ if(!steps().length)return;tour.play=true;show(0)}
 function build(){if(tour.root)return;const r=document.createElement('div');r.id='xsh-tour';
  r.innerHTML='<div class="xsh-dim"></div><div class="xsh-dim"></div><div class="xsh-dim"></div><div class="xsh-dim"></div><div class="xsh-ring" hidden></div><div class="xsh-tip" role="dialog" aria-modal="false" aria-labelledby="xsh-tt" id="xsh-tip"></div>';
  document.body.appendChild(r);tour.root=r;tour.dims=[...r.querySelectorAll('.xsh-dim')];tour.ring=r.querySelector('.xsh-ring');tour.tip=r.querySelector('.xsh-tip');
  tour.tip.addEventListener('click',onTipClick);
  for(const d of tour.dims)d.addEventListener('click',()=>{const h=tour.tip.querySelector('h2');if(h)h.focus({preventScroll:true})})}
-function teardown(){if(tour.undo){try{tour.undo()}catch(e){}tour.undo=null}cancelAnimationFrame(tour.raf);tour.raf=0}
+function autoStop(){if(tour.stop){try{tour.stop()}catch(e){}tour.stop=null}}
+function teardown(){autoStop();clearTimeout(tour.acted);tour.acted=0;if(tour.undo){try{tour.undo()}catch(e){}tour.undo=null}cancelAnimationFrame(tour.raf);tour.raf=0}
 function tourEnd(focus=true){teardown();tWrite(null);tour.on=false;tour.paused=false;if(tour.root){tour.root.remove();tour.root=null}if(focus)btn.focus({preventScroll:true})}
 function onTipClick(e){const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
- if(a==='next')next();else if(a==='back')show(tour.i-1);else if(a==='skip'||a==='close')tourEnd();else if(a==='doit')doIt();else if(a==='resume'){tour.paused=false;show(tour.i)}}
+ if(a==='next')advance();else if(a==='back')show(tour.i-1);else if(a==='play')setPlay(!tour.play);else if(a==='again'){tour.play=true;show(0)}else if(a==='skip'||a==='close')tourEnd();else if(a==='resume'){tour.paused=false;show(tour.i)}}
 function next(){if(tour.i>=steps().length-1){tourEnd();return}show(tour.i+1)}
+/* on: does the step's "Try it" for the reader if it is still open, else goes to the next step. If the page does not react, it moves on anyway */
+function advance(){const s=steps()[tour.i];if(!s||tour.acted)return;
+ if(s.try&&!tour.phase&&!tour.done){tour.left=0;tour.acted=setTimeout(()=>{tour.acted=0;if(tour.on&&!tour.paused&&steps()[tour.i]===s&&!tour.done&&!tour.phase)next()},3200);doIt();return}
+ if(!tour.done||tour.phase)next()}
+/* play or pause. The bubble keeps its place; only the button, the bar and what the step plays change */
+function setPlay(on){tour.play=on;tSave();const b=tour.tip&&tour.tip.querySelector('[data-t=play]');if(b)b.textContent=on?'Pause':'Play';
+ if(on)autoRun();else autoStop()}
+function autoRun(){const s=cur();if(tour.play&&s&&s.auto&&!tour.stop){const u=callFn(s.auto);tour.stop=typeof u==='function'?u:null}}
+/* reading time: about 200 words a minute, and a moment to look */
+function clock(){const n=(tour.tip.querySelector('h2').textContent+' '+tour.tip.querySelector('.xsh-tx').textContent).split(/\s+/).length;tour.dur=tour.left=Math.max(6000,Math.min(26000,2500+n*300))}
+function tick(dt){if(!tour.play||tour.acted||tour.done&&!tour.phase||tour.left<=0||document.hidden||menu||dlg)return;tour.left-=Math.min(dt,250);
+ const b=tour.tip.querySelector('.xsh-bar i');if(b)b.style.transform=`scaleX(${Math.min(1,1-tour.left/tour.dur).toFixed(4)})`;
+ if(tour.left>0)return;const s=cur();
+ if(tour.i>=steps().length-1&&!(s&&s.try)){tour.play=false;tSave();autoStop();const p=tour.tip.querySelector('[data-t=play]');if(p){p.dataset.t='again';p.textContent='Play again'}return}
+ advance()}
 
 function show(i){const S=steps();if(i<0||i>=S.length)return;teardown();build();tour.on=true;tour.paused=false;tour.i=i;tour.phase=0;tour.done=false;tour.armed=0;
- const s=S[i];tWrite({i,nav:1});
+ const s=S[i];tSave(1);
  if(!stepHere(s)){const unload=goTo(pick(s.page)||'*',pick(s.level));if(unload){tour.root.style.visibility='hidden';return}
   /* in-page level change: wait for the drawing to settle */
   let n=0;const w=()=>{if(stepHere(s)||++n>40)render();else setTimeout(w,50)};setTimeout(w,50);return}
  render()}
-function render(){const s0=steps()[tour.i];if(!s0)return;tour.root.style.visibility='';tWrite({i:tour.i});tour.mode=modeKey();
+function render(){const s0=steps()[tour.i];if(!s0)return;tour.root.style.visibility='';tSave();tour.mode=modeKey();const fb=tour.tip.contains(document.activeElement)&&document.activeElement.dataset.t;
  if(s0.prep&&!tour.phase){const u=typeof s0.prep==='function'?s0.prep(api):callFn(s0.prep);if(typeof u==='function')tour.undo=u}
  const s=cur(),N=steps().length,t=s.try,last=tour.i===N-1;tour.root.classList.toggle('xsh-touch',touch());
- tour.tip.innerHTML=`<p class="xsh-cnt">Step ${tour.i+1} of ${N}</p><button type="button" class="xsh-x" data-t="close" aria-label="End the tour">×</button><h2 id="xsh-tt" tabindex="-1">${fill(s.title)}</h2><div class="xsh-tx">${fill(s.text)}</div>`+
-  (t?`<p class="xsh-try" aria-live="polite">${fill(t.prompt)||'Try it.'}</p>`:'')+(s.then?`<p class="xsh-try xsh-ok" aria-live="polite">✓ Done.</p>`:'')+
-  `<div class="xsh-btns"><button type="button" class="xsh-b" data-t="back"${tour.i?'':' disabled'}>Back</button><button type="button" class="xsh-b xsh-q" data-t="skip">${last?'Close':'Skip tour'}</button><span class="xsh-sp"></span>`+
-  (t?`<button type="button" class="xsh-b xsh-pri" data-t="doit">Do it for me</button>`:`<button type="button" class="xsh-b xsh-pri" data-t="next">${last?'Done':'Next'}</button>`)+`</div>`;
+ tour.tip.innerHTML=`<p class="xsh-cnt">Step ${tour.i+1} of ${N}</p><div class="xsh-bar" aria-hidden="true"><i></i></div><button type="button" class="xsh-x" data-t="close" aria-label="End the tour">×</button><h2 id="xsh-tt" tabindex="-1">${fill(s.title)}</h2><div class="xsh-tx">${fill(s.text)}</div>`+
+  (t?`<p class="xsh-try" aria-live="polite">${fill(t.prompt)||'Try it.'} Or wait: the tour does it.</p>`:'')+(s.then?`<p class="xsh-try xsh-ok" aria-live="polite">✓ Done.</p>`:'')+
+  `<div class="xsh-btns"><button type="button" class="xsh-b" data-t="back"${tour.i?'':' disabled'}>Previous</button><button type="button" class="xsh-b" data-t="play">${tour.play?'Pause':'Play'}</button><span class="xsh-sp"></span><button type="button" class="xsh-b xsh-pri" data-t="next">${last&&!t?'Done':'Next'}</button></div>`;
  if(s.then){const o=tour.tip.querySelector('.xsh-ok');tour.tip.querySelector('.xsh-tx').before(o)}
  tour.tip.classList.toggle('xsh-sheet',sheetMode());tour.tip.classList.toggle('xsh-nodim',s.dim===false);
  tour.els=resolve(s.target);tour.tryEls=t?(t.target?resolve(t.target):tour.els):[];
  bring();place();loop();
- tour.tip.querySelector('h2').focus({preventScroll:true});
+ clock();autoRun();
+ /* the button that was in use keeps the focus, so Pause stays under the finger while the tour plays */
+ {const f=fb&&tour.tip.querySelector(`button[data-t="${fb}"]:not([disabled])`);(f||tour.tip.querySelector('h2')).focus({preventScroll:true})}
  /* a {level} "Try it" that already holds (e.g. after a reload at that level) is done */
  if(t&&isLevelExpect(t.expect)&&expectOK(t.expect))success()}
 function pausedUI(){const s=steps()[tour.i];teardown();build();tour.paused=true;tour.root.style.visibility='';tour.els=[];tour.tryEls=[];
@@ -353,11 +378,13 @@ function place(){const tip=tour.tip;if(!tip)return;const W=innerWidth,Hh=innerHe
   const f=order.find(k=>cand[k][2]);
   if(f){[x,y]=cand[f]}else{x=W-w-16;y=Hh-h-16}}
  tip.style.left=Math.round(x)+'px';tip.style.top=Math.round(y)+'px'}
-function loop(){cancelAnimationFrame(tour.raf);let n=0;const f=()=>{if(!tour.on||tour.paused)return;
+function loop(){cancelAnimationFrame(tour.raf);let n=0,t0=performance.now();const f=now=>{if(!tour.on||tour.paused)return;const r0=tour.root,i0=tour.i,p0=tour.phase;tick(now-t0);t0=now;if(!tour.on||tour.paused||tour.root!==r0||tour.i!==i0||tour.phase!==p0)return;
   const s=cur();if(!s)return;
   if(++n%8===0){const e=resolve(s.target);if(e.length&&(e.length!==tour.els.length||e.some((x,j)=>x!==tour.els[j])))tour.els=e;if(s.try&&s.try.target){const t=resolve(s.try.target);if(t.length)tour.tryEls=t}else if(s.try)tour.tryEls=tour.els}
   const k=JSON.stringify(rectOf(tour.els))+innerWidth+'x'+innerHeight+tour.tip.offsetHeight;if(k!==tour.last){tour.last=k;place()}
   tour.raf=requestAnimationFrame(f)};tour.raf=requestAnimationFrame(f)}
+/* a press on the page itself (not the bubble, the dimmed part or the "Try it" target): the reader looks around, so the tour waits */
+addEventListener('pointerdown',e=>{if(!tour.on||tour.paused||!tour.play||!e.isTrusted||tour.root.contains(e.target)||inTry(e))return;setPlay(false)},true);
 addEventListener('resize',()=>{if(!tour.on)return;tour.last='';
  /* crossing the drawer / bottom-sheet width: run the step again (its prep may open or close the drawer) */
  if(!tour.paused&&tour.root&&tour.mode&&modeKey()!==tour.mode){clearTimeout(tour.rz);tour.rz=setTimeout(()=>{if(!tour.on||tour.paused||modeKey()===tour.mode)return;
@@ -367,7 +394,7 @@ addEventListener('resize',()=>{if(!tour.on)return;tour.last='';
 /* "Try it": the reader's action inside the target starts a short check of the expected result */
 function armCheck(){const s=steps()[tour.i];if(!s||!s.try||tour.done)return;const t0=Date.now();clearInterval(tour.armed);
  tour.armed=setInterval(()=>{if(!tour.on||tour.done){clearInterval(tour.armed);return}if(expectOK(s.try.expect))success();else if(Date.now()-t0>2500)clearInterval(tour.armed)},120)}
-function success(){if(tour.done)return;tour.done=true;clearInterval(tour.armed);const p=tour.tip&&tour.tip.querySelector('.xsh-try');if(p){p.classList.add('xsh-ok');p.textContent='✓ Done.'}
+function success(){if(tour.done)return;tour.done=true;clearInterval(tour.armed);clearTimeout(tour.acted);tour.acted=0;const p=tour.tip&&tour.tip.querySelector('.xsh-try');if(p){p.classList.add('xsh-ok');p.textContent='✓ Done.'}
  const i=tour.i,s=steps()[i];setTimeout(()=>{if(!tour.on||tour.i!==i||tour.phase)return;if(s.try&&s.try.then){tour.phase=1;render()}else next()},RM.matches?250:650)}
 function inTry(e){const t=e.target;if(!t||!t.nodeType)return false;return tour.tryEls.some(x=>x===t||x.contains(t))}
 for(const ev of ['click','dblclick'])document.addEventListener(ev,e=>{if(tour.on&&!tour.paused&&steps()[tour.i]&&steps()[tour.i].try&&inTry(e))armCheck()},true);
@@ -387,14 +414,14 @@ function tourLevelTick(){if(!tour.on||tour.paused)return;const s=steps()[tour.i]
  if(!tour.done&&!stepHere(s))setTimeout(()=>{if(tour.on&&!tour.paused&&!tour.done&&steps()[tour.i]===s&&!stepHere(s))pausedUI()},150)}
 
 /* a tour running in this tab continues here */
-(function resume(){const T=tRead();if(!T)return;content().then(()=>{const S=steps();let i=+T.i||0;if(i<0||i>=S.length){tWrite(null);return}
+(function resume(){const T=tRead();if(!T)return;content().then(()=>{const S=steps();let i=+T.i||0;tour.play=T.play!==0;if(i<0||i>=S.length){tWrite(null);return}
  const s=S[i];
- if(s.try&&isLevelExpect(s.try.expect)&&expectOK(s.try.expect)&&!stepHere(s)){if(i+1>=S.length){tWrite(null);return}i++;tour.i=i;tWrite({i,nav:1})}
+ if(s.try&&isLevelExpect(s.try.expect)&&expectOK(s.try.expect)&&!stepHere(s)){if(i+1>=S.length){tWrite(null);return}i++;tour.i=i;tSave(1)}
  const s2=S[i];tour.i=i;tour.on=true;
  /* arrived where the step lives: show it; else (the reader went elsewhere, or the page fell back to another level) offer to continue */
  if(stepHere(s2))render2();else pausedUI()},()=>tWrite(null));
  function render2(){build();render()}})();
 
 window.XSHelp={openMenu:menuOpen,openSheet:sheetOpen,startTour:tourStart,endTour:()=>tourEnd(false),show,
- get step(){return tour.on?tour.i:-1},get phase(){return tour.on?tour.phase:-1},get paused(){return tour.paused},get shine(){return !!(H&&H.shine)},state:()=>Object.assign({},H)};
+ get step(){return tour.on?tour.i:-1},get phase(){return tour.on?tour.phase:-1},get paused(){return tour.paused},get playing(){return tour.on&&tour.play},get left(){return tour.left},set left(v){tour.left=v},get shine(){return !!(H&&H.shine)},state:()=>Object.assign({},H)};
 })();

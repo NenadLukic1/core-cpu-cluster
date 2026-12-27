@@ -112,10 +112,15 @@ a{color:var(--blue)}
 .pr:hover .pl,.pr:hover .pt{background-color:var(--tint)}
 .pr.hl .pl,.pr.hl .pt{background-color:var(--rowh)}
 .pr.on .pl{background:var(--blueT);box-shadow:inset 3px 0 0 var(--blue)}.pr.on .pt{background-color:var(--blueT)}
-/* one block per stage: solid = work, thin outline = waiting; the letter repeats in every cycle */
+/* one block per stage: solid = work, thin outline = waiting; the letter in the first cycle, then the cycles since */
 .s{position:absolute;top:1px;height:19px;left:calc(var(--x)*var(--cw));width:calc(var(--d)*var(--cw));overflow:hidden;white-space:pre;border-radius:3px;border:1px solid var(--c);background:var(--c);color:light-dark(#fff,#0b0e13);
  font:500 var(--fs)/17px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:calc(var(--cw) - 1ch);text-indent:calc((var(--cw) - 1ch)/2 - 1px);box-shadow:inset 0 0 0 0 transparent}
 .s::first-letter{font-weight:800}
+.s i{position:absolute;top:0;font-style:normal;letter-spacing:0}
+.s .n2{left:calc(10*var(--cw) - 1px);font-size:min(var(--fs),calc(var(--cw)/1.4));word-spacing:calc(var(--cw) - 3ch);text-indent:calc((var(--cw) - 2ch)/2)}
+.s .n3{left:calc(100*var(--cw) - 1px);font-size:min(var(--fs),calc(var(--cw)/2));word-spacing:calc(var(--cw) - 4ch);text-indent:calc((var(--cw) - 3ch)/2)}
+.s .n4{left:calc(1000*var(--cw) - 1px);font-size:min(var(--fs),calc(var(--cw)/2.6));word-spacing:calc(var(--cw) - 5ch);text-indent:calc((var(--cw) - 4ch)/2)}
+.no2 .n2,.no3 .n3,.no4 .n4,.nolet .s i,.g .s i{display:none}
 .s.w8{top:3px;height:15px;line-height:13px;background:color-mix(in srgb,var(--c) 17%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--c) 65%,var(--card))}
 .s-f,.s-d,.s-r,.s-D{--c:var(--sF)}.s-i,.s-a,.s-g{--c:var(--sI)}.s-e,.s-b{--c:var(--sX)}.s-w,.s-c{--c:var(--sW)}
 .s-a,.s-g{color:#0b0e13}
@@ -131,6 +136,10 @@ a{color:var(--blue)}
 .lnk{padding:0;border:0;background:none;color:var(--blue);font:600 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:left;text-decoration:underline;cursor:pointer}.lnk:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .pcur{position:absolute;z-index:3;pointer-events:none;border:2px solid var(--ink);border-radius:3px;box-shadow:0 0 0 1.5px var(--card)}
 .pband{position:absolute;z-index:1;pointer-events:none;top:24px;bottom:0;background:color-mix(in srgb,var(--blue) 10%,transparent);border-inline:2px dashed var(--blue)}
+.pt,.prul .tk,.ptr{user-select:none;-webkit-user-select:none}
+/* the section being drawn with the mouse, to zoom in to */
+.pdrag{position:absolute;z-index:3;top:0;bottom:0;box-sizing:border-box;pointer-events:none;background:color-mix(in srgb,var(--red,#e6261f) 13%,transparent);border-inline:2px solid var(--red,#e6261f)}
+.drag .ps,.drag .pr{cursor:col-resize}#zback[hidden]{display:none}
 #zoom[data-st] .s{opacity:.18}
 #zoom[data-st=f] .s-f,#zoom[data-st=d] .s-d,#zoom[data-st=r] .s-r,#zoom[data-st=D] .s-D,#zoom[data-st=i] .s-i,#zoom[data-st=a] .s-a,#zoom[data-st=g] .s-g,#zoom[data-st=e] .s-e,#zoom[data-st=b] .s-b,#zoom[data-st=w] .s-w,#zoom[data-st=c] .s-c{opacity:1}
 .pread{position:sticky;top:0;z-index:6;margin:0;max-width:none;min-height:32px;padding:5px 12px;border-bottom:1px solid var(--line);background:var(--tint);font-size:14px;font-weight:600;line-height:1.4}
