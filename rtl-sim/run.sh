@@ -79,7 +79,7 @@ if [ "$STAGE" = count ]; then
   exit 0
 fi
 ${P}objcopy -O binary prog.elf prog.bin
-${P}objdump -d -l prog.elf > prog.dis
+${P}objdump -t -d -l prog.elf > prog.dis
 # V3 stops for good at some vector instructions, and that would show only at the cycle limit, many minutes later
 if [ -z "$TRY" ] && [ "$KIND" = v3 ]; then
   python3 -I "$HERE/v3check.py" prog.dis "$SRC" || die "V3 cannot run this code, so it was not started. V2 runs these instructions"

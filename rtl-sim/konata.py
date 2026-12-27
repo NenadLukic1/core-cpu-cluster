@@ -24,6 +24,11 @@ def disassembly(path, source):
     """pc -> (length in bytes, text), symbol -> pc, and pc -> line of the source file"""
     code, sym, lines, cur = {}, {}, {}, None
     for line in open(path):
+        # from the symbol table: the disassembly itself shows only one name per address, and your code can start with a name of its own
+        m = re.match(r'([0-9a-f]+) [^\t]*\t[0-9a-f]+ (?:\.hidden )?(.+)$', line)
+        if m:
+            sym[m[2]] = int(m[1], 16)
+            continue
         m = re.match(r'([0-9a-f]+) <(.+)>:$', line)
         if m:
             sym[m[2]] = int(m[1], 16)
