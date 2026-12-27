@@ -131,6 +131,10 @@ a{color:var(--blue)}
 .g .s.w8{background:color-mix(in srgb,var(--c) 38%,var(--card))}
 .nolet .s{font-size:0}
 .s.dim{opacity:.22}
+/* after a wrong branch guess: the cycles spent on the wrong path */
+.wp{position:absolute;top:3px;bottom:3px;left:calc(var(--x)*var(--cw));width:calc(var(--d)*var(--cw));box-sizing:border-box;overflow:hidden;container-type:inline-size;border:1px dashed color-mix(in srgb,var(--mute) 75%,var(--card));border-radius:3px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mute) 30%,transparent) 0 2px,transparent 2px 7px);text-align:center;line-height:0}
+.wp b{display:inline-block;padding:0 6px;border-radius:3px;background:var(--card);color:var(--ink);font:600 11px/13px Figtree,system-ui,sans-serif;white-space:nowrap}
+@container (max-width:80px){.wp b{display:none}}.grpd .wp b{display:none}#zoom[data-st] .wp{opacity:.3}
 .pr.pair .pl{box-shadow:inset 3px 0 0 var(--ink)}.pr.pair .pl,.pr.pair .pt{background-color:var(--rowh)}
 .plink{position:absolute;left:0;top:0;z-index:1;overflow:visible;pointer-events:none}.plink path{fill:none;stroke:var(--ink);stroke-width:1.75}.plink .h{stroke:var(--card);stroke-width:4.5}.plink .a,.plink circle{fill:var(--ink);stroke:var(--card);stroke-width:1}
 .lnk{padding:0;border:0;background:none;color:var(--blue);font:600 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:left;text-decoration:underline;cursor:pointer}.lnk:focus-visible{outline:3px solid var(--blue);outline-offset:2px}

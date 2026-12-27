@@ -2,7 +2,8 @@
 """Turns the lifetime trace of emu (trace.db) into Konata logs. Called by run.sh. Cycle values are copied, never changed.
 
 Writes <name>-cold.log (first run) and <name>-warm.log (last run)."""
-import argparse, os, re, sqlite3, sys
+import argparse
+import bisect, os, re, sqlite3, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from emus import DESIGNS, design_of_commit
@@ -82,8 +83,28 @@ def fused(run, code):
     return out
 
 
-def write_log(path, run, code, lines, note, skip):
-    t0, hidden = run[0]['AtFetch'], fused(run, code)
+def wrong_paths(run, lost, code):
+    """Wrong branch predictions: the core fetched on in the wrong direction and threw those instructions away. The trace has them, without a commit.
+    Returns {row after the branch: (first cycle on the wrong path, last cycle before the right one, text, cycle in which the branch executed)}.
+    Instructions thrown away for another reason (such as a full instruction buffer) start at the right address, so they do not count."""
+    out, sn = {}, [r['SN'] for r in lost]
+    for i in range(1, len(run)):
+        p, r = run[i - 1], run[i]
+        if r['SN'] == p['SN']: continue
+        a = p['PC']
+        if 'joined' in p: a += code.get(a, (4, ''))[0]
+        n, text = code.get(a, (4, ''))
+        m = re.match(r'(?:c\.)?(?:((?:beq|bne|blt|bge|bgt|ble)u?z?)|jalr|jal|jr|j|ret)\b', text)
+        wrong = lost[bisect.bisect_right(sn, p['SN']):bisect.bisect_left(sn, r['SN'])]
+        if not m or not wrong or wrong[0]['PC'] == r['PC'] or wrong[0]['AtFetch'] >= r['AtFetch']: continue
+        jumped, guess = r['PC'] != a + n, wrong[0]['PC'] != a + n
+        how = 'go to another address' if not m[1] or jumped == guess else 'jump' if guess else 'not jump'
+        out[i] = (wrong[0]['AtFetch'], r['AtFetch'] - 1, f'the core guessed that {re.sub(r" <.*", "", text)} at {a:x} would {how}', p['AtFU'] or p['AtBypassVal'] or p['AtWriteVal'])
+    return out
+
+
+def write_log(path, run, code, lines, note, skip, lost=()):
+    t0, hidden, wrong = run[0]['AtFetch'], fused(run, code), wrong_paths(run, lost, code)
     size = {}
     for r in run:
         size[r['SN']] = max(size.get(r['SN'], 0), r['UopIdx'] + 1)
@@ -102,6 +123,9 @@ def write_log(path, run, code, lines, note, skip):
         if r['PC'] in lines: head.append(f"L\t{i}\t1\t\\nLine {lines[r['PC']]}")
         if i in hidden: head.append(f'L\t{i}\t1\t\\nTwo instructions joined into one micro-op by the core.')
         if skip and 'a' in at and 'e' not in at: head.append(f'L\t{i}\t1\t\\nV3 does not log when this kind of instruction starts to execute: a includes it.')
+        if i in wrong:
+            a, z, why, x = wrong[i]
+            head.append(f'L\t{i}\t1\t\\nWrong path, cycles {a - t0} to {z - t0}: {why}' + (f'. It executed in cycle {x - t0}.' if x else '.'))
         if i == 0: head.append(f'L\t{i}\t1\t\\n{note}')
         ev.append((ts[0], i, 0, head))
         for j, t in enumerate(ts):
@@ -136,7 +160,8 @@ def main():
     db = sqlite3.connect(os.path.join(o.dir, 'trace.db'))
     db.row_factory = sqlite3.Row
     rows = [dict(r) for r in db.execute('select * from LifeTimeCommitTrace where AtCommit > 0')]
-    for r in rows: r['PC'] &= 2**64 - 1
+    lost = [dict(r) for r in db.execute('select SN, PC, AtFetch from LifeTimeCommitTrace where AtCommit = 0 and AtFetch > 0 order by SN, UopIdx')]
+    for r in rows + lost: r['PC'] &= 2**64 - 1
     rows.sort(key=lambda r: (r['SN'], r['UopIdx']))
     if design == 'v3': rows = join_pairs(rows, code)
     runs, open_run = split_runs(rows, code, sym[o.entry])
@@ -175,7 +200,7 @@ def main():
     for kind, i in (('cold', 0), ('warm', -1)):
         if kind == 'warm' and len(runs) == 1: break
         path = os.path.join(o.dir, f'{o.name}-{kind}.log')
-        write_log(path, runs[i], code, lines, note + '\\nCycles per run: ' + ', '.join(map(str, span)), LEFT_OUT.get(design, ()))
+        write_log(path, runs[i], code, lines, note + '\\nCycles per run: ' + ', '.join(map(str, span)), LEFT_OUT.get(design, ()), lost)
         n = len({r['SN'] for r in runs[i]}) + len(fused(runs[i], code))
         print(f'{kind}: {span[i]} cycles, {n} instructions, {len(runs[i])} rows  ->  {path}')
         if len(runs[i]) > 5000: print('  That is a large chart. A smaller --size makes it easier to read.')

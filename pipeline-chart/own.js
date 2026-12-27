@@ -69,7 +69,7 @@ function parse(text,map){text=text.replace(/^\uFEFF?\s*/,'');if(!/^Kanata\s/.tes
   else if(f[0]==='L'){const r=by.get(f[1]),v=f.slice(3).join('\t');if(!r)continue;
    if(f[2]==='0'){const m=v.match(any?/^\s*(?:0x([0-9a-f]{1,16})\b:?|([0-9a-f]{4,16}):)\s*(?:\((?:0x)?[0-9a-f]{4,8}\)\s*)?(.*)$/i:/^\s*([0-9a-f]+)():\s*(.*)$/i);r.pcx=m?(m[1]||m[2]).toLowerCase():null;let s=(m?m[3]:v).replace(/\\n[\s\S]*$/,'').trim().replace(/\t/g,' ');const u=s.match(/^(.*) \[(\d+)\/(\d+)\]$/);if(u){s=u[1];r.uop=u[2]-1;r.uops=+u[3]}r.text=s.replace(/ \[(t0|vl|address)\]$/,'').replace(/\b[0-9a-f]{6,} <([^>]+)>/,'$1').replace(/,\s*/g,', ')||'?'}
    else{if(/^[a-zD] \d+(, [a-zD] \d+)*$/.test(v))for(const x of v.split(', ')){const [k,c]=x.split(' ');r.at[k]=+c}
-    let m=v.match(/^\\nLine (\d+)$/);if(m)r.n=m[1]-1;if(/joined into one micro-op/.test(v))r.fused=true;m=v.match(/\\nCycles per run: ([\d, ]+)/);if(m)runs=m[1]}}
+    let m=v.match(/^\\nLine (\d+)$/);if(m)r.n=m[1]-1;m=v.match(/^\\nWrong path, cycles (-?\d+) to (-?\d+): .* would (.+?)\.(?: It executed in cycle (\d+)\.)?$/);if(m)r.gap={a:+m[1],z:+m[2],would:m[3],x:m[4]==null?null:+m[4]};if(/joined into one micro-op/.test(v))r.fused=true;m=v.match(/\\nCycles per run: ([\d, ]+)/);if(m)runs=m[1]}}
   else if(f[0]==='S'){const r=by.get(f[1]),n=(f[3]||'').trim();if(!r||!n)continue;r.see[n]=t;if(any){(r.lane??=f[2]);if(f[2]==='0'&&r.lane!=='0'){r.lane='0';r.ev=[]}if(f[2]===r.lane){r.ev.push([n,t]);r.stop=null}else lanes=1}}
   else if(any&&f[0]==='E'){const r=by.get(f[1]);if(r&&f[2]===r.lane)r.stop=t}
   else if(any&&f[0]==='R'){const r=by.get(f[1]);if(r){if(r.stop==null)r.stop=t;if(f[3]==='1')r.flushed=true}}}

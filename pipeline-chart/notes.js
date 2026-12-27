@@ -58,7 +58,7 @@ watch:[
  {title:'The counter runs ahead',br:'u',p:'pointer-chase',ub:'v2',run:'warm',rows:[1,4,7,10,13],cycles:[6, 14],
   text:'<code>addi</code> does not need the list, so one issues in every cycle from 6 on. It then waits (<b>w</b>) for the older loads to commit. Finding work ahead of time does not help here: every trip still needs the load of the trip before.'},
  {title:'A wrong guess',br:'u',p:'random-branches',ub:'v2',run:'warm',rows:[4,5],cycles:[11, 22],
-  text:'<code>beqz</code> finds out the direction in cycle 13. The core had guessed wrong, so everything it fetched after the branch is thrown away, and the right instructions are fetched in cycle 21, 8 cycles later. The rows of thrown-away instructions are not in the log.'},
+  text:'<code>beqz</code> finds out the direction in cycle 13. The core had guessed wrong, so everything it fetched after the branch is thrown away, and the right instructions are fetched in cycle 21, 8 cycles later. The thrown-away instructions have no rows; the hatched block shows the time spent on them.'},
  {title:'A right guess',br:'u',p:'random-branches',ub:'v2',run:'warm',rows:[12,17,20,25],cycles:[25, 41],
   text:'The branch of trip 2 executes in cycle 38, but trip 3 is fetched in 28 and trip 4 in 32. The core does not wait for the branch when it guesses right.'},
  {title:'33 wrong guesses in 64',br:'u',p:'random-branches',ub:'v2',run:'warm',rows:[4,12,20,28],cycles:[0, 48],
@@ -95,7 +95,7 @@ trust:[
   text:'This V3 version cannot run the program. The core stops for good at <code>vmv.v.x</code>, because its vector unit cannot read an integer register yet. XiangShan is rebuilding that unit.',
   src:[['XiangShan issue 6598','https://github.com/OpenXiangShan/XiangShan/issues/6598']]},
  {title:'What the chart does not show',br:'u',p:'memset',
-  text:'The trace keeps the first time an instruction reaches a stage. If it has to try again, the stage looks longer, and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit.',
+  text:'The trace keeps the first time an instruction reaches a stage. If it has to try again, the stage looks longer, and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit: it is done at rename, so its wait for commit is drawn as <b>w</b>.',
   src:[['first time only, PerfCCT','https://github.com/OpenXiangShan/Utility/blob/75c95e28e59273ebac487daab0878a84f5de68d6/src/main/scala/utility/ChiselTaggedTrace.scala#L350-L371']]},
  {title:'The real design, in a simulator',br:'u',p:'lib',ub:'v2',
   text:'These cycles come from the V2 source code itself (RTL), compiled with Verilator and run clock by clock, on the same simulator as memcpy. It is not a measurement of a chip: the memory behind the caches is a simple model.',
@@ -152,7 +152,7 @@ trust:[
   text:'From the 5th copy on, each copy takes 94 or 95 cycles, in a pattern that repeats every 4 copies. Copies 2 to 4 take 101 to 109, because the loop branch is still mispredicted. Another size, other registers or other code around the copy will give other numbers: with <code>v8</code> instead of <code>v0</code> it is 88 or 89.',
   src:[['overwriting v0 counts as reading it, V2 RTL',A+'backend/decode/DecodeStage.scala#L243-L247'],['old values of other registers are ignored, V2 RTL',A+'backend/issue/EntryBundles.scala#L330']]},
  {title:'What the RTL chart does not show',br:'r2',
-  text:'The trace keeps the first time an instruction reaches a stage. If it has to try again, for example after a data-cache bank conflict, the stage looks longer, and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit.',
+  text:'The trace keeps the first time an instruction reaches a stage. If it has to try again, for example after a data-cache bank conflict, the stage looks longer, and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit: it is done at rename, so its wait for commit is drawn as <b>w</b>.',
   src:[['first time only, PerfCCT','https://github.com/OpenXiangShan/Utility/blob/75c95e28e59273ebac487daab0878a84f5de68d6/src/main/scala/utility/ChiselTaggedTrace.scala#L350-L371']]},
  {title:'94 and 36 cycles: what they compare',br:'rtl',
   text:'Both designs ran the same program file, and both charts show the 12th copy (or the 1st, in the cold run). The traces show three differences. V3 issues three load pieces per cycle, V2 two. A load piece takes 9 cycles from issue to write-back in V3, and piece 1 takes 14 in V2. The trips start 4 or 5 cycles apart in V3 and 16 to 18 in V2. How much each one adds to the gap is not known. The two configurations also differ in other ways: V3 has a 2 MB L2 and an L3, V2 a 1 MB L2. This is one small loop, so it is not a speed ratio of the two cores.',
@@ -166,7 +166,7 @@ trust:[
   text:'The V3 trace has a register-read stage (<b>g</b>), but it names the wrong instruction: it combines the valid signal of one cycle with the instruction that arrives for the next. The V2 trace does not have this fault. So <b>g</b> is not in this chart, and the time is part of <b>a</b>. The other stages were checked: in all 172 rows of the two runs they follow each other in the right order.',
   src:[['the faulty line, V3 RTL',B+'backend/datapath/DataPath.scala#L608-L611']]},
  {title:'What the RTL chart does not show',br:'r3',
-  text:'A store row holds two parts, address and data, and the trace keeps the first time either reaches a stage. So it mostly shows the address. If an instruction has to try again, the stage before looks longer and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit.',
+  text:'A store row holds two parts, address and data, and the trace keeps the first time either reaches a stage. So it mostly shows the address. If an instruction has to try again, the stage before looks longer and the reason is not recorded. The dispatch queue (<b>D</b>) is not recorded, and the <code>mv</code> has no stages between rename and commit: it is done at rename, so its wait for commit is drawn as <b>w</b>.',
   src:[['copy to the store-data queue, V3 RTL',B+'backend/Region.scala#L307-L335'],['first time only, PerfCCT','https://github.com/OpenXiangShan/Utility/blob/9ca15bc52572bba671718e5149abfc5db2c5c5d1/src/main/scala/utility/ChiselTaggedTrace.scala#L350-L371']]}
 ]};
 })();

@@ -260,6 +260,7 @@ sheets:{
   ['<b>Undo zoom</b>','Back to the view before the last zoom by dragging',''],
   ['Chart'],
   ['Letters and numbers','<b>F 1 2 3</b>: the letter is the first cycle of a stage, the numbers count the cycles since then',''],
+  ['Hatched block: wrong path','The core guessed a branch wrong, fetched the wrong instructions and threw them away. Select the row to see which branch it was',''],
   ['Drag across the chart','Hold the left button and draw a section of cycles; let go to zoom in to it','<kbd>Esc</kbd> cancels','desk'],
   ['Hover','Name the row, cycle and stage above the chart','','desk'],
   ['{Click} a cell','Its micro-op, every stage with its cycles, and links to the matching blocks in the panel',''],

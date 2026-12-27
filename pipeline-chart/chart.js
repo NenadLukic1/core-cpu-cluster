@@ -58,7 +58,7 @@ const ST=[
  ['g','Register read (og1, og2)','Reading its source registers. A vector load or store then also passes the split buffer.',0],
  ['e','In the functional unit','Executing. For a vector load or store: in the load or store pipe, then in the merge buffer.',0],
  ['b','Bypass','The result leaves the unit and can be bypassed.',0],
- ['w','Written back, waiting','Done, and waiting for older instructions to commit.',1],
+ ['w','Done, waiting to commit','Done, and waiting for older instructions to commit.',1],
  ['c','Commit','Leaves the ROB.',0]];
 /* V3: register read is part of a; a store row shows the address half of the store */
 const R3={a:'Selected for the first time, then reading its registers. The register-read stage (g) of this trace names the wrong instruction, so it is left out.',e:'Executing. For a vector load: in the load pipe. For a store: its address is in the store pipe.'};
@@ -68,12 +68,14 @@ const WAIT={f:1,i:1,w:1};
 /* one word per stage for the legend above the chart */
 const LN={f:'fetch',d:'decode',r:'rename',D:'dispatch',i:'queue',a:'issue',g:'read regs',e:'execute',b:'bypass',w:'done',c:'commit'};
 /* shorter names for the table in the panel */
-const SN={f:'Fetch, buffer',a:'Issue arbitration',g:'Register read',e:'Functional unit',w:'Written, waiting'};
+const SN={f:'Fetch, buffer',a:'Issue arbitration',g:'Register read',e:'Functional unit',w:'Done, waiting'};
 /* the blocks shown for one row: a stage lasts until the next recorded one; of two entered in the same cycle the later wins; commit takes one cycle */
 /* in time order: in V3 the data part of a store can be written back before its address part enters the store pipe */
 function segs(at,end){const by=[];for(const [k,t] of ST.map(s=>[s[0],at[s[0]]]).filter(s=>s[1]!=null).sort((p,q)=>p[1]-q[1])){const l=by[by.length-1];if(l&&l.x===t)l.k=k;else by.push({k,x:t})}
  by.forEach((s,i)=>s.d=i+1<by.length?by[i+1].x-s.x:end?Math.max(1,end-s.x):1);return by}
-const SEG={};for(const b of ['r2','r3']){SEG[b]={};for(const r of ['warm','cold'])SEG[b][r]=P.traces[b][r].rows.map(x=>segs(x.at))}
+/* a register copy is done at rename and never enters a queue, so its next recorded stage is commit. The cycles between are drawn as waiting (w), not as a long r */
+function atRename(x){const a=x.at;if(!x.elim&&a.r!=null&&a.c!=null&&!['D','i','a','g','e','b','w'].some(k=>a[k]!=null)){x.elim=true;if(a.c>a.r+1)a.w=a.r+1}return x}
+const SEG={};for(const b of ['r2','r3']){SEG[b]={};for(const r of ['warm','cold'])SEG[b][r]=P.traces[b][r].rows.map(x=>segs(atRename(x).at))}
 const last=(b,r)=>(P.traces[b][r].total||P.traces[b][r].cycles)-1;
 
 /* ---------- rows ---------- */
@@ -116,7 +118,7 @@ function links(b,kind,st){
   kind==='vs'?[v3?['Store pipes: vector store data',cb('st','vstd')]:['Vector load/store: store pipes',cb('vls','stu')],['Store pipes: address to the store queue',cb('st','s1')],['Store queue',cb('lsq','sq')]]:
   [kind==='br'?['Integer units: BJU0, one of 3 for branches',cb('intx','BJU0')]:[`Integer units: ALU0, one of ${v3?6:4}`,cb('intx','ALU0')]];
  case 'b':return mem?[['Scheduler overview: bypass network',sg('overview')]]:[['Integer units: operand sources',cb('intx','byp')]];
- case 'w':return [['ROB: writeback',cb('rob','wb')]].concat(kind==='vl'&&!v3?[['Vector load/store: load merge buffer',cb('vls','vlmb')]]:[]);
+ case 'w':return [kind==='mv'?['ROB: commit',cb('rob','cmt')]:['ROB: writeback',cb('rob','wb')]].concat(kind==='vl'&&!v3?[['Vector load/store: load merge buffer',cb('vls','vlmb')]]:[]);
  case 'c':return [['ROB: commit',cb('rob','cmt')]].concat(kind==='vs'?[['Store buffer, after commit',cb('lsq','sbuf')]]:[]);
  }return []}
 const broot=b=>GB(b)===BR?'../':b==='v3'?'../v3/':'../../';
@@ -161,18 +163,22 @@ const info=()=>P.traces.u[S.run].info;
 function source1(){const f=info(),L=['Drawn from your file. Its stage names are translated to the ones of this guide; see the table in the panel.'];if(f.t0)L.push(`Cycle 0 is cycle ${f.t0.toLocaleString('en')} in the file.`);if(f.flushed)L.push(`${f.flushed.toLocaleString('en')} row${f.flushed>1?'s were':' was'} thrown away by the core (✕).`);if(f.none)L.push(`${f.none.toLocaleString('en')} without any stage ${f.none>1?'are':'is'} left out.`);if(f.lanes)L.push('Extra lanes, such as stalls, are not drawn.');if(f.again)L.push('Some stages are entered more than once; the first time is drawn.');return `<p class="hon">${L.join(' ')}</p>`}
 const design=b=>{const k=b==='u'?'r'+GB(b)[1]:b;return `<a href="${XS}tree/${P.rtl[k]}">XiangShan ${P.rtl[k].slice(0,8)}</a>, ${P.rtlcfg[k]}`};
 const honest=()=>ANY(main())?source1():`<p class="hon">The real ${S.cmp?'designs':GB(main()).toUpperCase()+' design'}, simulated clock by clock with Verilator. ${order().map(b=>(S.cmp?brN(b)+': ':'')+design(b)).join('; ')}. The memory behind the caches is a simple model.${shown().some(R3L)?' The register-read stage (g) is left out of the V3 chart, because its log is faulty: <a href="#trust">why</a>.':''}</p>`;
+/* a wrong branch guess: the cycles before this row in which the core fetched instructions that it threw away. gap: {a, z: first and last cycle, would: the guess, x: cycle in which the branch executed} */
+const wpHTML=r=>{const g=r.gap;return g?`<span class="wp" role="gridcell" aria-label="Wrong path, cycles ${g.a} to ${g.z}" title="Cycles ${g.a} to ${g.z}: wrong branch guess, wrong path fetched" style="--x:${g.a};--d:${g.z-g.a+1}"><b>wrong path</b></span>`:''};
+const gapsOf=b=>rowsOf(b).filter(r=>r.gap).length;
 function chart(b){const R=rowsOf(b),G=SEG[b][S.run];let h='',it=null;
  for(let i=0;i<R.length;i++){const r=R[i];
   if(r.text){if(r.sk!==it){it=r.sk;if(it||r.loops)h+=`<div class="ptr" role="presentation"><span>${esc(r.sec[0].toUpperCase()+r.sec.slice(1))}</span></div>`}}
   else if(r.iter!==it){it=r.iter;if(it||!S.g)h+=`<div class="ptr" role="presentation"><span>${it?`Loop trip ${it}`:i?'After the loop':'Before the loop'}</span></div>`}
   if(S.g&&grp(r)){const n=r.uops,u=r.text?' style="height:'+Math.max(34,n*4+2)+'px;--lh:'+Math.max(4,32/n)+'px"':'',w=r.text?'micro-ops':'pieces',g=G.slice(i,i+n);
-   h+=`<div class="pr g" role="row" data-r="${i}" data-n="${n}"${u}><div class="pl" role="rowheader" title="${esc(txt(r))}, ${n} ${w}">${lab(r)}<em>${n} ${w}</em></div><div class="pt" role="presentation">${g.map((x,l)=>x.map(s=>segHTML(b,i+l,s,l)).join('')).join('')}</div></div>`;i+=n-1;continue}
-  h+=`<div class="pr" role="row" data-r="${i}"><div class="pl" role="rowheader" title="${esc(label(r))}${r.flushed?', thrown away':''}">${r.flushed?'<u>✕</u> ':''}${lab(r)}${r.uops?` <em>[${r.uop+1}/${r.uops}]</em>`:r.part!=null?` <em>[${PT[r.part]}]</em>`:''}</div><div class="pt" role="presentation">${G[i].map(s=>segHTML(b,i,s)).join('')}</div></div>`}
+   h+=`<div class="pr g" role="row" data-r="${i}" data-n="${n}"${u}><div class="pl" role="rowheader" title="${esc(txt(r))}, ${n} ${w}">${lab(r)}<em>${n} ${w}</em></div><div class="pt" role="presentation">${wpHTML(r)}${g.map((x,l)=>x.map(s=>segHTML(b,i+l,s,l)).join('')).join('')}</div></div>`;i+=n-1;continue}
+  h+=`<div class="pr" role="row" data-r="${i}"><div class="pl" role="rowheader" title="${esc(label(r))}${r.flushed?', thrown away':''}">${r.flushed?'<u>✕</u> ':''}${lab(r)}${r.uops?` <em>[${r.uop+1}/${r.uops}]</em>`:r.part!=null?` <em>[${PT[r.part]}]</em>`:''}</div><div class="pt" role="presentation">${wpHTML(r)}${G[i].map(s=>segHTML(b,i,s)).join('')}</div></div>`}
  return `<div class="pc" data-br="${b}"><div class="phead"><p><b>${ANY(b)?esc(progN())+(P.traces.u.warm&&P.traces.u.cold?', '+S.run:''):`${b==='u'?esc(progN())+' on the':'memcpy on the'} ${full(b)}, ${S.run} (${copy(b)})`}:</b> ${last(b,S.run)} cycles ${ANY(b)&&!info().hasC?'from the first stage to the end of the last':'from first fetch to last commit'}.</p>${P.traces[b][S.run].cut?`<p><b>Only the first ${R.length.toLocaleString('en')} of ${P.traces[b][S.run].cut.toLocaleString('en')} rows are drawn.</b> The Konata log has all of them; or use a smaller size.</p>`:''}
 ${two()?'':honest()}</div>
 <div class="psw"><div class="ps" tabindex="0" role="grid" aria-readonly="true" aria-label="Pipeline chart, ${full(b)}, ${S.run} run. Arrow keys move, plus and minus zoom." data-br="${b}"><div class="pi"><div class="prul" aria-hidden="true"><div class="co">Cycle</div><div class="tk"></div></div>${h}</div></div></div></div>`}
 function draw(keep){ZB=[];zback();const old=keep&&$('.ps'),sc=old?[old.scrollLeft,old.scrollTop]:null;
  {const k=new Set(shown().flatMap(b=>SEG[b][S.run].flatMap(x=>x.map(s=>s.k))));for(const b of $$('#pleg button')){b.hidden=!k.has(b.dataset.k)&&b.dataset.k!=='b';if(b.hidden&&S.st===b.dataset.k)S.st=null}}   /* no key for a stage that these charts do not have */
+ $('#legw').hidden=!shown().some(gapsOf);
  fig.classList.toggle('cmp',two());fig.classList.toggle('grpd',S.g);fig.classList.toggle('few',main()==='u'&&rowsOf('u').length<=24);fig.classList.toggle('big',main()==='u'&&rowsOf('u').length>60);
  const Lx=b=>last(b,S.run);
  zoom.innerHTML=(S.cmp?`<div class="pcaut"><p><b>The same program on both real designs.</b> V2 needs ${Lx('r2')} cycles, V3 needs ${Lx('r3')}. <span class="more">Each runs in its own full-size configuration, so cache sizes differ too. This is one small loop, not a general speed ratio. </span><a href="#trust">How far to trust this</a></p></div>${honest()}`:'')+shown().map(chart).join('');
@@ -204,7 +210,7 @@ function zoomTo(a,z,from){const p=$('.ps'),n=N();if(z-a<4){a=Math.max(0,a-(4-z+a
  const l=p.querySelector('.co').offsetWidth,vw=p.clientWidth-l-2;ZB.push([S.z,from==null?p.scrollLeft/cw:from,p.scrollTop]);zback();
  S.z=Math.max(3,Math.min(ZMAX,vw/(z-a)));size();p.scrollLeft=a*cw-Math.max(0,(vw-(z-a)*cw)/2);
  /* a section with next to nothing in the rows on screen: go to its first row */
- const b=p.dataset.br,g=SEG[b][S.run],hit=r=>g[r].length&&g[r][0].x<z&&g[r].at(-1).x+g[r].at(-1).d>a,q=p.getBoundingClientRect(),T=Math.max(q.top+24,0),B=Math.min(q.bottom,innerHeight);
+ const b=p.dataset.br,g=SEG[b][S.run],hit=r=>g[r].length&&(rowsOf(b)[r].gap?Math.min(rowsOf(b)[r].gap.a,g[r][0].x):g[r][0].x)<z&&g[r].at(-1).x+g[r].at(-1).d>a,q=p.getBoundingClientRect(),T=Math.max(q.top+24,0),B=Math.min(q.bottom,innerHeight);
  let vis=0,on=0;for(const e of p.querySelectorAll('.pr')){const y=e.getBoundingClientRect();if(y.bottom<=T)continue;if(y.top>=B)break;vis++;for(let i=0,r=+e.dataset.r;i<(+e.dataset.n||1);i++)if(hit(r+i)){on++;break}}
  if(on<Math.max(2,vis*.1)){const r=g.findIndex((x,i)=>hit(i)),e=r>=0&&rowEl(p,r);if(e){p.scrollTop=e.offsetTop-24;pageTo(b,r)}}
  mark();setURL()}
@@ -243,7 +249,8 @@ function reveal(b,r,c0,c1){const p=$(`.ps[data-br="${b}"]`);if(!p)return;const e
 function pageTo(b,r){if(FS)return;const p=$(`.ps[data-br="${b}"]`),e=p&&rowEl(p,r);if(!e)return;const q=e.getBoundingClientRect(),t=pread.offsetHeight+26,k=q.top<t?q.top-t:q.bottom>innerHeight-8?q.bottom-innerHeight+8:0;if(k)scrollBy({top:k,behavior:'instant'})}
 
 /* ---------- one line under the chart ---------- */
-function say(b,r,c){const R=rowsOf(b)[r],s=segAt(b,r,c);return `${two()?brN(b)+' · ':''}${esc(label(R))} · ${where(R)}`+(c==null||c<0?'':` · cycle ${c}`+(s?` · <b>${s.k}</b> ${esc(ST[SI[s.k]][1])}${s.d>1?`, cycle ${c-s.x+1} of ${s.d}`:''}`:''))}
+const inGap=(R,c)=>R.gap&&c>=R.gap.a&&c<=R.gap.z;
+function say(b,r,c){const R=rowsOf(b)[r],s=segAt(b,r,c);return `${two()?brN(b)+' · ':''}${esc(label(R))} · ${where(R)}`+(c==null||c<0?'':` · cycle ${c}`+(s?` · <b>${s.k}</b> ${esc(ST[SI[s.k]][1])}${s.d>1?`, cycle ${c-s.x+1} of ${s.d}`:''}`:inGap(R,c)?' · wrong path: fetched after a wrong branch guess, then thrown away':''))}
 const TOUCH=matchMedia('(hover:none)').matches;
 function readout(h){pread.innerHTML=h?say(h.b,h.r,h.c):S.sel?say(S.sel.b,S.sel.r,S.sel.c):S.note?'Note: '+esc(S.note.title):S.st?`<b>${S.st}</b> ${esc(ST[SI[S.st]][1])}`:TOUCH?'Tap a cell.':'Hover over or select a cell, or drag across the chart to zoom in.'}
 
@@ -264,14 +271,18 @@ function stageRows(b,r,cur){const bs=order(),G=S.g&&!two()&&grp(rowsOf(b)[r])&&r
 function dataLine(b,r){const q=pairOf(b,r);if(q==null)return '';const ld=q>r,R=rowsOf(b),v='v'+R[r].uop,l=ld?r:q,t=ld?q:r;
  const w=order().map(x=>{const a=rowsOf(x)[mapRow(b,l,x)].at.w,z=rowsOf(x)[mapRow(b,t,x)].at.a;if(x==='r3')return `${two()?brN(x)+': l':'L'}oad written back in ${a}. The store issues its address in ${z}, without waiting for the data; when the data follows is not recorded.`;return `${two()?brN(x)+': l':'L'}oad written back in ${a}, store issues in ${z}.`}).join('<br>');
  return `<dt>Data</dt><dd>${ld?'Stored by':'Loaded by'} <button type="button" class="lnk" data-a="pair">${esc(label(R[q]))}</button> through <code>${esc(v)}</code>.<br>${w}</dd>`}
+/* on the row after a wrong guess, and on the branch itself */
+function guess(b,r){const A=rowsOf(b),g=A[r].gap,n=A[r+1]&&A[r+1].gap,go=(q,t)=>`<button type="button" class="lnk" data-row="${q}">${esc(t)}</button>`;
+ return (g?`<dt>Before it</dt><dd>Wrong path in cycles ${g.a} to ${g.z}. The core guessed that ${go(r-1,label(A[r-1]))} would ${esc(g.would)}. ${g.x==null?'':`The branch executed in cycle ${g.x} and showed that this was wrong. `}The instructions fetched after it were thrown away, and the core started again here.</dd>`:'')
+ +(n?`<dt>Guess</dt><dd>Wrong: the core guessed that it would ${esc(n.would)}, and fetched the wrong path in cycles ${n.a} to ${n.z}. ${go(r+1,'Right path')} starts in cycle ${A[r+1].at.f}.</dd>`:'')}
 function rowPanel(b,r,c,live){const R=rowsOf(b)[r],k=kind(R),at=R.at,s=segAt(b,r,c),cur=S.selK&&live&&at[S.selK]===c?S.selK:s?s.k:null;
  const zero=ST.some(x=>at[x[0]]!=null&&!SEG[b][S.run][r].some(y=>y.k===x[0]));
  return `<div class="tag"><b style="--c:var(--${{f:'sF',d:'sF',r:'sF',D:'sF',i:'sI',a:'sI',g:'sI',e:'sX',b:'sX',w:'sW',c:'sW'}[cur||'e']})"></b><span>${esc(txt(R))}</span></div>
 <p class="sub">${R.text?(R.uops?`Micro-op ${R.uop+1} of ${R.uops}, `:''):R.uops?`Piece ${R.uop+1} of ${R.uops}, `:R.part==='addr'?'Address micro-op, ':R.part!=null?`Micro-op ${R.part+1} of 2, `:''}${R.text&&!R.uops?where(R)[0].toUpperCase()+where(R).slice(1):where(R)}. Row ${r+1} of ${rowsOf(b).length}.</p>
 <dl>${R.text?(R.n>=0&&P.user.code?`<dt>${P.user.lib?'Line':'Your line'}</dt><dd>${R.n+1}: <code>${esc(P.user.asm[R.n][0].trim())}</code></dd>`:'')+(R.fused?'<dt>Joined</dt><dd>The core joined two instructions into one micro-op.</dd>':''):`<dt>Micro-op</dt><dd>${esc(R.op[0].toUpperCase()+R.op.slice(1))}</dd>`}<dt>PC</dt><dd>${R.pcx===null?'not in the log':`<code>0x${R.pcx||R.pc.toString(16)}</code>`}</dd>${R.flushed?'<dt>Thrown away</dt><dd>The core fetched this instruction but did not commit it.</dd>':''}${R.addr!=null?`<dt>Address</dt><dd><code>0x${R.addr.toString(16)}</code></dd>`:''}
-${c!=null&&s?`<dt>Cycle ${c}</dt><dd>${esc(STX(b,s.k))}</dd>`:''}${dataLine(b,r)}</dl>
+${c!=null&&s?`<dt>Cycle ${c}</dt><dd>${esc(STX(b,s.k))}</dd>`:''}${dataLine(b,r)}${guess(b,r)}</dl>
 ${stageRows(b,r,cur)}
-${zero?'<p class="note">0 cycles: the next stage was entered in the same cycle, so the chart shows that one.</p>':''}${b==='u'&&R3L(b)&&at.a!=null&&at.e==null?'<p class="note">V3 does not log when floating-point and vector arithmetic starts to execute, so issue (<b>a</b>) includes it.</p>':''}${k==='mv'&&at.a==null?'<p class="note">No issue or execute stage was recorded for this move.</p>':''}
+${zero?'<p class="note">0 cycles: the next stage was entered in the same cycle, so the chart shows that one.</p>':''}${b==='u'&&R3L(b)&&at.a!=null&&at.e==null?'<p class="note">V3 does not log when floating-point and vector arithmetic starts to execute, so issue (<b>a</b>) includes it.</p>':''}${R.elim?`<p class="note">Done at rename: it only copies a register or sets it to 0, so the core gives the value a second name and nothing has to execute.${at.w!=null?' The trace has no stage for the wait after that. It is drawn as <b>w</b>, from the cycle after rename until commit.':''}</p>`:k==='mv'&&at.a==null?'<p class="note">No issue or execute stage was recorded for this move.</p>':''}
 ${cur?(links(b,k,cur).length?`<h3>${esc(ST[SI[cur]][1])} in the ${GB(b).toUpperCase()} guide</h3>${linkUL(b,links(b,k,cur))}`:''):'<p class="note">Select a stage to get links to its blocks in the guide.</p>'}`}
 function stagePanel(k){const s=ST[SI[k]],by=new Map();for(const x of Object.keys(KN))for(const [t,h] of links(BR,x,k)){const e=by.get(h)||{t,k:[]};if(!e.k.includes(KN[x]))e.k.push(KN[x]);by.set(h,e)}
  const all=Object.keys(KN).length;
@@ -280,16 +291,17 @@ function notePanel(n){return `<div class="tag"><b style="--c:var(--blue)"></b><s
 /* stage names of the file -> stages of the guide; a change redraws the chart */
 function mapTable(){const f=info();return `<h3>Stage names</h3><table class="pst pmap"><thead><tr><th scope="col">In your file</th><th scope="col">In the guide</th></tr></thead><tbody>${f.names.map(([n,k],i)=>`<tr><th scope="row"><code>${esc(n)}</code></th><td><select data-map="${i}" aria-label="${esc(n)} in the guide"${P.user.remap?'':' disabled'}><option value="">part of the stage before</option>${ST.map(s=>`<option value="${s[0]}"${s[0]===k?' selected':''}>${s[0]}: ${esc(SN[s[0]]||s[1])}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table><p class="note">Translated by name, so a stage can be wrong if your core uses a name differently. Change it here. Names with the same stage are drawn as one block.</p>`}
 panel.addEventListener('change',e=>{const i=e.target.dataset.map;if(i==null)return;P.user.remap(info().names[i][0],e.target.value);const x=panel.querySelector(`[data-map="${i}"]`);x&&x.focus({preventScroll:true})});
+const gapLine=()=>{const L=order().map(b=>[b,gapsOf(b)]);return L.some(x=>x[1])?`<p>${L.map(([b,n])=>`${two()?brN(b)+': ':''}${n} wrong branch guess${n===1?'':'es'} in this run`).join('; ')}. ${L.some(x=>x[1]>1)||two()?'Each hatched block':'The hatched block'} is time spent on the wrong path.</p>`:''};
 function userPanel(){const U=P.user,t=P.traces.u;return `<div class="tag"><b style="--c:var(--mute)"></b><span>${esc(U.title||(U.code?'Your code':U.name||'Your log'))}, cycle by cycle</span></div>${U.about?`<p>${U.about}</p>`:''}
 <table class="pst"><thead><tr><th scope="col">Cycles</th><th scope="col">${U.any?'Log':GB('u').toUpperCase()}</th></tr></thead><tbody>${['warm','cold'].filter(q=>t[q]).map(q=>`<tr><th scope="row">${U.any&&!(t.warm&&t.cold)?'Whole log':q==='cold'?'Cold, first run':'Warm, last run'}</th><td>${last('u',q)}</td></tr>`).join('')}</tbody></table>
 ${U.any?mapTable():''}${U.runs?`<p>Every run: ${esc(U.runs)} cycles.</p>`:''}${U.any?'':'<p class="note">First fetch to last commit. The warm run is usually the one to look at: caches and branch prediction have seen the code before.</p>'}
-<p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
+${gapLine()}<p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
 function homePanel(){if(main()==='u')return userPanel();const bs=order(),T=[];
  if(bs.includes('r2'))T.push('The V2 design splits each <code>vle8.v</code> and <code>vse8.v</code> into 9 micro-ops: one copies the address, then 8 pieces move 16 bytes each. With <code>vsetvli</code> as 2 micro-ops, that makes 98 rows.');
  if(bs.includes('r3'))T.push('The V3 design splits each <code>vle8.v</code> and <code>vse8.v</code> into 8 pieces of 16 bytes, so 86 rows in all.');
  return `<div class="tag"><b style="--c:var(--mute)"></b><span>The memcpy loop, cycle by cycle</span></div><p>The program copies 512 bytes, 128 per loop trip. ${T.join(' ')}</p>
 <table class="pst"><thead><tr><th scope="col">Cycles</th>${bs.map(b=>`<th scope="col">${brN(b)}</th>`).join('')}</tr></thead><tbody>${['warm','cold'].map(q=>`<tr><th scope="row">${q==='cold'?'Cold, 1st copy':'Warm, 12th copy'}</th>${bs.map(b=>`<td>${last(b,q)}</td>`).join('')}</tr>`).join('')}<tr><th scope="row">Warm: first load of each trip issues in</th>${bs.map(b=>`<td${two()?'':' class="nw"'}>${[1,2,3,4].map(t=>P.traces[b].warm.rows.find(x=>x.iter===t&&x.n===2&&x.uop===0).at.a).join(', ')}</td>`).join('')}</tr></tbody></table>
-<p class="note">Copy times are first fetch to last commit. One program, one configuration: other code around the copy can move it by a few cycles.</p>
+${gapLine()}<p class="note">Copy times are first fetch to last commit. One program, one configuration: other code around the copy can move it by a few cycles.</p>
 <p>Read each row from left to right. A solid block is work, a pale outlined one is waiting. A long <b>i</b> means an instruction waits for its data or for a free unit; a long <b>w</b> means it is done but an older one is not.</p>`}
 function renderPanel(h){let m,nav='';
  if(h&&!S.sel&&!S.note&&!S.st)m=rowPanel(h.b,h.r,h.c)+'<p class="note">Click to keep this.</p>';
@@ -306,7 +318,7 @@ function setRun(r){if(r===S.run)return;S.run=r;if(S.sel&&S.sel.c!=null)S.sel.c=c
 function setCmp(v){if(v===S.cmp)return;S.cmp=v;rebase();source(true)}
 /* the program of the list: 'memcpy', the id of a ready-made one (its data is loaded when it is chosen), or 'user' */
 const PROG={},LIB=m=>m==='memcpy'?null:(window.XS_PROGRAMS||[]).find(p=>p.id===m);let want=null;
-function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of ['warm','cold'])if(u[r]){P.traces.u[r]=u[r];SEG.u[r]=u[r].rows.map(x=>segs(x.at,x.end))}
+function use(m){const u=PROG[m];P.user=u;P.traces.u={};SEG.u={};for(const r of ['warm','cold'])if(u[r]){P.traces.u[r]=u[r];SEG.u[r]=u[r].rows.map(x=>segs((u.any?x:atRename(x)).at,x.end))}
  if(!u[S.run])S.run=u.warm?'warm':'cold'}
 /* Compare shows memcpy only: another program turns it off, like a click on the button */
 function cmpOff(){if(!S.cmp)return;const c=$('#xscmp');if(c&&c.getAttribute('aria-pressed')==='true')c.click();S.cmp=false}
@@ -361,6 +373,7 @@ zoom.addEventListener('keydown',e=>{const p=e.target.closest&&e.target.closest('
 /* on narrow screens the panel is below the chart: its buttons must not scroll the page away from them */
 panel.addEventListener('click',()=>{inPanel=true},true);panel.addEventListener('click',()=>setTimeout(()=>{inPanel=false}));
 panel.addEventListener('click',e=>{const g=e.target.closest('[data-go]');
+ const w0=e.target.closest('[data-row]');if(w0){const h=S.sel||S.hov;if(h)select(h.b,+w0.dataset.row,null);return}
  if(g&&g.dataset.go){const h=S.sel;if(!h)return;const k=g.dataset.go;select(h.b,h.r,rowsOf(h.b)[h.r].at[k],k);const n=panel.querySelector(`[data-go="${k}"]`);n&&n.focus({preventScroll:true});return}
  const a=e.target.closest('[data-a]');if(!a)return;const w=a.dataset.a;
  if(w==='clear'){clear();const p=$('.ps');p&&p.focus({preventScroll:true})}
@@ -417,7 +430,7 @@ $('#pbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* only stages that show up somewhere in the traces */
 const USED=new Set(['D']);for(const b in SEG)for(const r in SEG[b])for(const x of SEG[b][r])for(const s of x)USED.add(s.k);
 $('#pleg').innerHTML=ST.filter(s=>USED.has(s[0])).map(s=>`<button type="button" data-k="${s[0]}" aria-pressed="false" title="${esc(s[1])}">${key(s[0])}${LN[s[0]]}</button>`).join('');
-$('#pleg2').innerHTML='Solid: work. Pale: mostly waiting. <span id="legz"></span>';
+$('#pleg2').innerHTML='Solid: work. Pale: mostly waiting. <span id="legw" hidden>Hatched: the core guessed a branch wrong and fetched the wrong path. </span><span id="legz"></span>';
 $('#pleg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=S.st===b.dataset.k?null:b.dataset.k;S.sel=S.note=S.src=null;S.st=k;mark();renderPanel();readout();setURL()});
 
 /* ---------- the program: the user's code, line by line ---------- */

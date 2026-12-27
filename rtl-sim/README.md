@@ -29,6 +29,7 @@ Write only the part you want to see. It starts at the first instruction of the f
 - Speed is about 80 simulated cycles per second. Each run adds about 1,000 cycles of waiting around your code.
 - Some instructions become several micro-ops, shown as `[1/2]`, `[2/2]`. Some pairs are joined into one, shown as `first + second`.
 - `D` (dispatch queue) is never recorded, and a stage shows the first time an instruction reached it. A retry makes the stage before it look longer.
+- After a wrong branch prediction the core fetches the wrong instructions and throws them away. They have no row in the logs, but the first row after them says in which cycles that happened, and the guide draws a hatched block there. It is found only if the trace has instructions of the wrong path.
 
 ## The charts in the guide
 

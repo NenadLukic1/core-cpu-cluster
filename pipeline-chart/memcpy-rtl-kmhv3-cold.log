@@ -487,6 +487,7 @@ R	21	21	0
 I	22	22	0
 L	22	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma
 L	22	1	one micro-op: writes the length to t0 and sets the vector length and type
+L	22	1	\nWrong path, cycles 0 to 21: the core guessed that bnez a2,800000c4 at 800000dc would not jump. It executed in cycle 13.
 S	22	0	f
 I	23	23	0
 L	23	0	800000c8: vle8.v v0, (a1) [1/8]
@@ -958,6 +959,7 @@ R	42	42	0
 I	43	43	0
 L	43	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma
 L	43	1	one micro-op: writes the length to t0 and sets the vector length and type
+L	43	1	\nWrong path, cycles 22 to 43: the core guessed that bnez a2,800000c4 at 800000dc would not jump. It executed in cycle 36.
 S	43	0	f
 I	44	44	0
 L	44	0	800000c8: vle8.v v0, (a1) [1/8]
@@ -1429,6 +1431,7 @@ R	63	63	0
 I	64	64	0
 L	64	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma
 L	64	1	one micro-op: writes the length to t0 and sets the vector length and type
+L	64	1	\nWrong path, cycles 44 to 65: the core guessed that bnez a2,800000c4 at 800000dc would not jump. It executed in cycle 58.
 S	64	0	f
 I	65	65	0
 L	65	0	800000c8: vle8.v v0, (a1) [1/8]

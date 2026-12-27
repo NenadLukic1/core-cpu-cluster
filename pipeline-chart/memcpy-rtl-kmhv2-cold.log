@@ -399,6 +399,7 @@ C	2
 I	25	25	0
 L	25	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma [t0]
 L	25	1	writes the length to t0
+L	25	1	\nWrong path, cycles 1 to 24: the core guessed that bnez a2,800000c4 at 800000dc would not jump. It executed in cycle 17.
 S	25	0	f
 I	26	26	0
 L	26	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma [vl]
@@ -984,6 +985,7 @@ C	1
 I	49	49	0
 L	49	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma [t0]
 L	49	1	writes the length to t0
+L	49	1	\nWrong path, cycles 25 to 49: the core guessed that bnez a2,800000c4 at 800000dc would not jump. It executed in cycle 42.
 S	49	0	f
 I	50	50	0
 L	50	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma [vl]
@@ -1569,6 +1571,7 @@ R	50	50	0
 I	73	73	0
 L	73	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma [t0]
 L	73	1	writes the length to t0
+L	73	1	\nWrong path, cycles 50 to 74: the core guessed that bnez a2,800000c4 at 800000dc would not jump. It executed in cycle 67.
 S	73	0	f
 I	74	74	0
 L	74	0	800000c4: vsetvli t0, a2, e8, m8, ta, ma [vl]
